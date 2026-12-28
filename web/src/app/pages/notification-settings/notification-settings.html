@@ -1,0 +1,54 @@
+<ui-page width="narrow">
+  <ui-page-header i18n-title title="Impostazioni delle notifiche">
+    <a uiButton variant="ghost" size="sm" routerLink="/notifications" i18n>Notifiche</a>
+  </ui-page-header>
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  @if (loading()) {
+    <ui-skeleton height="14rem" />
+  } @else if (preferences(); as prefs) {
+    <ui-card>
+      <ul class="types">
+        @for (item of items(); track item.type) {
+          <li>
+            <strong>{{ typeLabel(item.type) }}</strong>
+            <div class="channels">
+              <ui-switch [checked]="item.inApp" (checkedChange)="set(item.type, 'inApp', $event)" i18n>Nell'app</ui-switch>
+              <ui-switch [checked]="item.push" (checkedChange)="set(item.type, 'push', $event)" i18n>Push del browser</ui-switch>
+              <ui-switch [checked]="item.email" [disabled]="!prefs.hasEmail" (checkedChange)="set(item.type, 'email', $event)" i18n>Email</ui-switch>
+            </div>
+          </li>
+        }
+      </ul>
+      @if (!prefs.hasEmail) {
+        <p><small i18n>Il tuo account non ha un indirizzo email: le email non possono partire.</small></p>
+      }
+      <div class="actions">
+        <button uiButton type="button" variant="primary" [disabled]="saving()" (click)="save()" i18n>Salva</button>
+      </div>
+    </ui-card>
+
+    @if (saved()) {
+      <ui-alert tone="success" i18n>Impostazioni salvate.</ui-alert>
+    }
+
+    <ui-card>
+      <h2 i18n>Push su questo browser</h2>
+      @if (!push.supported()) {
+        <p i18n>Questo browser non supporta le notifiche push.</p>
+      } @else if (pushHere()) {
+        <p i18n>Questo browser riceve le notifiche push.</p>
+        <button uiButton type="button" variant="secondary" (click)="disablePush()" i18n>Disattiva su questo browser</button>
+      } @else {
+        @if (pushDenied()) {
+          <ui-alert tone="warning" i18n>Il browser blocca le notifiche di questo sito: sbloccale dalle impostazioni del sito.</ui-alert>
+        }
+        <p i18n>Le notifiche push arrivano solo sui browser dove le attivi.</p>
+        <button uiButton type="button" variant="primary" (click)="enablePush()" i18n>Attiva su questo browser</button>
+      }
+    </ui-card>
+  }
+</ui-page>

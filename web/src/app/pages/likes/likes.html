@@ -1,0 +1,32 @@
+<ui-page width="narrow">
+  <ui-page-header i18n-title title="Like ricevuti" i18n-subtitle subtitle="Chi ha messo mi piace alla tua scheda gusti." />
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  @if (loading()) {
+    <ui-skeleton height="10rem" />
+  } @else if (items().length) {
+    <ul class="list">
+      @for (like of items(); track like.profile.userId) {
+        <li>
+          <app-profile-card [profile]="like.profile" [top]="like.top">
+            <small>{{ likedOn(like) }}</small>
+            <a uiButton variant="secondary" size="sm" [routerLink]="['/profile', like.profile.userId]" i18n>Vedi la scheda</a>
+            <button uiButton type="button" variant="primary" size="sm" (click)="write(like.profile.userId)" i18n>Scrivi</button>
+          </app-profile-card>
+        </li>
+      }
+    </ul>
+    @if (hasMore()) {
+      <div class="more">
+        <button uiButton type="button" variant="secondary" (click)="loadMore()" i18n>Carica altri</button>
+      </div>
+    }
+  } @else {
+    <ui-card>
+      <ui-empty-state i18n-message message="Ancora nessun like. Completa la scheda: più bevande, più affinità." />
+    </ui-card>
+  }
+</ui-page>

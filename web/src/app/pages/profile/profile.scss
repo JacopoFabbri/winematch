@@ -1,0 +1,47 @@
+// Layout only: the look comes from the ui-kit components.
+:host ui-page > * + * {
+  margin-top: var(--ui-space-4);
+}
+
+.bio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+
+  p {
+    margin: 0;
+  }
+}
+
+.toolbar,
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.toolbar {
+  justify-content: space-between;
+}
+
+.ranking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+}
+
+.actions {
+  display: flex;
+  gap: var(--ui-space-2);
+}

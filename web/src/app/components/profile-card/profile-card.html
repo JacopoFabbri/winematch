@@ -1,0 +1,40 @@
+<ui-card>
+  <div class="head">
+    <div class="who">
+      <a [routerLink]="profileLink()"><strong>{{ profile().displayName }}</strong></a>
+      <small>{{ subtitle() }}</small>
+    </div>
+    @if (affinity() !== null) {
+      <ui-chip tone="accent">{{ affinityLabel() }}</ui-chip>
+    }
+  </div>
+
+  @if (profile().bio) {
+    <p class="bio">{{ profile().bio }}</p>
+  }
+
+  @if (categories().length) {
+    <div class="tops">
+      @for (c of categories(); track c.category) {
+        <section>
+          <h3>{{ c.label }}</h3>
+          <ol>
+            @for (t of c.drinks; track t.drink.id) {
+              <li>
+                <ui-chip size="sm" tone="soft">{{ t.position }}</ui-chip>
+                <span class="name">{{ t.drink.name }}</span>
+                <ui-chip size="sm" tone="neutral">{{ scoreOf(t) }}</ui-chip>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+  } @else {
+    <p class="bio">{{ emptyCard }}</p>
+  }
+
+  <div class="actions">
+    <ng-content />
+  </div>
+</ui-card>

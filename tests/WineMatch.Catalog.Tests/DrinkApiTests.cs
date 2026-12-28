@@ -1,0 +1,163 @@
+using WineMatch.ServiceDefaults.Models;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using WineMatch.Catalog.Models;
+
+namespace WineMatch.Catalog.Tests;
+
+public sealed class DrinkApiTests : IClassFixture<CatalogFactory>
+{
+    private static readonly JsonSerializerOptions Json = CreateJson();
+
+    private readonly CatalogFactory _factory;
+
+    private static CancellationToken Ct
+    {
+        get
+        {
+            return TestContext.Current.CancellationToken;
+        }
+    }
+
+    public DrinkApiTests(CatalogFactory factory)
+    {
+        _factory = factory;
+    }
+
+    [Fact]
+    public async Task Proposal_IsPendingAndNotSearchable_UntilApproved()
+    {
+        var client = _factory.CreateClient();
+        var id = Guid.NewGuid();
+        var name = "Rosso di prova " + id.ToString("N")[..8];
+
+        var proposed = await Propose(client, id, name);
+        Assert.Equal(DrinkStatus.Pending, proposed.Status);
+        Assert.Equal(0, (await Search(client, name)).Total);
+
+        var review = await client.PostAsJsonAsync($"internal/drinks/{id}/review", new ReviewDrinkRequest(ReviewDecision.Approve), Json, Ct);
+        review.EnsureSuccessStatusCode();
+
+        var found = await Search(client, name);
+        Assert.Equal(id, Assert.Single(found.Items).Id);
+    }
+
+    [Fact]
+    public async Task Proposal_SameIdTwice_ReturnsTheFirst()
+    {
+        var client = _factory.CreateClient();
+        var id = Guid.NewGuid();
+
+        await Propose(client, id, "Primo nome");
+        var again = await Propose(client, id, "Secondo nome");
+
+        Assert.Equal("Primo nome", again.Name);
+    }
+
+    [Fact]
+    public async Task Proposal_InvalidFields_ListsEveryProblem()
+    {
+        var client = _factory.CreateClient();
+        var request = new ProposeDrinkRequest(Guid.NewGuid(), "user-1", DrinkCategory.Beer, " ", null, null, "ITA", null, 120m);
+
+        var response = await client.PostAsJsonAsync("internal/drinks/proposals", request, Json, Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync(Ct);
+        Assert.Contains("VALIDATION_FAILED", body, StringComparison.Ordinal);
+        Assert.Contains("\"key\":\"name\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"key\":\"country\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"key\":\"abv\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Review_Twice_IsAConflict()
+    {
+        var client = _factory.CreateClient();
+        var id = Guid.NewGuid();
+        await Propose(client, id, "Bianco da rifiutare");
+
+        var first = await client.PostAsJsonAsync($"internal/drinks/{id}/review", new ReviewDrinkRequest(ReviewDecision.Reject), Json, Ct);
+        var second = await client.PostAsJsonAsync($"internal/drinks/{id}/review", new ReviewDrinkRequest(ReviewDecision.Approve), Json, Ct);
+
+        first.EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        Assert.Contains("DRINK_NOT_PENDING", await second.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Review_UnknownDrink_IsNotFound()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync($"internal/drinks/{Guid.NewGuid()}/review", new ReviewDrinkRequest(ReviewDecision.Approve), Json, Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("DRINK_NOT_FOUND", await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Batch_ReturnsAnyStatus_AndSkipsUnknownIds()
+    {
+        var client = _factory.CreateClient();
+        var id = Guid.NewGuid();
+        await Propose(client, id, "Amaro in attesa");
+
+        var response = await client.PostAsJsonAsync("internal/drinks/batch", new DrinkBatchRequest([id, Guid.NewGuid()]), Json, Ct);
+        var drinks = await response.Content.ReadFromJsonAsync<List<DrinkView>>(Json, Ct);
+
+        Assert.Equal(id, Assert.Single(drinks!).Id);
+    }
+
+    [Fact]
+    public async Task Batch_TooManyIds_IsRejected()
+    {
+        var client = _factory.CreateClient();
+        var ids = Enumerable.Range(0, DrinkBatchRequest.MaxIds + 1).Select(_ => Guid.NewGuid()).ToList();
+
+        var response = await client.PostAsJsonAsync("internal/drinks/batch", new DrinkBatchRequest(ids), Json, Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteUserData_RemovesPending_AndKeepsApprovedWithoutProposer()
+    {
+        var client = _factory.CreateClient();
+        var userId = "user-" + Guid.NewGuid().ToString("N");
+        var pending = Guid.NewGuid();
+        var approved = Guid.NewGuid();
+        await Propose(client, pending, "Da cancellare", userId);
+        await Propose(client, approved, "Da tenere", userId);
+        await client.PostAsJsonAsync($"internal/drinks/{approved}/review", new ReviewDrinkRequest(ReviewDecision.Approve), Json, Ct);
+
+        var response = await client.DeleteAsync($"internal/drinks/users/{userId}/data", Ct);
+        var result = await response.Content.ReadFromJsonAsync<UserDataDeletion>(Json, Ct);
+
+        Assert.Equal(new UserDataDeletion(1, 1), result);
+        Assert.Null(await _factory.Drinks.GetAsync(pending, Ct));
+        Assert.Null((await _factory.Drinks.GetAsync(approved, Ct))!.ProposedBy);
+    }
+
+    private static async Task<DrinkView> Propose(HttpClient client, Guid id, string name, string userId = "user-1")
+    {
+        var request = new ProposeDrinkRequest(id, userId, DrinkCategory.Wine, name, "Cantina", "Rosso", "it", "Toscana", 13.5m);
+        var response = await client.PostAsJsonAsync("internal/drinks/proposals", request, Json, Ct);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<DrinkView>(Json, Ct))!;
+    }
+
+    private static async Task<DrinkPage> Search(HttpClient client, string text)
+    {
+        return (await client.GetFromJsonAsync<DrinkPage>("internal/drinks?q=" + Uri.EscapeDataString(text), Json, Ct))!;
+    }
+
+    private static JsonSerializerOptions CreateJson()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        options.Converters.Add(new JsonStringEnumConverter());
+        return options;
+    }
+}

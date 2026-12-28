@@ -1,1 +1,78 @@
-# winematch
+# WineMatch
+
+Social del gusto e app di incontri: una scheda di vini, birre e amari, una pool di profili simili e diversi, chat,
+follower ed eventi. Piano e stato: [docs/PIANO.md](docs/PIANO.md). Codici d'errore: [docs/ERRORI_UI.md](docs/ERRORI_UI.md).
+
+## Struttura
+
+| Cartella | Cosa |
+|---|---|
+| `src/WineMatch.AppHost` | Aspire: avvia tutto in locale (PostgreSQL, Keycloak, RabbitMQ, Mailpit, servizi, sito) |
+| `src/WineMatch.ServiceDefaults` | Avvio comune dei servizi: log NLog, telemetria, health, errori con codice, messaggi RabbitMQ |
+| `src/WineMatch.Api` | Gateway (BFF): login con Keycloak, cookie di sessione, API `api/v1`, ricerca città (OSM) |
+| `src/WineMatch.Catalog` | Catalogo di vini, birre e amari (schema `catalog`): seed, ricerca, proposte da approvare |
+| `src/WineMatch.Profiles` | Profili e schede gusti (schema `profiles`): classifiche, voti, note, annate, account di prova |
+| `src/WineMatch.Discovery` | Pool (schema `discovery`): vettore dei gusti, card simili e diverse, filtri, profili già visti, like alle schede |
+| `src/WineMatch.Chat` | Chat (schema `chat`): chat temporanee e definitive, dispositivi e chiavi MLS, messaggi cifrati, scadenza a 30 giorni |
+| `src/WineMatch.Notifications` | Notifiche (schema `notifications`): campanella, push del browser (Web Push/VAPID), email, preferenze |
+| `src/WineMatch.Infra` | Codice condiviso con dipendenze pesanti: storage dei file (cartella locale o S3) |
+| `web` | Sito Angular con `@jacopofabbri/ui-kit`, in 5 lingue (it, en, fr, de, es) |
+| `deploy` | Immagine del sito (Caddy) |
+| `tests` | Test xUnit |
+
+## Sviluppo
+
+Serve: .NET SDK 10, Node 22, Docker Desktop avviato, il certificato di sviluppo (`dotnet dev-certs https --trust`)
+e, per un `npm install` senza cache, `NODE_AUTH_TOKEN` (PAT classic con solo `read:packages`) per la ui-kit.
+
+```powershell
+cd src/WineMatch.AppHost
+dotnet run
+```
+
+- Sito: http://localhost:4300 (solo italiano in sviluppo; le altre lingue esistono nella build di produzione).
+- Keycloak: https://localhost:8180, realm `WineMatch`. Utenti: `prova` e `prova2` (con accesso, profilo e scheda
+  caricati all'avvio), `admin` (anche amministratore: approva le bevande proposte), `ospite` (senza verifica
+  dell'età). La password è il parametro `test-user-password` nella dashboard di Aspire.
+- PostgreSQL: un database `winematch`, uno schema per servizio; le migrazioni le applica ogni servizio all'avvio.
+- RabbitMQ: exchange `winematch`; Profiles pubblica `ProfileChanged` a ogni modifica di profilo o scheda e Discovery
+  aggiorna la pool (più un riallineamento periodico, `Discovery:SyncInterval`). Console di gestione nella dashboard.
+- Il realm si importa solo se non esiste: dopo una modifica di `Realms/WineMatch-realm.json` va cancellato il volume
+  `winematch-aspire-keycloak` (si perdono gli account creati a mano in sviluppo).
+- Email di Keycloak (verifica, reset password) e delle notifiche: Mailpit, link nella dashboard.
+- Chat: cifrate end-to-end con MLS (`ts-mls`) nel browser; il server vede solo testo cifrato. Ogni browser è un
+  dispositivo con le sue chiavi (IndexedDB) e legge solo i messaggi arrivati dopo essere stato aggiunto. Le foto
+  cifrate stanno in `%LOCALAPPDATA%/WineMatch/dev-files` (driver `Local` di `FileStorage`).
+- Tempo reale: il gateway espone `GET /api/v1/events` (Server-Sent Events) alimentato da RabbitMQ.
+- Push del browser: si attivano da *Notifiche → Impostazioni*; le chiavi VAPID le genera il servizio Notifications
+  al primo avvio e le salva nel suo schema.
+
+Test: `dotnet test --solution WineMatch.slnx` e, in `web`, `npx ng test --watch=false`.
+
+## Testi e lingue
+
+I testi sono in italiano nel codice (`i18n`, `$localize`). Dopo averne aggiunti o cambiati:
+
+```powershell
+cd web
+npm run i18n   # aggiorna src/locale/messages.json
+```
+
+poi si aggiornano `src/locale/messages.{en,fr,de,es}.json`: la build di produzione fallisce se manca una traduzione.
+
+## Rilascio
+
+`git tag vX.Y.Z && git push origin vX.Y.Z`: la Release pubblica `winematch-api`, `winematch-catalog`,
+`winematch-profiles`, `winematch-discovery`, `winematch-chat`, `winematch-notifications` e `winematch-web` su GHCR, Flux le porta nel cluster.
+
+## Account di prova in produzione
+
+Si creano `prova` e `prova2` dalla console di Keycloak, già verificati (ruolo `winematch-user`), poi un admin carica
+profilo e scheda una volta sola, con gli id Keycloak dei due account:
+
+```http
+POST /api/v1/admin/test-accounts
+{ "provaUserId": "<id di prova>", "prova2UserId": "<id di prova2>" }
+```
+
+È idempotente: richiamarlo aggiunge solo ciò che manca e non cambia ciò che c'è.

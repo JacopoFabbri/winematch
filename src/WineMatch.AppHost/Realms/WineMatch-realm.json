@@ -1,0 +1,152 @@
+{
+  "realm": "WineMatch",
+  "displayName": "WineMatch",
+  "enabled": true,
+  "registrationAllowed": true,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "loginWithEmailAllowed": true,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@winematch.local",
+    "fromDisplayName": "WineMatch (sviluppo)"
+  },
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(10) and maxLength(128) and notUsername and notEmail",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "it",
+    "en",
+    "fr",
+    "de",
+    "es"
+  ],
+  "defaultLocale": "it",
+  "roles": {
+    "realm": [
+      {
+        "name": "winematch-admin",
+        "description": "Manages the application."
+      },
+      {
+        "name": "winematch-user",
+        "description": "Can use the application: granted after the age check (18+)."
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "winematch-web",
+      "name": "WineMatch",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${WM_WEB_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:4300/api/v1/auth/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4300/api/v1/auth/signed-out"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "prova",
+      "email": "prova@winematch.local",
+      "emailVerified": true,
+      "firstName": "Prova",
+      "lastName": "WineMatch",
+      "enabled": true,
+      "realmRoles": [
+        "winematch-user"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${WM_TEST_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "id": "a0d6f0c2-5f0e-4b1e-9c1a-7f1e2b3c4d01"
+    },
+    {
+      "username": "prova2",
+      "email": "prova2@winematch.local",
+      "emailVerified": true,
+      "firstName": "Prova2",
+      "lastName": "WineMatch",
+      "enabled": true,
+      "realmRoles": [
+        "winematch-user"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${WM_TEST_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "id": "a0d6f0c2-5f0e-4b1e-9c1a-7f1e2b3c4d02"
+    },
+    {
+      "username": "ospite",
+      "email": "ospite@winematch.local",
+      "emailVerified": true,
+      "firstName": "Ospite",
+      "lastName": "Senza verifica",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${WM_TEST_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "admin",
+      "email": "admin@winematch.local",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "WineMatch",
+      "enabled": true,
+      "realmRoles": [
+        "winematch-user",
+        "winematch-admin"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${WM_TEST_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

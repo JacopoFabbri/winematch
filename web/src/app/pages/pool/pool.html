@@ -1,0 +1,48 @@
+<ui-page width="narrow">
+  <ui-page-header i18n-title title="Pool" [subtitle]="filtersSummary()">
+    <button uiButton type="button" variant="secondary" [disabled]="!settings()" (click)="filtersOpen.set(true)" i18n>Filtri</button>
+  </ui-page-header>
+
+  @if (hidden()) {
+    <ui-alert tone="info">
+      {{ hiddenMessage }}
+      <a uiButton variant="ghost" size="sm" routerLink="/" i18n>Vai alla scheda</a>
+    </ui-alert>
+  }
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  @if (loading()) {
+    <ui-skeleton height="20rem" />
+  } @else if (current(); as card) {
+    <ui-swipe-deck [directions]="directions" [stamps]="stamps" (swiped)="onSwiped($event)">
+      <app-profile-card [profile]="card.profile" [top]="card.top" [affinity]="card.affinity">
+        <small>{{ kindLabel(card) }}</small>
+      </app-profile-card>
+      @if (next(); as behind) {
+        <app-profile-card uiDeckBehind [profile]="behind.profile" [top]="behind.top" [affinity]="behind.affinity" />
+      }
+    </ui-swipe-deck>
+
+    <div class="actions">
+      <button uiButton type="button" variant="secondary" (click)="fling('left')" i18n>Avanti</button>
+      <a uiButton variant="ghost" [routerLink]="['/profile', card.profile.userId]" i18n>Vedi la scheda</a>
+      <button uiButton type="button" variant="secondary" (click)="write(card.profile.userId)" i18n>Scrivi</button>
+      <button uiButton type="button" variant="primary" (click)="fling('right')" i18n>Mi piace</button>
+    </div>
+  } @else if (fetching()) {
+    <ui-skeleton height="20rem" />
+  } @else {
+    <ui-card>
+      <ui-empty-state i18n-message message="Nessun profilo nuovo con questi filtri. Prova ad allargarli.">
+        <button uiButton type="button" variant="secondary" (click)="filtersOpen.set(true)" i18n>Cambia filtri</button>
+      </ui-empty-state>
+    </ui-card>
+  }
+
+  @if (settings(); as s) {
+    <app-pool-filters-dialog [(open)]="filtersOpen" [settings]="s" (saved)="onFiltersSaved($event)" />
+  }
+</ui-page>

@@ -1,0 +1,77 @@
+<ui-dialog [label]="title()" [(open)]="open" (closed)="reset()" width="36rem">
+  <div class="stack">
+    @if (error(); as message) {
+      <ui-alert tone="error">{{ message }}</ui-alert>
+    }
+
+    @if (selected(); as drink) {
+      <p>
+        <strong>{{ drink.name }}</strong><br />
+        <small>{{ details(drink) }}</small>
+      </p>
+      <ui-field i18n-label label="Voto (1-100)">
+        <input uiInput type="number" [min]="minScore" [max]="maxScore" [ngModel]="score()" (ngModelChange)="score.set($event)" />
+      </ui-field>
+      <ui-field i18n-label label="Nota" i18n-hint hint="Facoltativa">
+        <textarea uiInput rows="3" maxlength="500" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
+      </ui-field>
+      <div class="actions">
+        <button uiButton type="button" variant="ghost" (click)="selected.set(null)" i18n>Indietro</button>
+        <button uiButton type="button" variant="primary" [disabled]="saving()" (click)="add()" i18n>Aggiungi alla scheda</button>
+      </div>
+    } @else if (proposing()) {
+      <p i18n>La bevanda proposta resta in attesa finché un amministratore non la approva: dopo potrai aggiungerla alla scheda.</p>
+      <ui-field i18n-label label="Nome" [error]="proposalErrors()['name']">
+        <input uiInput maxlength="120" [ngModel]="proposal().name" (ngModelChange)="updateProposal('name', $event)" />
+      </ui-field>
+      <ui-field i18n-label label="Produttore" [error]="proposalErrors()['producer']">
+        <input uiInput maxlength="120" [ngModel]="proposal().producer" (ngModelChange)="updateProposal('producer', $event)" />
+      </ui-field>
+      <ui-field i18n-label label="Stile o denominazione" [error]="proposalErrors()['style']">
+        <input uiInput maxlength="80" [ngModel]="proposal().style" (ngModelChange)="updateProposal('style', $event)" />
+      </ui-field>
+      <ui-field i18n-label label="Paese (codice di due lettere, es. IT)" [error]="proposalErrors()['country']">
+        <input uiInput maxlength="2" [ngModel]="proposal().country" (ngModelChange)="updateProposal('country', $event)" />
+      </ui-field>
+      <ui-field i18n-label label="Regione" [error]="proposalErrors()['region']">
+        <input uiInput maxlength="80" [ngModel]="proposal().region" (ngModelChange)="updateProposal('region', $event)" />
+      </ui-field>
+      <div class="actions">
+        <button uiButton type="button" variant="ghost" (click)="proposing.set(false)" i18n>Indietro</button>
+        <button uiButton type="button" variant="primary" [disabled]="saving()" (click)="propose()" i18n>Proponi</button>
+      </div>
+    } @else {
+      @if (proposed(); as drink) {
+        <ui-alert tone="success" i18n>Grazie! «{{ drink.name }}» è in attesa di approvazione.</ui-alert>
+      }
+      <ui-search-field
+        i18n-label
+        label="Cerca nel catalogo"
+        i18n-placeholder
+        placeholder="Nome, produttore o stile"
+        [(value)]="query"
+        [busy]="searching()"
+        (search)="search($event)"
+      />
+      @if (results(); as drinks) {
+        @if (drinks.length) {
+          <div class="results" role="list">
+            @for (drink of drinks; track drink.id) {
+              <button uiButton type="button" variant="secondary" role="listitem" class="result" (click)="choose(drink)">
+                <span>
+                  <strong>{{ drink.name }}</strong><br />
+                  <small>{{ details(drink) }}</small>
+                </span>
+              </button>
+            }
+          </div>
+        } @else {
+          <ui-empty-state i18n-message message="Nessuna bevanda trovata." />
+        }
+      }
+      <div class="actions">
+        <button uiButton type="button" variant="ghost" (click)="proposing.set(true)" i18n>Non la trovi? Proponila</button>
+      </div>
+    }
+  </div>
+</ui-dialog>

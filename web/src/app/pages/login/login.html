@@ -1,0 +1,21 @@
+<ui-page width="narrow">
+  <ui-card>
+    <div class="stack">
+      <ui-page-header
+        i18n-title
+        title="Benvenuto su WineMatch"
+        i18n-subtitle
+        subtitle="Crea la tua scheda di vini, birre e amari e trova persone con i tuoi gusti, o con gusti tutti da scoprire."
+      />
+
+      @if (error(); as message) {
+        <ui-alert tone="error">{{ message }}</ui-alert>
+      }
+
+      <div class="actions">
+        <button uiButton type="button" variant="primary" size="lg" (click)="login()" i18n>Accedi</button>
+        <button uiButton type="button" variant="secondary" size="lg" (click)="register()" i18n>Registrati</button>
+      </div>
+    </div>
+  </ui-card>
+</ui-page>

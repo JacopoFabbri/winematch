@@ -1,0 +1,61 @@
+<ui-dialog [label]="title()" [(open)]="open" width="36rem">
+  <div class="stack">
+    @if (error(); as message) {
+      <ui-alert tone="error">{{ message }}</ui-alert>
+    }
+
+    <ui-field i18n-label label="Voto (1-100)">
+      <input uiInput type="number" [min]="minScore" [max]="maxScore" [ngModel]="score()" (ngModelChange)="score.set($event)" />
+    </ui-field>
+    <ui-field i18n-label label="Nota" i18n-hint hint="Facoltativa">
+      <textarea uiInput rows="3" maxlength="500" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
+    </ui-field>
+    <div class="actions">
+      <button uiButton type="button" variant="primary" [disabled]="saving()" (click)="save()" i18n>Salva</button>
+    </div>
+
+    <h3 i18n>Annate</h3>
+    @if (entry().vintages.length) {
+      <div class="vintages" role="list">
+        @for (vintage of entry().vintages; track vintage.year) {
+          <div class="vintage" role="listitem">
+            <ui-chip tone="neutral">{{ vintage.year }} · {{ vintage.score }}/100</ui-chip>
+            @if (vintage.note) {
+              <small>{{ vintage.note }}</small>
+            }
+            <button
+              uiButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              [attr.aria-label]="removeLabel(vintage.year)"
+              [disabled]="saving()"
+              (click)="removeVintage(vintage.year)"
+              i18n
+            >
+              Rimuovi
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <p i18n>Nessuna annata. Ogni annata ha il suo voto, separato da quello della bevanda.</p>
+    }
+    <div class="vintage-form">
+      <ui-field i18n-label label="Anno">
+        <input uiInput type="number" min="1800" [max]="maxYear" [ngModel]="vintageYear()" (ngModelChange)="vintageYear.set($event)" />
+      </ui-field>
+      <ui-field i18n-label label="Voto">
+        <input uiInput type="number" [min]="minScore" [max]="maxScore" [ngModel]="vintageScore()" (ngModelChange)="vintageScore.set($event)" />
+      </ui-field>
+      <ui-field i18n-label label="Nota" i18n-hint hint="Facoltativa">
+        <input uiInput maxlength="500" [ngModel]="vintageNote()" (ngModelChange)="vintageNote.set($event)" />
+      </ui-field>
+    </div>
+    <div class="actions">
+      <button uiButton type="button" variant="secondary" [disabled]="saving() || vintageYear() === null || vintageScore() === null" (click)="addVintage()" i18n>
+        Salva l'annata
+      </button>
+    </div>
+  </div>
+</ui-dialog>

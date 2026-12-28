@@ -1,0 +1,60 @@
+// Layout only: the look comes from the ui-kit components.
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+
+.bio {
+  margin: var(--ui-space-3) 0 0;
+}
+
+.tops {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--ui-space-3);
+  margin-top: var(--ui-space-3);
+
+  h3 {
+    margin: 0 0 var(--ui-space-2);
+  }
+
+  ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+  }
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+
+.actions:not(:empty) {
+  margin-top: var(--ui-space-3);
+  justify-content: flex-end;
+}

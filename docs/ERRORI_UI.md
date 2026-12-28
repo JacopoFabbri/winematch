@@ -1,0 +1,53 @@
+# Codici d'errore
+
+Ogni errore delle API è un ProblemDetails (RFC 9457) con l'estensione `code` (stabile) e `traceId`. Il frontend mostra
+il testo a partire dal codice (`web/src/app/core/errors/error-messages.ts`), mai dal messaggio tecnico. Un codice non
+cambia mai significato: una situazione nuova vuole un codice nuovo.
+
+Sorgente dei codici: `src/WineMatch.ServiceDefaults/Errors/ErrorCodes.cs`.
+
+| Codice | HTTP | Quando |
+|---|---|---|
+| `INTERNAL_ERROR` | 500 | Errore imprevisto (il dettaglio si vede solo in sviluppo) |
+| `VALIDATION_FAILED` | 400 | Dati non validi |
+| `UNAUTHENTICATED` | 401 | Nessuna sessione, o sessione scaduta |
+| `FORBIDDEN` | 403 | Sessione senza il permesso richiesto (es. admin) |
+| `NOT_FOUND` | 404 | Risorsa inesistente, o di un altro utente |
+| `CONFLICT` | 409 | In conflitto con lo stato attuale |
+| `RATE_LIMITED` | 429 | Troppe richieste |
+| `SERVICE_UNAVAILABLE` | 503 | Un servizio interno non risponde |
+| `CSRF_HEADER_MISSING` | 403 | Richiesta non GET senza l'header `X-CSRF: 1` |
+| `LOGIN_FAILED` | — | Navigazione: il gateway torna a `/login?error=LOGIN_FAILED` se Keycloak segnala un errore |
+| `ACCOUNT_NO_ACCESS` | 403 | Account senza il ruolo `winematch-user`: manca la verifica dell'età |
+| `DRINK_NOT_FOUND` | 404 | Bevanda inesistente (per un utente, anche una non ancora approvata) |
+| `DRINK_NOT_PENDING` | 409 | Proposta già approvata o rifiutata da un altro admin |
+| `DRINK_NOT_APPROVED` | 409 | Si aggiunge alla scheda una bevanda ancora in attesa o rifiutata |
+| `PROFILE_NOT_FOUND` | 404 | L'utente non ha ancora creato il profilo (il sito apre la creazione) |
+| `TASTE_ENTRY_NOT_FOUND` | 404 | La bevanda non è nella scheda |
+| `TASTE_ENTRY_EXISTS` | 409 | La bevanda è già nella scheda |
+| `VINTAGE_NOT_FOUND` | 404 | L'annata non è nella bevanda della scheda |
+| `PLACE_SEARCH_UNAVAILABLE` | 503 | La ricerca delle città (Photon, OpenStreetMap) non risponde |
+| `CANNOT_LIKE_SELF` | 400 | Like alla propria scheda |
+| `CHAT_SELF` | 400 | Chat con se stessi |
+| `CONVERSATION_NOT_FOUND` | 404 | Chat inesistente, di altri, o scaduta senza risposta |
+| `DEVICE_NOT_FOUND` | 404 | Dispositivo della chat inesistente o tolto (il browser si registra di nuovo) |
+| `DEVICE_LIMIT_REACHED` | 409 | Troppi browser registrati per le chat: se ne toglie uno dalla pagina Chat |
+| `CHAT_EPOCH_CONFLICT` | 409 | Messaggio MLS per un'epoca vecchia: il browser si allinea e riprova da solo (non si mostra) |
+| `CHAT_FILE_NOT_FOUND` | 404 | Foto della chat inesistente |
+| `CHAT_FILE_TOO_LARGE` | 413 | Foto cifrata oltre 8 MB |
+| `STORAGE_UNAVAILABLE` | 503 | Lo storage dei file non risponde |
+| `PUSH_UNAVAILABLE` | 503 | Il server non ha le chiavi push |
+| `MESSAGE_PROCESSING_FAILED` | — | Solo nei log: un messaggio RabbitMQ è finito nella coda degli scartati (DLQ) dopo i tentativi |
+
+## Errori per campo
+
+Con `VALIDATION_FAILED` l'estensione `problems: [{ key, code }]` elenca i campi non validi (`key` in camelCase).
+Sorgente: `src/WineMatch.ServiceDefaults/Errors/FieldErrorCodes.cs`.
+
+| Codice | Quando |
+|---|---|
+| `REQUIRED` | Campo obbligatorio vuoto |
+| `TOO_SHORT` / `TOO_LONG` | Lunghezza fuori dai limiti |
+| `INVALID_FORMAT` | Formato sbagliato (es. paese non di due lettere) |
+| `OUT_OF_RANGE` | Numero o data fuori dall'intervallo (voto 1-100, età 18+, annata dal 1800 a oggi) |
+| `DUPLICATE` | Valore già presente |

@@ -1,0 +1,26 @@
+<ui-page width="narrow">
+  <ui-card>
+    <div class="stack">
+      @if (auth.hasAccess()) {
+        <ui-page-header i18n-title title="Hai accesso a WineMatch" />
+        <div class="actions">
+          <a uiButton variant="primary" routerLink="/" i18n>Vai alla home</a>
+        </div>
+      } @else if (auth.isAuthenticated()) {
+        <ui-page-header i18n-title title="Verifica dell'età" />
+        <ui-alert tone="info" i18n>
+          WineMatch parla di vino, birra e amari: per entrare serve la verifica della maggiore età. La verifica sarà
+          disponibile a breve.
+        </ui-alert>
+        <div class="actions">
+          <button uiButton type="button" variant="secondary" (click)="logout()" i18n>Esci e usa un altro account</button>
+        </div>
+      } @else {
+        <ui-page-header i18n-title title="Accedi per continuare" />
+        <div class="actions">
+          <button uiButton type="button" variant="primary" (click)="login()" i18n>Accedi</button>
+        </div>
+      }
+    </div>
+  </ui-card>
+</ui-page>

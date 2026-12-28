@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WineMatch.Api/WineMatch.Api.csproj" />
+    <Project Path="src/WineMatch.Catalog/WineMatch.Catalog.csproj" />
+    <Project Path="src/WineMatch.Chat/WineMatch.Chat.csproj" />
+    <Project Path="src/WineMatch.Discovery/WineMatch.Discovery.csproj" />
+    <Project Path="src/WineMatch.Infra/WineMatch.Infra.csproj" />
+    <Project Path="src/WineMatch.Notifications/WineMatch.Notifications.csproj" />
+    <Project Path="src/WineMatch.Profiles/WineMatch.Profiles.csproj" />
+    <Project Path="src/WineMatch.AppHost/WineMatch.AppHost.csproj" />
+    <Project Path="src/WineMatch.ServiceDefaults/WineMatch.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WineMatch.Api.Tests/WineMatch.Api.Tests.csproj" />
+    <Project Path="tests/WineMatch.Catalog.Tests/WineMatch.Catalog.Tests.csproj" />
+    <Project Path="tests/WineMatch.Chat.Tests/WineMatch.Chat.Tests.csproj" />
+    <Project Path="tests/WineMatch.Discovery.Tests/WineMatch.Discovery.Tests.csproj" />
+    <Project Path="tests/WineMatch.Infra.Tests/WineMatch.Infra.Tests.csproj" />
+    <Project Path="tests/WineMatch.Notifications.Tests/WineMatch.Notifications.Tests.csproj" />
+    <Project Path="tests/WineMatch.Profiles.Tests/WineMatch.Profiles.Tests.csproj" />
+    <Project Path="tests/WineMatch.ServiceDefaults.Tests/WineMatch.ServiceDefaults.Tests.csproj" />
+  </Folder>
+</Solution>

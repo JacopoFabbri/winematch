@@ -1,0 +1,26 @@
+using WineMatch.Api.Models.Discovery;
+
+namespace WineMatch.Api.Clients.INT;
+
+/// <summary>The Discovery service: pool, filters and likes. Errors arrive as <c>WineMatchException</c> with its code.</summary>
+public interface IDiscoveryClient
+{
+    /// <summary>Throws <c>PROFILE_NOT_FOUND</c>.</summary>
+    Task<PoolPageDto> GetPoolAsync(string userId, int? limit, CancellationToken ct);
+
+    Task MarkSeenAsync(string userId, MarkSeenDto request, CancellationToken ct);
+
+    Task<PoolSettingsDto> GetSettingsAsync(string userId, CancellationToken ct);
+
+    /// <summary>Throws <c>VALIDATION_FAILED</c> with the <c>problems</c>.</summary>
+    Task<PoolSettingsDto> SaveSettingsAsync(string userId, SavePoolSettingsDto request, CancellationToken ct);
+
+    /// <summary>Throws <c>CANNOT_LIKE_SELF</c> and <c>PROFILE_NOT_FOUND</c>.</summary>
+    Task LikeAsync(string userId, string targetId, CancellationToken ct);
+
+    Task UnlikeAsync(string userId, string targetId, CancellationToken ct);
+
+    Task<LikeStateDto> GetLikeStateAsync(string userId, string targetId, CancellationToken ct);
+
+    Task<ReceivedLikePageDto> ListReceivedLikesAsync(string userId, int? page, int? pageSize, CancellationToken ct);
+}

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Shared services with heavy dependencies, referenced only by the services that use them.
+    Storage/: file storage behind IFileStorage, local folder or S3-compatible object storage, chosen by configuration.
+    Generic on purpose: no application names, so the folder can be copied to other solutions.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WineMatch.Infra.Tests" />
+  </ItemGroup>
+
+</Project>

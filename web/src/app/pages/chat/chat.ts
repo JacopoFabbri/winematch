@@ -1,0 +1,277 @@
+import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { UiAlert, UiButton, UiCard, UiEmptyState, UiIcon, UiInput, UiPage, UiPageHeader, UiSkeleton } from '@jacopofabbri/ui-kit';
+import { filter } from 'rxjs';
+import { ChatApi } from '../../core/api/chat.api';
+import { Chat as ChatModel } from '../../core/api/chat.models';
+import { AuthService } from '../../core/auth/auth.service';
+import { ChatPhoto, MAX_TEXT_LENGTH } from '../../core/chat/chat-content';
+import { ChatEngine, ChatReadiness, ChatWaitingError } from '../../core/chat/chat-engine';
+import { decryptPhoto, encryptPhoto } from '../../core/chat/chat-media';
+import { StoredMessage } from '../../core/chat/chat-store';
+import { errorMessageOf } from '../../core/errors/error-messages';
+import { LanguageService } from '../../core/i18n/languages';
+import { LiveEvent, LiveEvents } from '../../core/live/live-events';
+import { UnreadCounts } from '../../core/live/unread-counts';
+
+/** Typing events at most this often; the other side shows "sta scrivendo…" for TYPING_SHOWN_MS after each. */
+const TYPING_SEND_MS = 3000;
+const TYPING_SHOWN_MS = 6000;
+
+/**
+ * One chat. Messages are decrypted in this browser (MLS); the server sees only ciphertext. Read receipts and
+ * "sta scrivendo…" are not encrypted: the server needs them to notify the other side.
+ */
+@Component({
+  selector: 'app-chat',
+  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiIcon, UiInput, UiAlert, UiEmptyState, UiSkeleton],
+  templateUrl: './chat.html',
+  styleUrl: './chat.scss',
+})
+export class Chat implements OnInit, OnDestroy {
+  private readonly api = inject(ChatApi);
+  private readonly engine = inject(ChatEngine);
+  private readonly counts = inject(UnreadCounts);
+  private readonly times = new Intl.DateTimeFormat(inject(LanguageService).current, { dateStyle: 'short', timeStyle: 'short' });
+  private readonly days = new Intl.DateTimeFormat(inject(LanguageService).current, { dateStyle: 'medium' });
+  private readonly loadingPhotos = new Set<string>();
+  private typingTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastTypingSent = 0;
+
+  readonly chatId = input.required<string>();
+
+  protected readonly me = inject(AuthService).user().userId;
+  protected readonly maxLength = MAX_TEXT_LENGTH;
+  protected readonly chat = signal<ChatModel | null>(null);
+  protected readonly messages = signal<readonly StoredMessage[]>([]);
+  protected readonly readiness = signal<ChatReadiness | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+  protected readonly sending = signal(false);
+  protected readonly draft = signal('');
+  protected readonly typing = signal(false);
+  protected readonly photos = signal<ReadonlyMap<string, string>>(new Map());
+
+  protected readonly other = computed(() => this.chat()?.participants.find((p) => p.userId !== this.me) ?? null);
+  protected readonly title = computed(() => this.other()?.displayName ?? $localize`:@@chat.deletedProfile:Profilo eliminato`);
+  protected readonly subtitle = computed(() => this.subtitleOf(this.chat()));
+  /** The newest own message the other person has read: "Letto" goes under it. */
+  protected readonly lastReadOwnSeq = computed(() => this.lastReadOwn());
+  protected readonly typingLabel = computed(() => $localize`:@@chat.typing:${this.title()}:name: sta scrivendo…`);
+
+  constructor() {
+    const destroyed = inject(DestroyRef);
+    this.engine.changed
+      .pipe(
+        filter((chatId) => chatId === this.chatId()),
+        takeUntilDestroyed(destroyed),
+      )
+      .subscribe(() => void this.reloadMessages());
+    inject(LiveEvents)
+      .events.pipe(
+        filter((event) => event.chatId === this.chatId()),
+        takeUntilDestroyed(destroyed),
+      )
+      .subscribe((event) => void this.onLive(event));
+  }
+
+  async ngOnInit(): Promise<void> {
+    try {
+      this.chat.set((await this.api.get(this.chatId())).chat);
+      await this.sync();
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.typingTimer) {
+      clearTimeout(this.typingTimer);
+    }
+
+    for (const url of this.photos().values()) {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  protected textOf(message: StoredMessage): string | null {
+    return message.content?.t === 'text' ? message.content.body : null;
+  }
+
+  protected photoOf(message: StoredMessage): ChatPhoto | null {
+    return message.content?.t === 'photo' ? message.content : null;
+  }
+
+  protected timeOf(message: StoredMessage): string {
+    return this.times.format(new Date(message.sentAt));
+  }
+
+  protected onDraft(event: Event): void {
+    this.draft.set((event.target as HTMLTextAreaElement).value);
+    const now = Date.now();
+    if (now - this.lastTypingSent > TYPING_SEND_MS) {
+      this.lastTypingSent = now;
+      this.api.typing(this.chatId()).catch(() => undefined);
+    }
+  }
+
+  /** Enter sends, Shift+Enter starts a new line. */
+  protected onEnter(event: Event): void {
+    if ((event as KeyboardEvent).shiftKey) {
+      return;
+    }
+
+    event.preventDefault();
+    void this.sendText();
+  }
+
+  protected async sendText(): Promise<void> {
+    const body = this.draft().trim();
+    if (!body || this.sending()) {
+      return;
+    }
+
+    await this.sendWith(async () => {
+      await this.engine.send(this.chatId(), { t: 'text', body });
+      this.draft.set('');
+    });
+  }
+
+  protected async onPhotoPicked(event: Event): Promise<void> {
+    const picker = event.target as HTMLInputElement;
+    const file = picker.files?.[0];
+    picker.value = '';
+    if (!file || this.sending()) {
+      return;
+    }
+
+    await this.sendWith(async () => {
+      const encrypted = await encryptPhoto(file);
+      const uploaded = await this.api.uploadFile(this.chatId(), encrypted.bytes);
+      await this.engine.send(this.chatId(), { t: 'photo', fileId: uploaded.fileId, ...encrypted.meta });
+    });
+  }
+
+  private async sendWith(work: () => Promise<void>): Promise<void> {
+    this.sending.set(true);
+    this.error.set(null);
+    try {
+      await work();
+      this.readiness.set('ready');
+    } catch (error) {
+      if (error instanceof ChatWaitingError) {
+        this.readiness.set('waiting');
+      } else {
+        this.error.set(errorMessageOf(error));
+      }
+    } finally {
+      this.sending.set(false);
+    }
+  }
+
+  private async onLive(event: LiveEvent): Promise<void> {
+    if (event.type === 'typing' && event.userId !== this.me) {
+      this.showTyping();
+      return;
+    }
+
+    if (event.type === 'message') {
+      if (event.userId !== this.me) {
+        this.typing.set(false);
+      }
+
+      await this.sync().catch(() => undefined);
+      return;
+    }
+
+    if (event.type === 'read' || event.type === 'chat') {
+      // Read receipts and the switch to a permanent chat are in the chat itself.
+      this.chat.set((await this.api.get(this.chatId())).chat);
+    }
+  }
+
+  private async sync(): Promise<void> {
+    this.readiness.set(await this.engine.sync(this.chatId()));
+    await this.reloadMessages();
+    await this.markRead();
+  }
+
+  private async reloadMessages(): Promise<void> {
+    const messages = await this.engine.messages(this.chatId());
+    this.messages.set(messages);
+    for (const message of messages) {
+      const photo = this.photoOf(message);
+      if (photo) {
+        void this.loadPhoto(photo);
+      }
+    }
+  }
+
+  /** Only while the page is in front: a chat open in a background tab is not "read". */
+  private async markRead(): Promise<void> {
+    if (document.visibilityState !== 'visible' || !this.messages().some((m) => m.senderUserId !== this.me)) {
+      return;
+    }
+
+    await this.api.markRead(this.chatId());
+    void this.counts.refresh();
+  }
+
+  private async loadPhoto(photo: ChatPhoto): Promise<void> {
+    if (this.photos().has(photo.fileId) || this.loadingPhotos.has(photo.fileId)) {
+      return;
+    }
+
+    this.loadingPhotos.add(photo.fileId);
+    try {
+      const cipher = await this.api.downloadFile(this.chatId(), photo.fileId);
+      const plain = await decryptPhoto(cipher, photo);
+      const url = URL.createObjectURL(new Blob([plain as BlobPart], { type: photo.mime }));
+      this.photos.update((map) => new Map(map).set(photo.fileId, url));
+    } catch {
+      // The photo stays a placeholder: removed with the chat, or not decryptable.
+    } finally {
+      this.loadingPhotos.delete(photo.fileId);
+    }
+  }
+
+  private showTyping(): void {
+    this.typing.set(true);
+    if (this.typingTimer) {
+      clearTimeout(this.typingTimer);
+    }
+
+    this.typingTimer = setTimeout(() => this.typing.set(false), TYPING_SHOWN_MS);
+  }
+
+  private subtitleOf(chat: ChatModel | null): string {
+    if (!chat || chat.status === 'Permanent') {
+      return $localize`:@@chat.e2e:Cifrata end-to-end`;
+    }
+
+    const expires = chat.expiresAt ? this.days.format(new Date(chat.expiresAt)) : '';
+    return chat.startedBy === this.me
+      ? $localize`:@@chat.temporaryMine:Temporanea fino al ${expires}:date:: diventa definitiva quando ti rispondono`
+      : $localize`:@@chat.temporaryTheirs:Temporanea fino al ${expires}:date:: rispondi per renderla definitiva`;
+  }
+
+  private lastReadOwn(): number | null {
+    const readAt = this.other()?.lastReadAt;
+    if (!readAt) {
+      return null;
+    }
+
+    const limit = Date.parse(readAt);
+    let seq: number | null = null;
+    for (const message of this.messages()) {
+      if (message.senderUserId === this.me && Date.parse(message.sentAt) <= limit) {
+        seq = message.seq;
+      }
+    }
+
+    return seq;
+  }
+}

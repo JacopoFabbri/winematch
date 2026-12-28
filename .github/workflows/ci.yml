@@ -1,0 +1,65 @@
+# Build and tests of the whole repository: .NET services (xUnit on Microsoft.Testing.Platform) and the Angular site
+# (Vitest, then the build of the 5 languages). Also called by release.yml before publishing the images.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+  # The site depends on @jacopofabbri/ui-kit (GitHub Packages): the package grants read access to this repository.
+  packages: read
+
+# github.workflow is the caller's name when called by release.yml: the two runs do not cancel each other
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dotnet:
+    name: .NET build + test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore WineMatch.slnx
+
+      - name: Build
+        run: dotnet build WineMatch.slnx --no-restore -c Release
+
+      - name: Test
+        run: dotnet test --solution WineMatch.slnx --no-build -c Release
+
+  web:
+    name: Site build + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Test
+        run: npx ng test --watch=false
+
+      - name: Build
+        run: npx ng build

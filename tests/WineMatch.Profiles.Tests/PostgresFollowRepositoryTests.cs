@@ -1,0 +1,125 @@
+using Microsoft.EntityFrameworkCore;
+using Testcontainers.PostgreSql;
+using WineMatch.Profiles.Models;
+using WineMatch.Profiles.Repositories;
+using WineMatch.Profiles.Repositories.IMPL;
+
+namespace WineMatch.Profiles.Tests;
+
+/// <summary>Follows and photos on a real PostgreSQL with the real migrations. Skipped when Docker is not available.</summary>
+public sealed class PostgresFollowRepositoryTests : IAsyncLifetime
+{
+    private const int RetryCount = 10;
+
+    private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+
+    private PostgreSqlContainer? _postgres;
+
+    private static CancellationToken Ct
+    {
+        get
+        {
+            return TestContext.Current.CancellationToken;
+        }
+    }
+
+    public async ValueTask InitializeAsync()
+    {
+        try
+        {
+            _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+            await _postgres.StartAsync(Ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _postgres = null;
+            return;
+        }
+
+        await using var db = NewContext();
+        await db.Database.MigrateAsync(Ct);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_postgres is not null)
+        {
+            await _postgres.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Lists_JoinTheNames_AndMutualsNeedBothDirections()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        foreach (var (id, name) in new[] { ("a", "Anna"), ("b", "Bruno"), ("c", "Carla") })
+        {
+            db.Profiles.Add(Profile.Create(id, new ProfileDraft(name, new DateOnly(1990, 1, 1), null, new City("R1", "Milano", null, "IT", 45, 9), null), Now));
+        }
+
+        await db.SaveChangesAsync(Ct);
+        var follows = new PostgresFollowRepository(db);
+        Assert.True(await follows.TryAddAsync(Follow.Request("a", "b", Now), Ct));
+        Assert.False(await follows.TryAddAsync(Follow.Request("a", "b", Now), Ct));
+        Assert.True(await follows.AcceptAsync("a", "b", Now, Ct));
+        Assert.False(await follows.AcceptAsync("a", "b", Now, Ct));
+        await follows.TryAddAsync(Follow.AcceptedNow("b", "a", Now), Ct);
+        await follows.TryAddAsync(Follow.Request("c", "a", Now), Ct);
+
+        var mutuals = await follows.ListMutualsAsync("a", 10, Ct);
+        var (requests, total) = await follows.ListFollowersAsync("a", FollowStatus.Pending, PageRequest.Create(1, 10), Ct);
+        var counts = await follows.CountAsync("a", Ct);
+
+        Assert.Equal("Bruno", Assert.Single(mutuals).DisplayName);
+        Assert.Equal(1, total);
+        Assert.Equal("Carla", requests[0].DisplayName);
+        Assert.Equal(new FollowCounts(1, 1, 1), counts);
+        Assert.Equal(3, await follows.DeleteUserAsync("a", Ct));
+    }
+
+    [Fact]
+    public async Task ConcurrentPhotoUploads_NeverPassTheLimit_AndKeepPositionsDense()
+    {
+        RequireDocker();
+        const string userId = "photos-user";
+
+        var added = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => AddPhotoAsync(userId)));
+
+        await using var db = NewContext();
+        var photos = await new PostgresProfilePhotoRepository(db).ListAsync(userId, Ct);
+        Assert.Equal(ProfilePhoto.MaxPerUser, added.Count(a => a));
+        Assert.Equal(Enumerable.Range(0, ProfilePhoto.MaxPerUser), photos.Select(p => p.Position));
+        Assert.True(await new PostgresProfilePhotoRepository(db).MakePrimaryAsync(userId, photos[4].Id, Ct));
+        Assert.NotNull(await new PostgresProfilePhotoRepository(db).DeleteAsync(userId, photos[0].Id, Ct));
+        var after = await new PostgresProfilePhotoRepository(db).ListAsync(userId, Ct);
+        Assert.Equal(photos[4].Id, after[0].Id);
+        Assert.Equal(Enumerable.Range(0, ProfilePhoto.MaxPerUser - 1), after.Select(p => p.Position));
+    }
+
+    private async Task<bool> AddPhotoAsync(string userId)
+    {
+        await using var db = NewContext();
+        var photo = await new PostgresProfilePhotoRepository(db).AddAsync(userId, new AddProfilePhotoRequest(Guid.NewGuid(), 10, 10), ProfilePhoto.MaxPerUser, Now, Ct);
+        return photo is not null;
+    }
+
+    private void RequireDocker()
+    {
+        Assert.SkipWhen(_postgres is null, "Docker is not available.");
+    }
+
+    private ProfilesDbContext NewContext()
+    {
+        var options = new DbContextOptionsBuilder<ProfilesDbContext>()
+            .UseNpgsql(_postgres!.GetConnectionString(), ConfigureNpgsql)
+            .Options;
+        return new ProfilesDbContext(options);
+    }
+
+    private static void ConfigureNpgsql(Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure.NpgsqlDbContextOptionsBuilder npgsql)
+    {
+        ProfilesDbContext.ConfigureNpgsql(npgsql);
+        npgsql.EnableRetryOnFailure(RetryCount);
+    }
+}

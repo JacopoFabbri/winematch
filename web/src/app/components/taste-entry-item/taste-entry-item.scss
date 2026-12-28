@@ -1,0 +1,30 @@
+// Layout only: the look comes from the ui-kit components.
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space-3);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.vintages,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+}
+
+.actions:not(:empty) {
+  margin-top: var(--ui-space-2);
+  justify-content: flex-end;
+}

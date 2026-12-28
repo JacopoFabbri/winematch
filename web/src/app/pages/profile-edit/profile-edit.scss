@@ -1,0 +1,26 @@
+// Layout only: the look comes from the ui-kit components.
+.stack,
+.places {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+
+.places {
+  gap: var(--ui-space-2);
+}
+
+.place {
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.city,
+.actions {
+  display: flex;
+  gap: var(--ui-space-2);
+}
+
+.actions {
+  justify-content: flex-end;
+}

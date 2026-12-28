@@ -1,0 +1,69 @@
+<ui-dialog [label]="title" [(open)]="open" width="36rem">
+  <div class="stack">
+    @if (error(); as message) {
+      <ui-alert tone="error">{{ message }}</ui-alert>
+    }
+
+    <ui-field i18n-label label="Paese" [error]="fieldErrors()['countryCode']">
+      <select uiInput [ngModel]="country()" (ngModelChange)="chooseCountry($event)">
+        <option [value]="all" i18n>Tutti i paesi</option>
+        @for (c of countries; track c.code) {
+          <option [value]="c.code">{{ c.name }}</option>
+        }
+      </select>
+    </ui-field>
+
+    <div class="stack">
+      @if (cityName(); as name) {
+        <div class="row">
+          <ui-chip tone="accent">{{ name }}</ui-chip>
+          <button uiButton type="button" variant="ghost" size="sm" (click)="clearCity()" i18n>Tutte le città</button>
+        </div>
+      }
+      <ui-search-field
+        [label]="cityLabel"
+        i18n-placeholder
+        placeholder="Scrivi il nome della città"
+        [(value)]="cityQuery"
+        [busy]="searching()"
+        (search)="searchCities($event)"
+      />
+      @if (places(); as found) {
+        @if (found.length) {
+          <div class="row" role="list">
+            @for (place of found; track place.city.osmId) {
+              <button uiButton type="button" variant="secondary" size="sm" role="listitem" (click)="chooseCity(place)">{{ placeLabel(place) }}</button>
+            }
+          </div>
+        } @else {
+          <ui-empty-state i18n-message message="Nessuna città trovata." />
+        }
+      }
+    </div>
+
+    <div class="ages">
+      <ui-field i18n-label label="Età da" [error]="fieldErrors()['minAge']">
+        <input uiInput type="number" [min]="minAge" [max]="maxAge" [ngModel]="from()" (ngModelChange)="from.set($event)" />
+      </ui-field>
+      <ui-field i18n-label label="a" [error]="fieldErrors()['maxAge']">
+        <input uiInput type="number" [min]="minAge" [max]="maxAge" [ngModel]="to()" (ngModelChange)="to.set($event)" />
+      </ui-field>
+    </div>
+
+    <fieldset class="stack">
+      <legend i18n>Genere (nessuno scelto: tutti)</legend>
+      @for (g of genders; track g) {
+        <ui-switch [checked]="isChosen(g)" (checkedChange)="toggleGender(g, $event)">{{ genderLabels[g] }}</ui-switch>
+      }
+    </fieldset>
+
+    <ui-field [label]="mixLabel()" i18n-hint hint="Quante card simili ai tuoi gusti e quante diverse, per scoprire qualcosa di nuovo." [error]="fieldErrors()['similarPercent']">
+      <input uiInput type="range" min="0" max="100" [step]="mixStep" [ngModel]="similar()" (ngModelChange)="similar.set($event)" />
+    </ui-field>
+
+    <div class="actions">
+      <button uiButton type="button" variant="ghost" (click)="open.set(false)" i18n>Annulla</button>
+      <button uiButton type="button" variant="primary" [disabled]="saving()" (click)="save()" i18n>Salva filtri</button>
+    </div>
+  </div>
+</ui-dialog>

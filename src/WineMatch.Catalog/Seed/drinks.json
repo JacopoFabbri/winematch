@@ -1,0 +1,682 @@
+[
+  {
+    "id": "e6b99eab-e1c0-5354-a78b-55ce86db8f3c",
+    "category": "Wine",
+    "name": "Tignanello",
+    "producer": "Marchesi Antinori",
+    "style": "Toscana IGT",
+    "country": "IT",
+    "region": "Toscana",
+    "abv": null
+  },
+  {
+    "id": "4982193f-2b71-5a6d-8218-3cf1c1745a40",
+    "category": "Wine",
+    "name": "Sassicaia",
+    "producer": "Tenuta San Guido",
+    "style": "Bolgheri Sassicaia DOC",
+    "country": "IT",
+    "region": "Toscana",
+    "abv": null
+  },
+  {
+    "id": "d9416293-5c2e-55a0-b9d9-bfe2a1574379",
+    "category": "Wine",
+    "name": "Ornellaia",
+    "producer": "Tenuta dell'Ornellaia",
+    "style": "Bolgheri Superiore DOC",
+    "country": "IT",
+    "region": "Toscana",
+    "abv": null
+  },
+  {
+    "id": "703687bb-d757-51ca-acd9-43290fbbba5d",
+    "category": "Wine",
+    "name": "Barolo Monfortino Riserva",
+    "producer": "Giacomo Conterno",
+    "style": "Barolo DOCG",
+    "country": "IT",
+    "region": "Piemonte",
+    "abv": null
+  },
+  {
+    "id": "5b5911bc-423c-5a32-9a98-3c5a80600313",
+    "category": "Wine",
+    "name": "Barbaresco",
+    "producer": "Gaja",
+    "style": "Barbaresco DOCG",
+    "country": "IT",
+    "region": "Piemonte",
+    "abv": null
+  },
+  {
+    "id": "64031629-4d5f-53c8-82eb-685371b7ac20",
+    "category": "Wine",
+    "name": "Brunello di Montalcino",
+    "producer": "Biondi-Santi",
+    "style": "Brunello di Montalcino DOCG",
+    "country": "IT",
+    "region": "Toscana",
+    "abv": null
+  },
+  {
+    "id": "bf006471-19d2-51f1-abbc-a5a9d8fc86d0",
+    "category": "Wine",
+    "name": "Amarone della Valpolicella Classico",
+    "producer": "Allegrini",
+    "style": "Amarone della Valpolicella DOCG",
+    "country": "IT",
+    "region": "Veneto",
+    "abv": null
+  },
+  {
+    "id": "e55401cf-2b9f-56cb-bfe7-1ac6731d1117",
+    "category": "Wine",
+    "name": "Franciacorta Cuvée Prestige",
+    "producer": "Ca' del Bosco",
+    "style": "Franciacorta DOCG",
+    "country": "IT",
+    "region": "Lombardia",
+    "abv": null
+  },
+  {
+    "id": "5b61252f-147c-5a53-bab8-ec99e95b07be",
+    "category": "Wine",
+    "name": "Perlé",
+    "producer": "Ferrari",
+    "style": "Trento DOC",
+    "country": "IT",
+    "region": "Trentino-Alto Adige",
+    "abv": null
+  },
+  {
+    "id": "b80549c3-ba73-5eeb-93b8-ffdf6cb72a54",
+    "category": "Wine",
+    "name": "Vecchia Modena Premium",
+    "producer": "Cleto Chiarli",
+    "style": "Lambrusco di Sorbara DOC",
+    "country": "IT",
+    "region": "Emilia-Romagna",
+    "abv": null
+  },
+  {
+    "id": "04435847-a94d-523f-b2da-73b70b79f62c",
+    "category": "Wine",
+    "name": "Es",
+    "producer": "Gianfranco Fino",
+    "style": "Primitivo di Manduria DOC",
+    "country": "IT",
+    "region": "Puglia",
+    "abv": null
+  },
+  {
+    "id": "7ec29a92-96cf-554f-83f5-efa635c4e3cf",
+    "category": "Wine",
+    "name": "Taurasi Radici",
+    "producer": "Mastroberardino",
+    "style": "Taurasi DOCG",
+    "country": "IT",
+    "region": "Campania",
+    "abv": null
+  },
+  {
+    "id": "abe83c9a-b77f-503d-9ca1-815b61785a3e",
+    "category": "Wine",
+    "name": "Etna Rosso",
+    "producer": "Tenuta delle Terre Nere",
+    "style": "Etna DOC",
+    "country": "IT",
+    "region": "Sicilia",
+    "abv": null
+  },
+  {
+    "id": "84420399-854a-5f66-9468-47dce6c89a79",
+    "category": "Wine",
+    "name": "Turriga",
+    "producer": "Argiolas",
+    "style": "Isola dei Nuraghi IGT",
+    "country": "IT",
+    "region": "Sardegna",
+    "abv": null
+  },
+  {
+    "id": "ec970652-5376-50bb-882c-d60b7c8ffa1a",
+    "category": "Wine",
+    "name": "Cartizze",
+    "producer": "Bisol",
+    "style": "Valdobbiadene Superiore di Cartizze DOCG",
+    "country": "IT",
+    "region": "Veneto",
+    "abv": null
+  },
+  {
+    "id": "c5b3e505-7e2c-571c-beab-bb850c8e790e",
+    "category": "Wine",
+    "name": "Gewürztraminer Nussbaumer",
+    "producer": "Cantina Tramin",
+    "style": "Alto Adige DOC",
+    "country": "IT",
+    "region": "Trentino-Alto Adige",
+    "abv": null
+  },
+  {
+    "id": "059d4a4c-9acf-5f18-846d-547a60ddd314",
+    "category": "Wine",
+    "name": "Verdicchio Podium",
+    "producer": "Garofoli",
+    "style": "Verdicchio dei Castelli di Jesi Classico Superiore DOC",
+    "country": "IT",
+    "region": "Marche",
+    "abv": null
+  },
+  {
+    "id": "f80bf540-294f-5f4c-b4e5-5394847b6d94",
+    "category": "Wine",
+    "name": "Château Margaux",
+    "producer": "Château Margaux",
+    "style": "Margaux AOC",
+    "country": "FR",
+    "region": "Bordeaux",
+    "abv": null
+  },
+  {
+    "id": "a4a0b0c2-4a0f-51a8-9b3d-e33cae5a2298",
+    "category": "Wine",
+    "name": "Dom Pérignon",
+    "producer": "Moët & Chandon",
+    "style": "Champagne AOC",
+    "country": "FR",
+    "region": "Champagne",
+    "abv": null
+  },
+  {
+    "id": "8119ee6b-bdfb-5ae5-bbd9-2bbd76e6941f",
+    "category": "Wine",
+    "name": "Châteauneuf-du-Pape",
+    "producer": "Château de Beaucastel",
+    "style": "Châteauneuf-du-Pape AOC",
+    "country": "FR",
+    "region": "Rhône",
+    "abv": null
+  },
+  {
+    "id": "b9db73d7-2158-551c-9715-6a006e17d8a7",
+    "category": "Wine",
+    "name": "Gran Reserva 904",
+    "producer": "La Rioja Alta",
+    "style": "Rioja DOCa",
+    "country": "ES",
+    "region": "La Rioja",
+    "abv": null
+  },
+  {
+    "id": "6d6fefc5-cb95-5cce-957b-968bf463f6ab",
+    "category": "Wine",
+    "name": "Único",
+    "producer": "Vega Sicilia",
+    "style": "Ribera del Duero DO",
+    "country": "ES",
+    "region": "Castilla y León",
+    "abv": null
+  },
+  {
+    "id": "ed11584e-9fe7-56e6-8d78-47474e1a4edc",
+    "category": "Wine",
+    "name": "Wehlener Sonnenuhr Riesling Spätlese",
+    "producer": "Joh. Jos. Prüm",
+    "style": "Mosel",
+    "country": "DE",
+    "region": "Mosel",
+    "abv": null
+  },
+  {
+    "id": "7ccee2d6-2e5f-520e-a5d6-12906ed68303",
+    "category": "Wine",
+    "name": "Sauvignon Blanc",
+    "producer": "Cloudy Bay",
+    "style": "Marlborough",
+    "country": "NZ",
+    "region": "Marlborough",
+    "abv": null
+  },
+  {
+    "id": "5a00c4f8-4308-5067-ab64-a8d9903e36de",
+    "category": "Wine",
+    "name": "Grange",
+    "producer": "Penfolds",
+    "style": "South Australia",
+    "country": "AU",
+    "region": "South Australia",
+    "abv": null
+  },
+  {
+    "id": "60f27868-99cf-5e8f-8063-e58c94f973ab",
+    "category": "Wine",
+    "name": "Opus One",
+    "producer": "Opus One Winery",
+    "style": "Napa Valley AVA",
+    "country": "US",
+    "region": "California",
+    "abv": null
+  },
+  {
+    "id": "0599364b-e98f-5a51-a22b-5fdd334efeeb",
+    "category": "Beer",
+    "name": "Pilsner Urquell",
+    "producer": "Plzeňský Prazdroj",
+    "style": "Pilsner",
+    "country": "CZ",
+    "region": "Plzeň",
+    "abv": 4.4
+  },
+  {
+    "id": "92290a78-0be7-5a68-808b-916f5b867970",
+    "category": "Beer",
+    "name": "Guinness Draught",
+    "producer": "Guinness",
+    "style": "Irish Dry Stout",
+    "country": "IE",
+    "region": null,
+    "abv": 4.2
+  },
+  {
+    "id": "2e8ad124-8309-5632-b1ab-7af72e2342d7",
+    "category": "Beer",
+    "name": "Westmalle Tripel",
+    "producer": "Brouwerij Westmalle",
+    "style": "Tripel",
+    "country": "BE",
+    "region": null,
+    "abv": 9.5
+  },
+  {
+    "id": "ed7ac02a-fac5-54df-8ac7-44c4c2b0d029",
+    "category": "Beer",
+    "name": "Chimay Grande Réserve (Bleue)",
+    "producer": "Chimay",
+    "style": "Belgian Strong Dark Ale",
+    "country": "BE",
+    "region": null,
+    "abv": 9.0
+  },
+  {
+    "id": "05bf8159-8772-55ab-b947-e5511b1212a9",
+    "category": "Beer",
+    "name": "Orval",
+    "producer": "Brasserie d'Orval",
+    "style": "Trappist Pale Ale",
+    "country": "BE",
+    "region": null,
+    "abv": 6.2
+  },
+  {
+    "id": "4fa5b6ba-0360-550e-85f0-5731959a99b9",
+    "category": "Beer",
+    "name": "Duvel",
+    "producer": "Duvel Moortgat",
+    "style": "Belgian Strong Golden Ale",
+    "country": "BE",
+    "region": null,
+    "abv": 8.5
+  },
+  {
+    "id": "a21588f4-02bc-5ae5-9d7f-3467e11e4383",
+    "category": "Beer",
+    "name": "Westvleteren 12",
+    "producer": "Sint-Sixtusabdij Westvleteren",
+    "style": "Quadrupel",
+    "country": "BE",
+    "region": null,
+    "abv": 10.2
+  },
+  {
+    "id": "6ea3e7a2-025d-5394-95a7-d5b71e388f42",
+    "category": "Beer",
+    "name": "Rochefort 10",
+    "producer": "Brasserie de Rochefort",
+    "style": "Quadrupel",
+    "country": "BE",
+    "region": null,
+    "abv": 11.3
+  },
+  {
+    "id": "e21b6d62-345b-5f01-aac4-ddfc31b2888e",
+    "category": "Beer",
+    "name": "Saison Dupont",
+    "producer": "Brasserie Dupont",
+    "style": "Saison",
+    "country": "BE",
+    "region": null,
+    "abv": 6.5
+  },
+  {
+    "id": "d08b83d7-8ee5-53ab-93e2-46512477f3a7",
+    "category": "Beer",
+    "name": "Gueuze 100% Lambic Bio",
+    "producer": "Brasserie Cantillon",
+    "style": "Gueuze",
+    "country": "BE",
+    "region": null,
+    "abv": 5.0
+  },
+  {
+    "id": "edbd321e-d34d-568c-b65e-5bc9a8cb5cb5",
+    "category": "Beer",
+    "name": "La Chouffe",
+    "producer": "Brasserie d'Achouffe",
+    "style": "Belgian Strong Golden Ale",
+    "country": "BE",
+    "region": null,
+    "abv": 8.0
+  },
+  {
+    "id": "da4d1433-fffe-5423-9bd9-d7717eb7c3dc",
+    "category": "Beer",
+    "name": "Hefeweissbier",
+    "producer": "Weihenstephan",
+    "style": "Hefeweizen",
+    "country": "DE",
+    "region": "Bayern",
+    "abv": 5.4
+  },
+  {
+    "id": "c6f7a530-fa6f-56ab-ad9a-0cbeb16a9184",
+    "category": "Beer",
+    "name": "Lagerbier Hell",
+    "producer": "Augustiner-Bräu",
+    "style": "Helles",
+    "country": "DE",
+    "region": "Bayern",
+    "abv": 5.2
+  },
+  {
+    "id": "cfd26377-a778-533e-9d10-640f01b3b15d",
+    "category": "Beer",
+    "name": "Schneider Weisse Tap 7 Original",
+    "producer": "Schneider Weisse",
+    "style": "Weissbier",
+    "country": "DE",
+    "region": "Bayern",
+    "abv": 5.4
+  },
+  {
+    "id": "aa45c238-7065-5aff-996d-c12ccf15d9d7",
+    "category": "Beer",
+    "name": "Tipopils",
+    "producer": "Birrificio Italiano",
+    "style": "Pilsner",
+    "country": "IT",
+    "region": "Lombardia",
+    "abv": 5.2
+  },
+  {
+    "id": "59556c37-7f71-5a9c-813b-d5d514cb7d8e",
+    "category": "Beer",
+    "name": "ReAle",
+    "producer": "Birra del Borgo",
+    "style": "American Pale Ale",
+    "country": "IT",
+    "region": "Lazio",
+    "abv": 6.4
+  },
+  {
+    "id": "d4c14baf-8b4c-5bad-8756-eef0c46ff2fb",
+    "category": "Beer",
+    "name": "Nora",
+    "producer": "Baladin",
+    "style": "Spiced Ale",
+    "country": "IT",
+    "region": "Piemonte",
+    "abv": 6.8
+  },
+  {
+    "id": "3fdce600-46de-5c9b-80a4-c0c189c78dc2",
+    "category": "Beer",
+    "name": "Isaac",
+    "producer": "Baladin",
+    "style": "Witbier",
+    "country": "IT",
+    "region": "Piemonte",
+    "abv": 5.0
+  },
+  {
+    "id": "18ca1977-9693-5f32-b3d6-73b4eec870ea",
+    "category": "Beer",
+    "name": "Birra Moretti",
+    "producer": "Birra Moretti",
+    "style": "Lager",
+    "country": "IT",
+    "region": null,
+    "abv": 4.6
+  },
+  {
+    "id": "c6b9ed1e-3f93-5b10-b2c8-839e33bc7e4e",
+    "category": "Beer",
+    "name": "Nastro Azzurro",
+    "producer": "Birra Peroni",
+    "style": "Lager",
+    "country": "IT",
+    "region": null,
+    "abv": 5.0
+  },
+  {
+    "id": "09f41ce8-ebfe-5013-9f73-ec02afad9102",
+    "category": "Beer",
+    "name": "Ichnusa Non Filtrata",
+    "producer": "Birra Ichnusa",
+    "style": "Lager",
+    "country": "IT",
+    "region": "Sardegna",
+    "abv": 5.0
+  },
+  {
+    "id": "b9072a8f-aa37-569b-9f01-3e3973c66af0",
+    "category": "Beer",
+    "name": "Pale Ale",
+    "producer": "Sierra Nevada Brewing Co.",
+    "style": "American Pale Ale",
+    "country": "US",
+    "region": "California",
+    "abv": 5.6
+  },
+  {
+    "id": "9ee8bef2-8113-5793-9118-cde64d0b82a5",
+    "category": "Beer",
+    "name": "Punk IPA",
+    "producer": "BrewDog",
+    "style": "IPA",
+    "country": "GB",
+    "region": "Scotland",
+    "abv": 5.4
+  },
+  {
+    "id": "bd3e5434-e975-5df6-ade7-3f3c7360d7e6",
+    "category": "Amaro",
+    "name": "Amaro Montenegro",
+    "producer": "Montenegro",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Emilia-Romagna",
+    "abv": 23
+  },
+  {
+    "id": "20dfb89d-b529-5c93-90bc-e5db31a3b32b",
+    "category": "Amaro",
+    "name": "Averna",
+    "producer": "Averna",
+    "style": "Amaro siciliano",
+    "country": "IT",
+    "region": "Sicilia",
+    "abv": 29
+  },
+  {
+    "id": "5cd20f41-4539-5711-b885-f987ff7caf29",
+    "category": "Amaro",
+    "name": "Amaro Nonino Quintessentia",
+    "producer": "Nonino",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Friuli-Venezia Giulia",
+    "abv": 35
+  },
+  {
+    "id": "ab786e64-a2db-5396-82aa-09284a029fd8",
+    "category": "Amaro",
+    "name": "Ramazzotti",
+    "producer": "Ramazzotti",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Lombardia",
+    "abv": null
+  },
+  {
+    "id": "00c3774b-597e-54ba-b979-36a260e02520",
+    "category": "Amaro",
+    "name": "Amaro Lucano",
+    "producer": "Amaro Lucano",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Basilicata",
+    "abv": 28
+  },
+  {
+    "id": "b339a940-3eb9-5020-ae37-762b83ea7e9e",
+    "category": "Amaro",
+    "name": "Fernet-Branca",
+    "producer": "Fratelli Branca",
+    "style": "Fernet",
+    "country": "IT",
+    "region": "Lombardia",
+    "abv": 39
+  },
+  {
+    "id": "9c4165af-9368-5dac-890b-9d32e0fd1123",
+    "category": "Amaro",
+    "name": "Braulio",
+    "producer": "Braulio",
+    "style": "Amaro alpino",
+    "country": "IT",
+    "region": "Lombardia",
+    "abv": 21
+  },
+  {
+    "id": "ed6577bf-3fbb-58aa-a943-5b5e27008ce1",
+    "category": "Amaro",
+    "name": "Cynar",
+    "producer": "Cynar",
+    "style": "Amaro al carciofo",
+    "country": "IT",
+    "region": null,
+    "abv": 16.5
+  },
+  {
+    "id": "e83e7749-562f-5dc7-947a-696bab946095",
+    "category": "Amaro",
+    "name": "Vecchio Amaro del Capo",
+    "producer": "Caffo",
+    "style": "Amaro calabrese",
+    "country": "IT",
+    "region": "Calabria",
+    "abv": 35
+  },
+  {
+    "id": "8ae76bc3-4d1f-5c4c-ba4e-3056c316ba97",
+    "category": "Amaro",
+    "name": "Jefferson Amaro Importante",
+    "producer": "Vecchio Magazzino Doganale",
+    "style": "Amaro calabrese",
+    "country": "IT",
+    "region": "Calabria",
+    "abv": null
+  },
+  {
+    "id": "1b1724aa-fae0-519e-a704-5790451f8bd4",
+    "category": "Amaro",
+    "name": "Amaro Meletti",
+    "producer": "Meletti",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Marche",
+    "abv": null
+  },
+  {
+    "id": "3f57aca4-75c9-5e0d-b5f2-8b1f7187ef44",
+    "category": "Amaro",
+    "name": "Amaro Ciociaro",
+    "producer": "Paolucci",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Lazio",
+    "abv": null
+  },
+  {
+    "id": "544d4e34-1fa7-5bb2-91b8-cde01010cf4b",
+    "category": "Amaro",
+    "name": "Amaro dell'Etna",
+    "producer": "Fratelli Russo",
+    "style": "Amaro siciliano",
+    "country": "IT",
+    "region": "Sicilia",
+    "abv": null
+  },
+  {
+    "id": "6ce86f98-6ed4-588f-a124-2487fe7d70dc",
+    "category": "Amaro",
+    "name": "Amaro Sibilla",
+    "producer": "Varnelli",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Marche",
+    "abv": null
+  },
+  {
+    "id": "fb521709-041a-5397-aaa8-37faccfb94c0",
+    "category": "Amaro",
+    "name": "Amaro Nardini",
+    "producer": "Bortolo Nardini",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Veneto",
+    "abv": null
+  },
+  {
+    "id": "0a6576ac-9f2c-5679-acda-9519e1c3abfe",
+    "category": "Amaro",
+    "name": "Rabarbaro Zucca",
+    "producer": "Zucca",
+    "style": "Rabarbaro",
+    "country": "IT",
+    "region": "Lombardia",
+    "abv": null
+  },
+  {
+    "id": "60a8c84c-48a1-5fea-9b3a-4c00712ac771",
+    "category": "Amaro",
+    "name": "Jägermeister",
+    "producer": "Mast-Jägermeister",
+    "style": "Kräuterlikör",
+    "country": "DE",
+    "region": null,
+    "abv": 35
+  },
+  {
+    "id": "9e47bdf1-076e-56dc-b66f-67baad08f6cf",
+    "category": "Amaro",
+    "name": "Underberg",
+    "producer": "Underberg",
+    "style": "Kräuterbitter",
+    "country": "DE",
+    "region": null,
+    "abv": 44
+  },
+  {
+    "id": "14e17330-1696-599c-bc8f-4262cfd7dca5",
+    "category": "Amaro",
+    "name": "Unicum",
+    "producer": "Zwack",
+    "style": "Herbal bitter",
+    "country": "HU",
+    "region": null,
+    "abv": 40
+  }
+]

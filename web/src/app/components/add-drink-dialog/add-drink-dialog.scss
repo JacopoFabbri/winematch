@@ -1,0 +1,23 @@
+// Layout only: the look comes from the ui-kit components.
+.stack,
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+
+.results {
+  gap: var(--ui-space-2);
+}
+
+.result {
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ui-space-2);
+}

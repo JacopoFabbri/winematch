@@ -1,0 +1,112 @@
+/** Mirrors the gateway's chat DTOs (`/api/v1/chat/devices`, `/api/v1/chats`). Byte arrays travel as base64. */
+
+export type ChatStatus = 'Temporary' | 'Permanent';
+export type ChatMessageKind = 'Application' | 'Commit';
+
+export interface ChatDevice {
+  readonly deviceId: string;
+  readonly userId: string;
+  readonly signaturePublicKey: string;
+  readonly createdAt: string;
+  readonly lastSeenAt: string;
+}
+
+export interface KeyPackageCount {
+  readonly available: number;
+  readonly hasLastResort: boolean;
+}
+
+export interface KeyPackageUpload {
+  readonly id: string;
+  readonly data: string;
+  readonly isLastResort: boolean;
+}
+
+export interface ClaimedKeyPackage {
+  readonly deviceId: string;
+  readonly userId: string;
+  readonly keyPackageId: string;
+  readonly data: string;
+}
+
+export interface ChatWelcome {
+  readonly id: string;
+  readonly chatId: string;
+  readonly keyPackageId: string;
+  readonly commitSeq: number;
+  /** The server epoch the commit was sent at. */
+  readonly commitEpoch: number;
+  readonly data: string;
+}
+
+export interface ChatParticipant {
+  readonly userId: string;
+  /** Null: the profile no longer exists. */
+  readonly displayName: string | null;
+  readonly lastReadAt: string | null;
+}
+
+export interface Chat {
+  readonly id: string;
+  readonly status: ChatStatus;
+  readonly startedBy: string;
+  readonly participants: readonly ChatParticipant[];
+  readonly createdAt: string;
+  readonly expiresAt: string | null;
+  readonly lastMessageAt: string | null;
+  /** The MLS epoch the next message must carry. */
+  readonly epoch: number;
+  readonly unread: number;
+}
+
+export interface ChatDetail {
+  readonly chat: Chat;
+  readonly devices: readonly ChatDevice[];
+}
+
+export interface ChatPage {
+  readonly items: readonly Chat[];
+  readonly page: number;
+  readonly pageSize: number;
+  readonly total: number;
+}
+
+export interface ChatMessage {
+  readonly seq: number;
+  readonly kind: ChatMessageKind;
+  readonly senderUserId: string;
+  readonly senderDeviceId: string;
+  readonly epoch: number;
+  readonly data: string;
+  readonly sentAt: string;
+}
+
+export interface ChatMessageList {
+  readonly items: readonly ChatMessage[];
+  readonly hasMore: boolean;
+}
+
+export interface WelcomeUpload {
+  readonly deviceId: string;
+  readonly keyPackageId: string;
+  readonly data: string;
+}
+
+export interface SendChatMessageRequest {
+  readonly deviceId: string;
+  readonly kind: ChatMessageKind;
+  readonly epoch: number;
+  readonly data: string;
+  readonly welcomes?: readonly WelcomeUpload[];
+}
+
+export interface SentChatMessage {
+  readonly seq: number;
+  readonly sentAt: string;
+  readonly chat: Chat;
+}
+
+export interface ChatFile {
+  readonly fileId: string;
+  readonly size: number;
+}

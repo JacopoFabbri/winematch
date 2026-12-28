@@ -1,0 +1,109 @@
+<ui-page>
+  @if (loading()) {
+    <ui-skeleton height="6rem" />
+  } @else if (profile(); as p) {
+    <ui-page-header [title]="p.displayName" [subtitle]="subtitle()" />
+
+    <ui-card>
+      <div class="bio">
+        @if (p.bio) {
+          <p>{{ p.bio }}</p>
+        }
+        @if (isMe()) {
+          <a uiButton variant="secondary" size="sm" routerLink="/profile/edit" i18n>Modifica profilo</a>
+        } @else {
+          <div class="actions">
+            @if (p.likedByMe) {
+              <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" [attr.aria-pressed]="true" (click)="toggleLike()" i18n>
+                Ti piace · togli
+              </button>
+            } @else {
+              <button uiButton type="button" variant="primary" size="sm" [disabled]="busy()" [attr.aria-pressed]="false" (click)="toggleLike()" i18n>
+                Mi piace
+              </button>
+            }
+            <button uiButton type="button" variant="secondary" size="sm" (click)="write(p.userId)" i18n>Scrivi</button>
+          </div>
+        }
+      </div>
+    </ui-card>
+
+    @if (error(); as message) {
+      <ui-alert tone="error">{{ message }}</ui-alert>
+    }
+
+    <div class="toolbar">
+      <nav class="categories" i18n-aria-label aria-label="Categorie">
+        @for (c of categories; track c) {
+          <button
+            uiButton
+            type="button"
+            [variant]="c === category() ? 'secondary' : 'ghost'"
+            [attr.aria-pressed]="c === category()"
+            (click)="selectCategory(c)"
+          >
+            {{ categoryLabel(c) }}
+          </button>
+        }
+      </nav>
+      @if (isMe()) {
+        <button uiButton type="button" variant="primary" (click)="adding.set(true)" i18n>Aggiungi</button>
+      }
+    </div>
+
+    @if (entries().length) {
+      <ol class="ranking">
+        @for (entry of entries(); track entry.drink.id) {
+          <li>
+            <app-taste-entry-item [entry]="entry">
+              @if (isMe()) {
+                <button
+                  uiButton
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  [attr.aria-label]="moveUpLabel(entry)"
+                  [disabled]="busy() || entry.position === 1"
+                  (click)="move(entry, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  uiButton
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  [attr.aria-label]="moveDownLabel(entry)"
+                  [disabled]="busy() || entry.position === total()"
+                  (click)="move(entry, 1)"
+                >
+                  ↓
+                </button>
+                <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="edit(entry)" i18n>Modifica</button>
+                <button uiButton type="button" variant="danger" size="sm" [disabled]="busy()" (click)="remove(entry)" i18n>Rimuovi</button>
+              }
+            </app-taste-entry-item>
+          </li>
+        }
+      </ol>
+      @if (hasMore()) {
+        <div class="more">
+          <button uiButton type="button" variant="secondary" (click)="loadMore()" i18n>Carica altri</button>
+        </div>
+      }
+    } @else {
+      <ui-card>
+        <ui-empty-state [message]="emptyMessage()" />
+      </ui-card>
+    }
+
+    @if (isMe()) {
+      <app-add-drink-dialog [(open)]="adding" [category]="category()" (added)="onAdded()" />
+      @if (editing(); as entry) {
+        <app-entry-editor-dialog [(open)]="editorOpen" [entry]="entry" (changed)="onChanged($event)" />
+      }
+    }
+  } @else if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+</ui-page>

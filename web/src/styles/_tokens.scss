@@ -1,0 +1,59 @@
+// Theme of WineMatch (wine red) on the contract of @jacopofabbri/ui-kit: only the values that differ from the library
+// defaults. The colours are copied in app/core/theme/palette.ts, whose contrast is tested (contrast.spec.ts):
+// change a colour in both places.
+@use '@jacopofabbri/ui-kit/styles/tokens' as ui;
+
+$light: (
+  bg: #f8f4f1,
+  surface: #ffffff,
+  surface-2: #f1eae5,
+  border: #e0d4cc,
+  text: #1d1416,
+  muted: #5e5054,
+  primary: #8a1c3c,
+  primary-text: #ffffff,
+  primary-soft: #f6e3e8,
+);
+
+$dark: (
+  bg: #120c0e,
+  surface: #1c1416,
+  surface-2: #261b1e,
+  border: #3a2a2e,
+  text: #f1e9eb,
+  muted: #b3a3a8,
+  primary: #e8869f,
+  primary-text: #120c0e,
+  primary-soft: #43202a,
+);
+
+:root {
+  @include ui.shape(
+    (
+      font: (
+        'Inter Variable',
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        sans-serif,
+      ),
+    )
+  );
+}
+
+:root,
+[data-theme='light'] {
+  @include ui.light-theme($light);
+}
+
+[data-theme='dark'] {
+  @include ui.dark-theme($dark);
+}
+
+// "Automatic" (no data-theme on <html>): follow the operating system.
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include ui.dark-theme($dark);
+  }
+}

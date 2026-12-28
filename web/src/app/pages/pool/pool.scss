@@ -1,0 +1,11 @@
+// Layout only: the look comes from the ui-kit components.
+:host ui-page > * + * {
+  margin-top: var(--ui-space-4);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ui-space-2);
+}

@@ -1,0 +1,78 @@
+using System.Globalization;
+using WineMatch.Api.Clients.INT;
+using WineMatch.Api.Models.Catalog;
+using WineMatch.ServiceDefaults.Clients;
+using WineMatch.ServiceDefaults.Models;
+
+namespace WineMatch.Api.Clients.IMPL;
+
+public sealed class CatalogClient : DownstreamClient, ICatalogClient
+{
+    private const string Base = "internal/drinks";
+
+    public CatalogClient(HttpClient http) : base(http)
+    {
+    }
+
+    public Task<CatalogDrinkPage> SearchAsync(string? text, DrinkCategory? category, int? page, int? pageSize, CancellationToken ct)
+    {
+        var query = Query(("q", text), ("category", category?.ToString()), ("page", Number(page)), ("pageSize", Number(pageSize)));
+        return GetAsync<CatalogDrinkPage>(Base + query, ct);
+    }
+
+    public Task<CatalogDrink> GetAsync(Guid id, CancellationToken ct)
+    {
+        return GetAsync<CatalogDrink>($"{Base}/{id:D}", ct);
+    }
+
+    public async Task<IReadOnlyList<CatalogDrink>> GetManyAsync(IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await PostAsync<CatalogBatchRequest, List<CatalogDrink>>(Base + "/batch", new CatalogBatchRequest(ids), ct);
+    }
+
+    public Task<CatalogDrink> ProposeAsync(CatalogProposeRequest request, CancellationToken ct)
+    {
+        return PostAsync<CatalogProposeRequest, CatalogDrink>(Base + "/proposals", request, ct);
+    }
+
+    public Task<CatalogDrinkPage> ListProposedByAsync(string userId, int? page, int? pageSize, CancellationToken ct)
+    {
+        var query = Query(("userId", userId), ("page", Number(page)), ("pageSize", Number(pageSize)));
+        return GetAsync<CatalogDrinkPage>(Base + "/proposals" + query, ct);
+    }
+
+    public Task<CatalogDrinkPage> ListPendingAsync(int? page, int? pageSize, CancellationToken ct)
+    {
+        return GetAsync<CatalogDrinkPage>(Base + "/pending" + Query(("page", Number(page)), ("pageSize", Number(pageSize))), ct);
+    }
+
+    public Task<CatalogDrink> ReviewAsync(Guid id, CatalogReviewRequest request, CancellationToken ct)
+    {
+        return PostAsync<CatalogReviewRequest, CatalogDrink>($"{Base}/{id:D}/review", request, ct);
+    }
+
+    private static string? Number(int? value)
+    {
+        return value?.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>"?a=1&amp;b=2" with the values escaped and the null ones left out; empty without values.</summary>
+    private static string Query(params (string Name, string? Value)[] parameters)
+    {
+        var parts = new List<string>();
+        foreach (var (name, value) in parameters)
+        {
+            if (!string.IsNullOrEmpty(value))
+            {
+                parts.Add(name + "=" + Uri.EscapeDataString(value));
+            }
+        }
+
+        return parts.Count == 0 ? string.Empty : "?" + string.Join('&', parts);
+    }
+}

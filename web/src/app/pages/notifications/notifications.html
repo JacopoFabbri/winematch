@@ -1,0 +1,41 @@
+<ui-page width="narrow">
+  <ui-page-header i18n-title title="Notifiche">
+    <a uiButton variant="secondary" size="sm" routerLink="/notifications/settings" i18n>Impostazioni</a>
+  </ui-page-header>
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  @if (loading()) {
+    <ui-skeleton height="10rem" />
+  } @else if (items().length) {
+    <ul class="list">
+      @for (item of items(); track item.id) {
+        <li>
+          <ui-card padding="sm">
+            <div class="row">
+              <div class="what">
+                <span>{{ textOf(item) }}</span>
+                <small>{{ dateOf(item) }}</small>
+              </div>
+              @if (!item.readAt) {
+                <ui-chip tone="accent" size="sm" i18n>Nuova</ui-chip>
+              }
+              <a uiButton variant="secondary" size="sm" [routerLink]="linkOf(item)" i18n>Apri</a>
+            </div>
+          </ui-card>
+        </li>
+      }
+    </ul>
+    @if (hasMore()) {
+      <div class="more">
+        <button uiButton type="button" variant="secondary" (click)="loadMore()" i18n>Carica altre</button>
+      </div>
+    }
+  } @else {
+    <ui-card>
+      <ui-empty-state icon="inbox" i18n-message message="Nessuna notifica per ora." />
+    </ui-card>
+  }
+</ui-page>

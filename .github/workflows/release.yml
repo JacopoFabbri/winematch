@@ -1,0 +1,108 @@
+# Release: on a semver tag (git tag v1.0.0 && git push origin v1.0.0) runs the CI, then publishes the images
+# ghcr.io/<owner>/winematch-<name>:1.0.0 (+ sha-<commit>), linux/amd64. Nothing else: the cluster repository
+# k8s-lab-01 (Flux, apps/winematch) sees the new version on GHCR and deploys it.
+#
+# All the images are built first and pushed only at the end, one after the other: the cluster updates every image
+# on its own, so this keeps the window with mixed versions to a few seconds.
+# A published version is never moved: a fix is a new tag.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  images:
+    needs: ci
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          version="${GITHUB_REF_NAME#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME is not vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
+
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "SHA_TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "REGISTRY=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Local images (winematch-<name>:<version> in the runner's Docker): pushed in the last step.
+      # SDK containers: base mcr.microsoft.com/dotnet/aspnet, user 1654 (app), port 8080.
+      # A new service adds its name to this list and to the one of the Push step.
+      - name: .NET services
+        run: |
+          set -euo pipefail
+
+          for name in api catalog profiles discovery chat notifications; do
+            project="src/WineMatch.${name^}/WineMatch.${name^}.csproj"
+            dotnet publish "$project" \
+              -c Release \
+              -r linux-x64 \
+              -t:PublishContainer \
+              -p:ContainerRepository="winematch-$name" \
+              -p:ContainerImageTag="$VERSION"
+          done
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # The site has no runtime configuration: it calls /api on its own origin (the gateway, through the Ingress).
+      - name: Site
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          (cd web && npm ci && npx ng build)
+
+          docker build --platform linux/amd64 \
+            -f deploy/web.Dockerfile \
+            -t "winematch-web:$VERSION" \
+            .
+
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Push
+        run: |
+          set -euo pipefail
+
+          for name in api catalog profiles discovery chat notifications web; do
+            for tag in "$VERSION" "$SHA_TAG"; do
+              docker tag "winematch-$name:$VERSION" "$REGISTRY/winematch-$name:$tag"
+              docker push --quiet "$REGISTRY/winematch-$name:$tag"
+            done
+          done
+
+          echo "### Published $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$REGISTRY/winematch-*:$VERSION\` — Flux (repository k8s-lab-01) deploys it within ~5 minutes." >> "$GITHUB_STEP_SUMMARY"

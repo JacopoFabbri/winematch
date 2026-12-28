@@ -1,0 +1,222 @@
+[
+  {
+    "key": "prova",
+    "profile": {
+      "displayName": "Prova",
+      "birthDate": "1990-05-12",
+      "gender": "Woman",
+      "city": {
+        "osmId": "R44915",
+        "name": "Milano",
+        "region": "Lombardia",
+        "countryCode": "IT",
+        "latitude": 45.4641943,
+        "longitude": 9.1896346
+      },
+      "bio": "Account di prova di WineMatch. Rossi strutturati, trappiste e amari d'erbe."
+    },
+    "entries": [
+      {
+        "drinkId": "4982193f-2b71-5a6d-8218-3cf1c1745a40",
+        "category": "Wine",
+        "score": 96,
+        "note": "Il mio vino della vita.",
+        "vintages": [
+          {
+            "year": 2015,
+            "score": 97,
+            "note": "Annata perfetta."
+          },
+          {
+            "year": 2018,
+            "score": 93,
+            "note": null
+          }
+        ]
+      },
+      {
+        "drinkId": "703687bb-d757-51ca-acd9-43290fbbba5d",
+        "category": "Wine",
+        "score": 94,
+        "note": "Da aspettare anni, ma ne vale la pena.",
+        "vintages": [
+          {
+            "year": 2013,
+            "score": 95,
+            "note": null
+          }
+        ]
+      },
+      {
+        "drinkId": "abe83c9a-b77f-503d-9ca1-815b61785a3e",
+        "category": "Wine",
+        "score": 86,
+        "note": "Vulcanico e fresco.",
+        "vintages": []
+      },
+      {
+        "drinkId": "bf006471-19d2-51f1-abbc-a5a9d8fc86d0",
+        "category": "Wine",
+        "score": 84,
+        "note": null,
+        "vintages": []
+      },
+      {
+        "drinkId": "ec970652-5376-50bb-882c-d60b7c8ffa1a",
+        "category": "Wine",
+        "score": 78,
+        "note": "Per l'aperitivo.",
+        "vintages": []
+      },
+      {
+        "drinkId": "a21588f4-02bc-5ae5-9d7f-3467e11e4383",
+        "category": "Beer",
+        "score": 98,
+        "note": "Introvabile, trovata in Belgio.",
+        "vintages": []
+      },
+      {
+        "drinkId": "05bf8159-8772-55ab-b947-e5511b1212a9",
+        "category": "Beer",
+        "score": 91,
+        "note": null,
+        "vintages": []
+      },
+      {
+        "drinkId": "aa45c238-7065-5aff-996d-c12ccf15d9d7",
+        "category": "Beer",
+        "score": 85,
+        "note": "La pils italiana per eccellenza.",
+        "vintages": []
+      },
+      {
+        "drinkId": "2e8ad124-8309-5632-b1ab-7af72e2342d7",
+        "category": "Beer",
+        "score": 83,
+        "note": null,
+        "vintages": []
+      },
+      {
+        "drinkId": "5cd20f41-4539-5711-b885-f987ff7caf29",
+        "category": "Amaro",
+        "score": 92,
+        "note": "Morbido, con l'uva.",
+        "vintages": []
+      },
+      {
+        "drinkId": "9c4165af-9368-5dac-890b-9d32e0fd1123",
+        "category": "Amaro",
+        "score": 87,
+        "note": "Sa di montagna.",
+        "vintages": []
+      },
+      {
+        "drinkId": "bd3e5434-e975-5df6-ade7-3f3c7360d7e6",
+        "category": "Amaro",
+        "score": 76,
+        "note": null,
+        "vintages": []
+      }
+    ]
+  },
+  {
+    "key": "prova2",
+    "profile": {
+      "displayName": "Prova2",
+      "birthDate": "1994-09-03",
+      "gender": "Man",
+      "city": {
+        "osmId": "R43172",
+        "name": "Bologna",
+        "region": "Emilia-Romagna",
+        "countryCode": "IT",
+        "latitude": 44.4938203,
+        "longitude": 11.3426327
+      },
+      "bio": "Secondo account di prova. Birre luppolate, bollicine e amari decisi."
+    },
+    "entries": [
+      {
+        "drinkId": "9ee8bef2-8113-5793-9118-cde64d0b82a5",
+        "category": "Beer",
+        "score": 93,
+        "note": "Luppolo a volontà.",
+        "vintages": []
+      },
+      {
+        "drinkId": "b9072a8f-aa37-569b-9f01-3e3973c66af0",
+        "category": "Beer",
+        "score": 89,
+        "note": null,
+        "vintages": []
+      },
+      {
+        "drinkId": "59556c37-7f71-5a9c-813b-d5d514cb7d8e",
+        "category": "Beer",
+        "score": 88,
+        "note": "La APA italiana.",
+        "vintages": []
+      },
+      {
+        "drinkId": "d08b83d7-8ee5-53ab-93e2-46512477f3a7",
+        "category": "Beer",
+        "score": 80,
+        "note": "Acida, da capire.",
+        "vintages": []
+      },
+      {
+        "drinkId": "a4a0b0c2-4a0f-51a8-9b3d-e33cae5a2298",
+        "category": "Wine",
+        "score": 92,
+        "note": "Per le grandi occasioni.",
+        "vintages": [
+          {
+            "year": 2012,
+            "score": 94,
+            "note": null
+          },
+          {
+            "year": 2013,
+            "score": 90,
+            "note": null
+          }
+        ]
+      },
+      {
+        "drinkId": "7ccee2d6-2e5f-520e-a5d6-12906ed68303",
+        "category": "Wine",
+        "score": 85,
+        "note": null,
+        "vintages": []
+      },
+      {
+        "drinkId": "b80549c3-ba73-5eeb-93b8-ffdf6cb72a54",
+        "category": "Wine",
+        "score": 79,
+        "note": "Con i tortellini.",
+        "vintages": []
+      },
+      {
+        "drinkId": "b339a940-3eb9-5020-ae37-762b83ea7e9e",
+        "category": "Amaro",
+        "score": 90,
+        "note": "Dopo cena, senza discussioni.",
+        "vintages": []
+      },
+      {
+        "drinkId": "20dfb89d-b529-5c93-90bc-e5db31a3b32b",
+        "category": "Amaro",
+        "score": 85,
+        "note": null,
+        "vintages": []
+      },
+      {
+        "drinkId": "14e17330-1696-599c-bc8f-4262cfd7dca5",
+        "category": "Amaro",
+        "score": 72,
+        "note": null,
+        "vintages": []
+      }
+    ]
+  }
+]

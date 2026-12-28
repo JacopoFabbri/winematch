@@ -1,0 +1,5 @@
+// Global styles: Inter (self-hosted), the WineMatch theme on the ui-kit contract, the library base.
+// Nothing else belongs here: pages compose ui-kit components and only lay them out.
+@use '@fontsource-variable/inter';
+@use 'styles/tokens';
+@use '@jacopofabbri/ui-kit/styles/base' as ui-base;

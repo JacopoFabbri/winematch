@@ -1,0 +1,79 @@
+using WineMatch.Profiles.Models;
+using WineMatch.Profiles.Services.INT;
+using WineMatch.Profiles.SubServices.INT;
+
+namespace WineMatch.Profiles.Services.IMPL;
+
+public sealed class ProfileService : IProfileService
+{
+    private readonly IProfileDraftSubService _draft;
+    private readonly IProfileStoreSubService _store;
+    private readonly IUserDataSubService _userData;
+    private readonly ITestAccountSeedSubService _testAccounts;
+    private readonly IProfileFeedSubService _feed;
+    private readonly IProfileChangeSubService _changes;
+    private readonly TimeProvider _time;
+
+    public ProfileService(
+        IProfileDraftSubService draft,
+        IProfileStoreSubService store,
+        IUserDataSubService userData,
+        ITestAccountSeedSubService testAccounts,
+        IProfileFeedSubService feed,
+        IProfileChangeSubService changes,
+        TimeProvider time)
+    {
+        _draft = draft;
+        _store = store;
+        _userData = userData;
+        _testAccounts = testAccounts;
+        _feed = feed;
+        _changes = changes;
+        _time = time;
+    }
+
+    public Task<ProfileView> GetAsync(string userId, CancellationToken ct)
+    {
+        return _store.GetAsync(userId, ct);
+    }
+
+    public async Task<ProfileView> SaveAsync(string userId, SaveProfileRequest request, CancellationToken ct)
+    {
+        var now = _time.GetUtcNow();
+        var draft = _draft.Validate(request, DateOnly.FromDateTime(now.UtcDateTime));
+        var saved = await _store.SaveAsync(userId, draft, now, ct);
+        await _changes.PublishAsync(userId, now, ct);
+        return saved;
+    }
+
+    public async Task<UserDataDeletion> DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        var deleted = await _userData.DeleteAsync(userId, ct);
+        await _changes.PublishAsync(userId, _time.GetUtcNow(), ct);
+        return deleted;
+    }
+
+    public async Task<TestAccountsResult> SeedTestAccountsAsync(TestAccountsRequest request, CancellationToken ct)
+    {
+        var now = _time.GetUtcNow();
+        var result = await _testAccounts.SeedAsync(request, now, ct);
+        await _changes.PublishAsync(request.ProvaUserId, now, ct);
+        await _changes.PublishAsync(request.Prova2UserId, now, ct);
+        return result;
+    }
+
+    public Task<DiscoverySnapshot> GetSnapshotAsync(string userId, CancellationToken ct)
+    {
+        return _feed.GetSnapshotAsync(userId, ct);
+    }
+
+    public Task<DiscoverySnapshotPage> ListChangesAsync(DateTimeOffset? afterChangedAt, string? afterUserId, int? limit, CancellationToken ct)
+    {
+        return _feed.ListChangesAsync(ChangesRequest.Create(afterChangedAt, afterUserId, limit), ct);
+    }
+
+    public Task<IReadOnlyList<ProfileCard>> GetCardsAsync(ProfileCardsRequest request, CancellationToken ct)
+    {
+        return _feed.GetCardsAsync(request, ct);
+    }
+}

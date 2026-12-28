@@ -1,0 +1,193 @@
+# WineMatch — piano
+
+> **Stato (28/12/2026):** Passo 0 e fasi 1-4 completati. Fase 4: servizi Chat e Notifications, storage dei file in `Infra`, SSE nel gateway; chat cifrate end-to-end (MLS), foto, conferme di lettura, "sta scrivendo…", campanella, push del browser ed email (Brevo in produzione, Mailpit in sviluppo). Prossima: fase 5 (social).
+>
+> **Cifratura delle chat (decisa con l'utente):** MLS (RFC 9420) con `ts-mls` (MIT, senza audit indipendente), suite `MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519`. Ogni browser è un dispositivo; la chat è un gruppo MLS dei dispositivi dei due partecipanti; il server ordina i commit per epoca e conserva solo testo cifrato. Limiti noti:
+> - **directory delle chiavi fidata:** le chiavi pubbliche dei dispositivi vengono dal server; un server disonesto potrebbe aggiungere un proprio dispositivo. Manca ancora la verifica delle chiavi tra persone (codice di sicurezza);
+> - **cronologia per dispositivo** (come Signal): un browser legge solo i messaggi arrivati dopo essere stato aggiunto; un browser nuovo entra quando un altro dispositivo della chat la apre, oppure quando scrive: in quel caso rifà il gruppo MLS all'epoca corrente e manda il welcome a tutti i dispositivi (così una chat non resta bloccata se tutti i browser che ne facevano parte sono stati cancellati);
+> - **metadati non cifrati:** chi scrive a chi e quando, conferme di lettura, "sta scrivendo…", dimensione delle foto;
+> - le foto sono cifrate con AES-GCM (chiave nel messaggio MLS) e salvate come file opachi.
+>
+> Mancano nella `ui-kit`: un componente per i messaggi di una chat (oggi `ui-card` allineate dal layout) e `UiSlider`.
+>
+> Lo slider simili/diversi è per ora un `input[type=range]` della libreria: un componente `UiSlider` della `ui-kit` lo sostituirà.
+>
+> Da fare fuori dal codice: il riordino della classifica con **drag&drop** richiede un componente nuovo nella libreria `ui-kit` (lista ordinabile); oggi si riordina con i pulsanti ↑/↓. Le **foto personali** (anche quelle segnaposto degli account di prova) arrivano con la fase 5, insieme ai follower che le possono vedere.
+
+
+## Context
+
+Il repo `winematch` è vuoto (solo README, LICENSE, .gitignore). L'obiettivo è una piattaforma web, il più completa possibile, che sia insieme:
+- **social del gusto**: profilo con scheda ordinata di vini/birre/amari, post di assaggi (cosa, dove, foto), follower che commentano;
+- **app di incontri/amicizia**: una "pool" stile reel che propone profili simili e diversi dai tuoi gusti, con chat che nasce da un messaggio.
+
+Si usa lo stack già in uso dall'utente (skill `aspnet-microservices`, `dotnet-conventions`, `dotnet-code-style`, `onion-architecture`, `angular-ui-library`, `file-storage`, `k3s-cluster`, `flux-gitops`): .NET Aspire + microservizi, Angular, PostgreSQL condiviso, Keycloak, deploy su K3s via Flux. Solo web oggi; domani Capacitor impacchetta la stessa app Angular per iOS/Android senza nuovo front-end.
+
+## Regole di prodotto (decise con l'utente)
+
+**Pool (discovery)**
+- Card = scheda gusti + nome, età, città/paese, bio, genere (facoltativo). **Mai foto personali.**
+- Filtri: città, paese, età, genere.
+- Nessun limite giornaliero ai primi messaggi/inviti: solo blocca/segnala e il rate limit tecnico del gateway.
+- Mix "simili / diversi" regolabile dall'utente (slider, default 70/30). Filtri città e paese. Pubblico unico (amicizia e amore mescolati), filtro età.
+- **Like alla scheda** → il destinatario lo vede nella sezione "Like ricevuti".
+- **Messaggio dalla scheda** → crea una **chat temporanea (30 giorni)**. Se il destinatario risponde la chat diventa **definitiva** (= match). Senza risposta scade e si cancella. Nessun bottone "richiesta di match" separato.
+
+**Social**
+- **Follow con approvazione** (profilo privato tipo Instagram): richiesta → il proprietario accetta. Il profilo si condivide con un link agli amici.
+- Solo i **follower accettati** vedono le **foto personali** e i post, e possono **commentare** il profilo e i post.
+- **Post di assaggio**: bevanda dal catalogo, luogo, foto, voto, testo.
+- Le funzioni di incontro (chat dalla pool) restano separate dal follow.
+
+**Eventi**
+- Campi: una o più foto, titolo, descrizione, data inizio; data fine e location **opzionali**.
+- **Pubblici** (visibili a tutti) o **privati** (solo invitati).
+- Gli eventi pubblici compaiono: nella **sezione Eventi** (filtri città, paese, data), nel **profilo dell'organizzatore**, e **mescolati nella pool** (ogni tanto un evento al posto di un profilo).
+- **Import da Instagram/Facebook**: l'utente incolla il link; se riusciamo a leggere i dati di anteprima (titolo, immagine, descrizione) precompiliamo, altrimenti li chiediamo all'utente. Nessuna lettura diretta dalle API di Meta (non è permessa).
+- **Invito dalla pool**: al posto del primo messaggio si manda un messaggio con l'evento allegato e i bottoni di risposta. Apre la chat temporanea 30 gg; la risposta all'evento **non** rende definitiva la chat, serve un messaggio scritto.
+- **Inoltro**: chi può girare l'evento lo manda a un altro utente, che lo trova nella sezione **"Inviti ricevuti"** (non in chat).
+- **Opzioni attivabili dall'organizzatore per evento, tutte spente di default**: risposte (Partecipo/Forse/Non partecipo), lista partecipanti visibile agli invitati, gli invitati possono invitare altri, chat di gruppo dell'evento. Un evento senza risposte attive è solo informativo.
+- **Chi invita/gira**: evento pubblico → chiunque lo vede; evento privato → l'organizzatore, più gli invitati se l'opzione è attiva. Stessa regola per l'invito dalla pool.
+- **Eventi nella pool**: per città/paese della pool e affinità coi tuoi gusti, circa 1 ogni 10 card.
+
+**Scheda gusti**
+- Per ogni categoria (vini, birre, amari): classifica ordinata + **voto 1-100** + nota personale per bevanda.
+- Nessun limite di bevande: la classifica è **paginata** e contiene tutti i gusti dell'utente (deciso 28/12/2026).
+- **Annate** (deciso 28/12/2026): non nel titolo; nel dettaglio della bevanda una sezione con **più annate, ognuna col suo voto 1-100** (e nota). Il voto della bevanda in classifica resta separato.
+- Bevande aggiunte a mano: **bloccate finché un admin non le approva** (deciso 28/12/2026).
+
+**Profilo**
+- Città scelta da una ricerca **OpenStreetMap** (paese ricavato dalla città), **data di nascita** di cui si mostra solo l'età (deciso 28/12/2026).
+- **Genere** facoltativo: Uomo, Donna, Non binario, oppure non indicato (deciso 28/12/2026).
+- **Nome** scelto nel profilo, precompilato con il nome dell'account Keycloak e modificabile (deciso 28/12/2026).
+
+**Post di assaggio**
+- I follower possono commentare, mettere **like al post**, **aggiungere la bevanda alla propria scheda**. Nel post si **taggano amici e locali**.
+- Decisioni della fase 5 (28/12/2026):
+  - **foto personali:** galleria di al massimo 6 foto nel profilo, visibile solo ai follower accettati; la prima fa da avatar, ma solo per loro (gli altri vedono le iniziali);
+  - **commenti:** solo sui post di assaggio (e, in fase 6, sugli eventi); le foto del profilo non si commentano;
+  - **foto del post:** esattamente una, obbligatoria;
+  - **tag degli amici:** solo persone con follow reciproco; il taggato riceve una notifica;
+  - **luogo:** un solo locale OSM per post, facoltativo (è il "locale taggato");
+  - **voto e annata:** voto 1-100 e annata facoltativi; il post non cambia la scheda gusti;
+  - **notifiche nuove:** richiesta di follow, tag in un post, commento e like ai propri post (in app attive, push ed email spente di default). Nessuna notifica per il follow accettato;
+  - **cancellazioni:** un commento lo toglie chi l'ha scritto o il proprietario del post; il proprietario del profilo può rimuovere un follower.
+
+**Luoghi**
+- Locali e location degli eventi da **OpenStreetMap** (ricerca con Nominatim/Photon, mappe con tile OSM).
+
+**Notifiche**
+- In app (campanella in tempo reale), push del browser, email. Ogni canale e tipo **attivabile dall'utente**.
+
+**Lingue**
+- Italiano, inglese, francese, tedesco, spagnolo al lancio (i18n fin dalla fase 1).
+
+**Monetizzazione**
+- Nessuna per ora: tutto gratuito.
+
+**Catalogo e scansione**
+- Database di vini/birre/amari (seed da fonti aperte, es. Open Food Facts) + aggiunta manuale degli utenti (in revisione).
+- **Scansione etichetta**: foto → riconoscimento (OCR / modello di visione, da scegliere in fase 5) → ricerca nel catalogo → conferma dell'utente.
+
+**Sicurezza e legale**
+- **Verifica 18+ alla registrazione** (senza non si entra), con fornitore esterno (doppio anonimato, tipo quelli imposti da AGCOM ai siti per adulti): l'app riceve solo "maggiorenne sì/no".
+- Blocca, segnala, moderazione di foto e commenti, cancellazione account (GDPR), posizione solo a livello città.
+
+**Account di prova** (deciso 28/12/2026)
+- Due account, `Prova` e `Prova2`, **in sviluppo e in produzione**, **visibili** come profili normali (anche agli utenti veri).
+- **Esenti dalla verifica 18+**: creati già verificati dall'amministratore.
+- Contenuto: scheda con vini, birre e amari veri del catalogo (classifica, voto 1-100, note), foto personali segnaposto (illustrazioni, mai persone reali), post di assaggio ed eventi d'esempio.
+- Sviluppo: utenti nel file del realm importato all'avvio, password da parametri Aspire `secret: true`; dati creati da un seed idempotente all'avvio.
+- Produzione: utenti creati dalla console Keycloak (password nel password manager), dati caricati con lo stesso seed lanciato una volta da un endpoint admin idempotente.
+- Si prepara in **fase 2** (account + scheda); post ed eventi d'esempio si aggiungono al seed quando esistono le loro funzioni (fasi 5 e 6).
+
+## Architettura
+
+Solution `WineMatch` (convenzioni delle skill .NET):
+
+| Progetto | Responsabilità (dati di cui è proprietario) |
+|---|---|
+| `WineMatch.AppHost` | Aspire: Postgres, Keycloak, RabbitMQ, servizi, frontend |
+| `WineMatch.ServiceDefaults` | bootstrap, errori/ProblemDetails, contratti messaggi, `DownstreamClient` |
+| `WineMatch.Infra` | EF Core/Npgsql condiviso, `IFileStorage` (skill `file-storage`) |
+| `WineMatch.Api` | gateway BFF (OIDC Keycloak + cookie), API `api/v1`, SSE per chat e notifiche, rate limit, orchestrazione cancellazione utente |
+| `WineMatch.Catalog` | bevande, produttori, stili, ricerca, proposte utente, scansione etichette |
+| `WineMatch.Profiles` | profilo, scheda gusti ordinata, foto personali, follow/richieste, blocchi, verifica età |
+| `WineMatch.Discovery` | vettore gusti, pool (simili/diversi + filtri), like alle schede |
+| `WineMatch.Social` | post di assaggio, commenti su profilo e post, feed dei seguiti |
+| `WineMatch.Chat` | chat 1-a-1 temporanee/definitive, chat di gruppo degli eventi, messaggi (anche con evento allegato), scadenza 30 gg (job) |
+| `WineMatch.Notifications` | preferenze per canale/tipo, notifiche in app, push del browser (Web Push), email |
+| `WineMatch.Events` | eventi, foto, opzioni dell'organizzatore, inviti ("Inviti ricevuti"), risposte, import da link (lettura anteprima Open Graph) |
+| `winematch-web` | Angular, componenti dalla libreria UI dell'utente (skill `angular-ui-library`) |
+
+- **Database**: un database `winematch` nel PostgreSQL condiviso, **uno schema per servizio** (solo il proprietario scrive).
+- **Eventi** (RabbitMQ): `TasteCardUpdated` (Profiles → Discovery), `FollowAccepted`/`UserBlocked` (Profiles → Social, Chat, Discovery), `ChatBecamePermanent`, `UserDataDeletionRequested`.
+- **Foto**: storage locale ora, S3/R2 poi; foto personali servite con URL firmati emessi dal gateway solo dopo il controllo "è follower accettato".
+- **Algoritmo pool**: ogni scheda diventa un vettore (bevande, stili, regioni, categoria, pesati per posizione in classifica). Similarità coseno → quota "simili" dai più vicini, quota "diversi" campionata dai lontani; esclusi già visti, bloccati e chi ha già una chat; filtri città/paese/età/genere.
+- **Keycloak**: realm nuovo `WineMatch` (un realm per app), registrazione aperta, ruolo `winematch-user` assegnato dopo la verifica 18+.
+
+## Passo 0 — pulizia dei residui di PacoCDN nel cluster (prima della fase 1)
+
+Decisione dell'utente (28/12/2026): via namespace, volumi e cartelle dati sul nodo, **dati persi definitivamente** (nessun backup). Il repository `k8s-lab-01` **non si tocca** (la cartella `apps/pacocdn` resta, non è applicata: `apps/kustomization.yaml` non la include dal 01/12/2026). Keycloak, DNS e GHCR non si toccano.
+
+Residui (verificati in sola lettura): namespace `pacocdn` (`prune: disabled`), StatefulSet `broker`, `media-storage`, `mongo` a 0 repliche, Secret TLS `pacocdn-tls` e `pacocdn-media-tls`, PVC/PV `Retain`:
+- `pvc-11a9b055-cccb-4df2-aa54-f24423856f4b` (data-mongo-0)
+- `pvc-64c49b6c-061e-4404-9415-b70c62de0a17` (data-broker-0)
+- `pvc-b0b1f053-417b-4493-a0a6-a2573531c741` (data-media-storage-0)
+
+Comandi (come da skill `k3s-cluster` li esegue l'utente, uno alla volta con il checkpoint; Claude verifica dopo ogni passo in sola lettura; niente rete/firewall coinvolti):
+1. `kubectl delete namespace pacocdn` → cancella StatefulSet, Secret e PVC. Checkpoint: `kubectl get ns pacocdn` → NotFound; i 3 PV passano a `Released`.
+2. `kubectl delete pv <i 3 PV sopra>` → checkpoint: `kubectl get pv | Select-String pacocdn` vuoto. Con `Retain` le cartelle restano sul disco.
+3. Sul nodo (SSH `root@185.2.101.25`): `du -sh /var/lib/rancher/k3s/storage/*_pacocdn_*` per vedere quanto si libera, poi `rm -rf` dei **tre percorsi esatti** `/var/lib/rancher/k3s/storage/<pv>_pacocdn_<pvc>`. Checkpoint: `ls /var/lib/rancher/k3s/storage | grep pacocdn` vuoto, `df -h /` con più spazio libero.
+4. `flux get kustomizations` → tutte `True` (Flux non ricrea nulla, `pacocdn` non è in `apps/kustomization.yaml`).
+
+## Fasi
+
+1. ✅ **Fondamenta**: solution, AppHost, ServiceDefaults/Infra, gateway con login Keycloak (realm di sviluppo), Angular con login/logout, pipeline CI con immagini su GHCR.
+2. ✅ **Catalogo + scheda gusti**: catalogo con seed e ricerca; editor della scheda (aggiungi, riordina con drag&drop, voto 1-100, nota, tre categorie); pagina profilo; account di prova `Prova`/`Prova2` con scheda finta e foto segnaposto.
+3. **Pool** ✅: vettore gusti, feed a scorrimento, slider simili/diversi, filtri, like e sezione "Like ricevuti".
+   - Decisioni (28/12/2026): un profilo già visto (scartato o con like) **non torna più**; si compare nella pool degli altri solo con **almeno 3 bevande** in scheda; il like **si può togliere** e un like reciproco **non crea nulla** (niente match: la chat nasce da un messaggio, fase 4); filtri di default = paese del profilo, età ±10 anni (minimo 18), tutti i generi, 70% simili, e l'utente li salva come suoi.
+   - Vettore: per ogni bevanda, peso = voto/100 / √posizione, distribuito su bevanda (×1), stile (×0,6), regione (×0,4), paese (×0,2) e categoria (×0,1); affinità = coseno × 100.
+   - Mix: i candidati filtrati si ordinano per affinità; i "simili" vengono dalla metà più vicina in ordine, i "diversi" dalla metà lontana mescolati con un seed per utente e giorno; se una metà finisce, l'altra completa la pagina.
+   - Sincronizzazione: Discovery tiene una copia dei profili (snapshot da Profiles) aggiornata dall'evento `ProfileChanged` e da un riallineamento periodico con cursore su `ChangedAt` (`Discovery:SyncInterval`, 5 min).
+4. ✅ **Chat**: messaggio dalla pool → temporanea 30 gg → definitiva alla risposta; SSE per tempo reale; job di scadenza; servizio notifiche (in app, push del browser, email) con preferenze dell'utente.
+   - Decisioni (28/12/2026): chi scrive per primo dalla pool può mandare **più messaggi senza limite** prima della risposta; una chat temporanea scaduta **si cancella** e si può aprirne una nuova; i messaggi contengono **testo ed emoji e foto**, con **conferma di lettura** e **"sta scrivendo…"**; le email partono da `no-reply@pacoaccess.com` con l'SMTP di **Brevo** (come Keycloak), in sviluppo Mailpit.
+   - **Crittografia end-to-end** (28/12/2026): protocollo **MLS** (RFC 9420) con la libreria `ts-mls` (MIT) nel browser, scelto al posto di Signal (port per browser fermo e senza audit; libsignal ufficiale solo per Node). Ogni dispositivo ha le sue chiavi (KeyPackage pubblicati sul server); il server conserva e smista solo messaggi cifrati, foto comprese (ridotte e cifrate dal browser). Come in Signal, un dispositivo nuovo vede solo i messaggi da quel momento. Anche le chat di gruppo degli eventi (fase 6) saranno MLS. Segnalazioni (fase 8): il browser di chi segnala allega i messaggi decifrati.
+   - Notifiche della fase 4: **nuova chat dalla pool**, **chat diventata definitiva**, **like ricevuto** (niente notifica per ogni messaggio). Canali di default: in app acceso, push ed email spenti finché l'utente non li accende. Push senza contenuto (il service worker legge le notifiche dall'API), così nessun testo passa dai server di push.
+   - Eccezione approvata: i testi delle **email** si compongono nel servizio Notifiche, in 5 lingue, con la lingua salvata nelle preferenze.
+5. **Social**: follow con approvazione, link di condivisione, foto personali protette, post di assaggio con foto e luogo OSM, tag di amici e locali, like e commenti, "aggiungi alla mia scheda", feed.
+6. **Eventi**: creazione (foto, date, location opzionale), pubblici/privati, import da link, sezione Eventi, eventi nel profilo e nella pool, invito dalla pool, "Inviti ricevuti", risposte, opzioni dell'organizzatore, chat di gruppo.
+7. **Scansione etichette**: upload foto, riconoscimento, match nel catalogo, conferma.
+8. **Sicurezza e legale**: verifica 18+, blocca/segnala, moderazione, cancellazione account, privacy policy.
+9. **Produzione**: `apps/winematch/` nel repo `k8s-lab-01` (Flux, SOPS, Ingress su `winematch.app.pacoaccess.com`), RabbitMQ nel cluster, database nel backup notturno su R2.
+
+Dopo l'approvazione si parte dalla **fase 1** e si salva questo piano in `docs/PIANO.md` del repo, con lo stato in cima.
+
+## Punti ancora da confermare (da chiedere prima della fase relativa, non inventare)
+
+- Scansione etichette: quale servizio di riconoscimento (costi).
+- Verifica 18+: quale fornitore.
+
+## Open point (lasciati aperti dopo la fase 4)
+
+- **Cifratura delle chat:**
+  - un server disonesto potrebbe aggiungere un proprio browser alla chat: manca un codice di sicurezza da confrontare tra le due persone;
+  - restano visibili al server chi scrive a chi e quando, le conferme di lettura e "sta scrivendo…".
+- **`ui-kit`:** mancano un componente per i messaggi di una chat (oggi si usano le card) e lo slider (`UiSlider`).
+- **Produzione (fase 9):**
+  - la chiave SMTP di Brevo come segreto;
+  - un volume con backup per le foto delle chat;
+  - RabbitMQ nel cluster.
+
+## Note da tenere presenti
+
+- **Spazio verificato il 28/12/2026** (sola lettura): memoria 6,6 GB usati su ~11,7 (5,2 GB disponibili), richieste al 43%; CPU al 23%; disco 62,6 GB usati su 193 (130 GB liberi); PostgreSQL ~15,6 GB su 30 Gi. Stima WineMatch: 7 servizi + gateway (~120 Mi l'uno) + web + RabbitMQ ≈ 1,2-1,4 GB di RAM, poche centinaia di MB di database all'inizio. Ci sta, con ~3,5 GB di margine.
+- Le limits di memoria del nodo sono già al 213% (overcommit): i pod WineMatch avranno requests realistiche e limits basse (~200-256 Mi).
+- RabbitMQ: un broker nel namespace dell'app, come fa già `cityfy` (`broker-0`), aggiunto in fase 9.
+- Dati non recuperabili senza backup: foto su volume locale finché non si passa a R2.
+
+## Verifica
+
+- Ogni fase: `dotnet build` + `dotnet test` (unit, test di architettura, test del gateway con auth finta), `ng test`, `ng build`.
+- End-to-end in locale con `dotnet run` dell'AppHost: due utenti di sviluppo nel realm, si prova il flusso della fase (es. fase 3: A mette like → B lo vede in "Like ricevuti"; fase 4: A scrive → chat temporanea → B risponde → definitiva).
+- Fase 9: `kubectl kustomize`, `flux diff kustomization apps --path ./apps`, `curl -I https://winematch.app.pacoaccess.com` → 200.

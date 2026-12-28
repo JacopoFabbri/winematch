@@ -1,0 +1,25 @@
+<ui-card padding="sm">
+  <div class="row">
+    <ui-chip tone="soft">{{ entry().position }}</ui-chip>
+    <div class="main">
+      <strong>{{ entry().drink.name }}</strong>
+      @if (details()) {
+        <small>{{ details() }}</small>
+      }
+      @if (entry().note) {
+        <p>{{ entry().note }}</p>
+      }
+      @if (entry().vintages.length) {
+        <div class="vintages" role="list" [attr.aria-label]="vintagesLabel">
+          @for (vintage of entry().vintages; track vintage.year) {
+            <ui-chip size="sm" tone="neutral" role="listitem" [title]="vintage.note ?? ''">{{ vintage.year }} · {{ vintage.score }}</ui-chip>
+          }
+        </div>
+      }
+    </div>
+    <ui-chip tone="accent">{{ scoreLabel() }}</ui-chip>
+  </div>
+  <div class="actions">
+    <ng-content />
+  </div>
+</ui-card>

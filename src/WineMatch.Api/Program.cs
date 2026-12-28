@@ -1,0 +1,153 @@
+using Microsoft.OpenApi;
+using Microsoft.Extensions.Options;
+using WineMatch.Api;
+using WineMatch.Api.Clients.IMPL;
+using WineMatch.Api.Clients.INT;
+using WineMatch.Api.Consumers;
+using WineMatch.Api.Mappers.IMPL;
+using WineMatch.Api.Mappers.INT;
+using WineMatch.Api.Options;
+using WineMatch.Api.Security;
+using WineMatch.Api.Services.IMPL;
+using WineMatch.Api.Services.INT;
+using WineMatch.Api.SubServices.IMPL;
+using WineMatch.Api.SubServices.INT;
+using WineMatch.Infra.Storage;
+using WineMatch.ServiceDefaults;
+using WineMatch.ServiceDefaults.Messaging;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Shared bootstrap: telemetry, health checks, service discovery, ProblemDetails with error codes.
+builder.AddServiceDefaults();
+
+// Public API for the SPA; the SPA is served from the same origin, so no CORS.
+builder.Services.AddControllers();
+builder.Services.AddSwaggerGen(o => o.SwaggerDoc(ApiDocs.V1, new OpenApiInfo { Title = "WineMatch API", Version = ApiDocs.V1 }));
+
+// Options: a wrong identity provider or session configuration must stop the startup.
+builder.Services.AddOptions<OidcOptions>()
+    .BindConfiguration(OidcOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddOptions<AuthSessionOptions>()
+    .BindConfiguration(AuthSessionOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddOptions<ServicesOptions>()
+    .BindConfiguration(ServicesOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddOptions<LiveEventsOptions>()
+    .BindConfiguration(LiveEventsOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddOptions<PlaceSearchOptions>()
+    .BindConfiguration(PlaceSearchOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+// Behind the cluster reverse proxy: client IP and https scheme from X-Forwarded-*, trusted only from Proxy:KnownNetworks.
+builder.Services.AddGatewayForwardedHeaders();
+
+// Infrastructure: the session cookie is protected by Data Protection, whose key ring must survive restarts.
+builder.Services.AddGatewayDataProtection(builder.Configuration);
+
+// Authentication: OIDC towards Keycloak, then an own session cookie (BFF); the browser never sees tokens.
+builder.Services.AddGatewayAuthentication();
+
+// Infrastructure: in-memory cache for the city search.
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
+
+// Infrastructure: the encrypted chat attachments, written only by the gateway (local folder or S3 bucket).
+builder.Services.AddFileStorage();
+
+// Clients: the internal services (service discovery) and the OpenStreetMap city search.
+builder.Services.AddHttpClient<ICatalogClient, CatalogClient>(ConfigureCatalogClient);
+builder.Services.AddHttpClient<IProfilesClient, ProfilesClient>(ConfigureProfilesClient);
+builder.Services.AddHttpClient<IDiscoveryClient, DiscoveryClient>(ConfigureDiscoveryClient);
+builder.Services.AddHttpClient<IChatClient, ChatClient>(ConfigureChatClient);
+builder.Services.AddHttpClient<INotificationsClient, NotificationsClient>(ConfigureNotificationsClient);
+builder.Services.AddHttpClient<IPlaceSearchClient, PhotonPlaceSearchClient>(ConfigurePlaceSearchClient);
+
+// Mappers between internal models and the public v1 DTOs, and the flows over more than one service.
+builder.Services.AddSingleton<IV1Mapper, V1Mapper>();
+builder.Services.AddScoped<IProfileViewService, ProfileViewService>();
+builder.Services.AddScoped<ITasteCardViewService, TasteCardViewService>();
+builder.Services.AddScoped<IPoolViewService, PoolViewService>();
+builder.Services.AddSingleton<IChatV1Mapper, ChatV1Mapper>();
+builder.Services.AddSingleton<INotificationsV1Mapper, NotificationsV1Mapper>();
+builder.Services.AddScoped<IDisplayNameSubService, DisplayNameSubService>();
+builder.Services.AddSingleton<IChatFileStorageSubService, ChatFileStorageSubService>();
+builder.Services.AddSingleton<ILiveHubSubService, LiveHubSubService>();
+builder.Services.AddScoped<IChatViewService, ChatViewService>();
+builder.Services.AddScoped<IChatFileService, ChatFileService>();
+builder.Services.AddScoped<INotificationViewService, NotificationViewService>();
+builder.Services.AddScoped<ILiveEventService, LiveEventService>();
+
+// Messaging: chat and notification events go to the open pages (SSE). One gateway instance: a shared queue is
+// enough; handled ids are kept in memory (a repeat after a restart only re-sends a harmless refresh).
+builder.AddWineMatchMessaging();
+builder.AddMemoryProcessedMessageStore();
+builder.Services.AddHostedService<ChatMessageSentConsumer>();
+builder.Services.AddHostedService<ChatReadConsumer>();
+builder.Services.AddHostedService<ChatTypingConsumer>();
+builder.Services.AddHostedService<ChatStartedConsumer>();
+builder.Services.AddHostedService<ChatBecamePermanentConsumer>();
+builder.Services.AddHostedService<ChatRemovedConsumer>();
+builder.Services.AddHostedService<NotificationCreatedConsumer>();
+
+var app = builder.Build();
+
+// First middleware: everything after it (OIDC redirects, cookies, logs) sees the original scheme and client.
+app.UseForwardedHeaders();
+app.UseServiceDefaults();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseAuthentication();
+app.UseMiddleware<CsrfHeaderMiddleware>();
+app.UseAuthorization();
+app.MapControllers();
+
+await app.RunAsync();
+
+static void ConfigureCatalogClient(IServiceProvider services, HttpClient client)
+{
+    client.BaseAddress = new Uri(services.GetRequiredService<IOptions<ServicesOptions>>().Value.Catalog);
+}
+
+static void ConfigureProfilesClient(IServiceProvider services, HttpClient client)
+{
+    client.BaseAddress = new Uri(services.GetRequiredService<IOptions<ServicesOptions>>().Value.Profiles);
+}
+
+static void ConfigureDiscoveryClient(IServiceProvider services, HttpClient client)
+{
+    client.BaseAddress = new Uri(services.GetRequiredService<IOptions<ServicesOptions>>().Value.Discovery);
+}
+
+static void ConfigureChatClient(IServiceProvider services, HttpClient client)
+{
+    client.BaseAddress = new Uri(services.GetRequiredService<IOptions<ServicesOptions>>().Value.Chat);
+}
+
+static void ConfigureNotificationsClient(IServiceProvider services, HttpClient client)
+{
+    client.BaseAddress = new Uri(services.GetRequiredService<IOptions<ServicesOptions>>().Value.Notifications);
+}
+
+/// <summary>Photon asks clients to identify themselves: a generic product name, no contact data.</summary>
+static void ConfigurePlaceSearchClient(IServiceProvider services, HttpClient client)
+{
+    client.BaseAddress = new Uri(services.GetRequiredService<IOptions<PlaceSearchOptions>>().Value.BaseUrl);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("WineMatch/1.0");
+}
+
+/// <summary>Entry point, exposed to <c>WebApplicationFactory</c> in the tests.</summary>
+public partial class Program;

@@ -1,0 +1,11 @@
+// Layout only; shared by the login and no-access pages.
+:host {
+  display: block;
+  padding-block: var(--ui-space-6);
+}
+
+.stack,
+.actions {
+  display: grid;
+  gap: var(--ui-space-3);
+}

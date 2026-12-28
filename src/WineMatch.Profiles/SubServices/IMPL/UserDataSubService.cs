@@ -1,0 +1,31 @@
+using WineMatch.Profiles.Models;
+using WineMatch.Profiles.Repositories.INT;
+using WineMatch.Profiles.SubServices.INT;
+
+namespace WineMatch.Profiles.SubServices.IMPL;
+
+public sealed class UserDataSubService : IUserDataSubService
+{
+    private readonly IProfileRepository _profiles;
+    private readonly ITasteCardRepository _card;
+    private readonly IFollowRepository _follows;
+    private readonly IProfilePhotoRepository _photos;
+
+    public UserDataSubService(IProfileRepository profiles, ITasteCardRepository card, IFollowRepository follows, IProfilePhotoRepository photos)
+    {
+        _profiles = profiles;
+        _card = card;
+        _follows = follows;
+        _photos = photos;
+    }
+
+    public async Task<UserDataDeletion> DeleteAsync(string userId, CancellationToken ct)
+    {
+        var (entries, vintages) = await _card.DeleteUserDataAsync(userId, ct);
+        var follows = await _follows.DeleteUserAsync(userId, ct);
+        // Only the metadata: the gateway deletes the image files with the account (see ERRORI_UI / PIANO, phase 8).
+        var photos = await _photos.DeleteUserAsync(userId, ct);
+        var profiles = await _profiles.DeleteAsync(userId, ct);
+        return new UserDataDeletion(profiles, entries, vintages, follows, photos);
+    }
+}

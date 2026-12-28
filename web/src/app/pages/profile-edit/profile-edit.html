@@ -1,0 +1,61 @@
+<ui-page width="narrow">
+  <ui-page-header [title]="title()" i18n-subtitle subtitle="Nella pool gli altri vedono nome, età, città, genere e bio, mai la data di nascita." />
+  <ui-card>
+    <div class="stack">
+      @if (error(); as message) {
+        <ui-alert tone="error">{{ message }}</ui-alert>
+      }
+
+      <ui-field i18n-label label="Nome" [error]="fieldErrors()['displayName']">
+        <input uiInput maxlength="40" autocomplete="given-name" [ngModel]="displayName()" (ngModelChange)="displayName.set($event)" />
+      </ui-field>
+
+      <ui-field i18n-label label="Data di nascita" i18n-hint hint="Devi avere almeno 18 anni. Gli altri vedono solo l'età." [error]="fieldErrors()['birthDate']">
+        <input uiInput type="date" [max]="maxBirthDate" [ngModel]="birthDate()" (ngModelChange)="birthDate.set($event)" />
+      </ui-field>
+
+      <ui-choice-cards i18n-legend legend="Genere" [options]="genderOptions" [value]="gender()" (valueChange)="setGender($event)" />
+
+      <div class="stack">
+        @if (city(); as c) {
+          <div class="city">
+            <ui-chip tone="accent">{{ c.name }}, {{ c.countryCode }}</ui-chip>
+          </div>
+        }
+        <ui-search-field
+          [label]="city() ? cityChange : cityLabel"
+          i18n-placeholder
+          placeholder="Scrivi il nome della città"
+          [(value)]="cityQuery"
+          [busy]="searching()"
+          (search)="searchCities($event)"
+        />
+        @if (fieldErrors()['city']; as message) {
+          <ui-alert tone="error">{{ message }}</ui-alert>
+        }
+        @if (places(); as found) {
+          @if (found.length) {
+            <div class="places" role="list">
+              @for (place of found; track place.city.osmId) {
+                <button uiButton type="button" variant="secondary" role="listitem" class="place" (click)="chooseCity(place)">
+                  {{ placeLabel(place) }}
+                </button>
+              }
+            </div>
+          } @else {
+            <ui-empty-state i18n-message message="Nessuna città trovata." />
+          }
+        }
+        <small i18n>Ricerca delle città: © OpenStreetMap contributors.</small>
+      </div>
+
+      <ui-field i18n-label label="Bio" i18n-hint hint="Facoltativa, fino a 500 caratteri." [error]="fieldErrors()['bio']">
+        <textarea uiInput rows="4" maxlength="500" [ngModel]="bio()" (ngModelChange)="bio.set($event)"></textarea>
+      </ui-field>
+
+      <div class="actions">
+        <button uiButton type="button" variant="primary" [disabled]="saving()" (click)="save()" i18n>Salva</button>
+      </div>
+    </div>
+  </ui-card>
+</ui-page>

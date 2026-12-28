@@ -1,0 +1,92 @@
+<ui-page width="narrow">
+  <ui-page-header [title]="title()" [subtitle]="subtitle()">
+    <a uiButton variant="ghost" size="sm" routerLink="/chats" i18n>Tutte le chat</a>
+    @if (other(); as o) {
+      <a uiButton variant="secondary" size="sm" [routerLink]="['/profile', o.userId]" i18n>Vedi la scheda</a>
+    }
+  </ui-page-header>
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  @if (readiness() === 'waiting') {
+    <ui-alert tone="info" i18n>
+      Questo browser è nuovo per questa chat: i messaggi precedenti restano leggibili solo dove sono arrivati. Scrivi per
+      unirti alla conversazione.
+    </ui-alert>
+  }
+
+  @if (loading()) {
+    <ui-skeleton height="16rem" />
+  } @else if (chat()) {
+    <ol class="thread" i18n-aria-label aria-label="Messaggi">
+      @for (message of messages(); track message.seq) {
+        <li [class.mine]="message.senderUserId === me">
+          <ui-card padding="sm">
+            <div class="bubble">
+              @if (textOf(message); as text) {
+                <p class="text">{{ text }}</p>
+              } @else if (photoOf(message); as photo) {
+                @if (photos().get(photo.fileId); as url) {
+                  <img [src]="url" [width]="photo.width" [height]="photo.height" i18n-alt alt="Foto inviata nella chat" />
+                } @else {
+                  <ui-skeleton height="8rem" />
+                }
+              } @else {
+                <p><em i18n>Messaggio non leggibile su questo browser.</em></p>
+              }
+              <small>
+                {{ timeOf(message) }}
+                @if (message.seq === lastReadOwnSeq()) {
+                  · <span i18n>Letto</span>
+                }
+              </small>
+            </div>
+          </ui-card>
+        </li>
+      } @empty {
+        <li>
+          <ui-card>
+            <ui-empty-state i18n-message message="Ancora nessun messaggio. Rompi il ghiaccio!" />
+          </ui-card>
+        </li>
+      }
+    </ol>
+
+    <p class="typing" role="status">
+      @if (typing()) {
+        {{ typingLabel() }}
+      }
+    </p>
+
+    <form class="composer" (submit)="$event.preventDefault(); sendText()">
+      <textarea
+        uiInput
+        rows="2"
+        [maxLength]="maxLength"
+        [value]="draft()"
+        (input)="onDraft($event)"
+        (keydown.enter)="onEnter($event)"
+        i18n-aria-label
+        aria-label="Messaggio"
+        i18n-placeholder
+        placeholder="Scrivi un messaggio"
+      ></textarea>
+      <input #picker type="file" accept="image/*" hidden (change)="onPhotoPicked($event)" />
+      <button
+        uiButton
+        type="button"
+        variant="secondary"
+        [iconOnly]="true"
+        [disabled]="sending()"
+        (click)="picker.click()"
+        i18n-aria-label
+        aria-label="Invia una foto"
+      >
+        <ui-icon name="image" />
+      </button>
+      <button uiButton type="submit" variant="primary" [disabled]="sending() || !draft().trim()" i18n>Invia</button>
+    </form>
+  }
+</ui-page>

@@ -1,0 +1,41 @@
+# Static server of the Angular build, behind Traefik in the cluster (repository k8s-lab-01, apps/winematch).
+# Plain HTTP on :8080: TLS, certificate, /api routing and security headers are done by Traefik. This server never
+# sees /api.
+#
+# One build per language, each under its own prefix (/it/, /en/, /fr/, /de/, /es/). An address without a prefix (the
+# gateway sends the browser to /login and to the return URL after the login) is redirected to the language of the
+# cookie wm-lang (set by the language switch), else to the first language of the browser, else to Italian.
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	encode zstd gzip
+	root * /srv
+
+	# Files with a content hash in the name (main-V5SLCHP7.js, chunk-*.js, styles-*.css, media/*.woff2): a new version
+	# gets new names, so the browser keeps them a year without ever asking again.
+	@hashed path_regexp hashed ^/(it|en|fr|de|es)/(?:media/)?[A-Za-z0-9._-]+-[A-Z0-9]{8}\.(?:js|css|woff2?)$
+
+	@localized path_regexp localized ^/(it|en|fr|de|es)(/.*)?$
+	handle @localized {
+		# Angular: static files, unknown paths -> the index.html of the language (client-side routes).
+		# index.html is never cached: it names the hashed bundles of the current version.
+		route {
+			try_files {path} /{re.localized.1}/index.html
+			header /*/index.html Cache-Control "no-cache"
+			header @hashed Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+	}
+
+	handle {
+		map "{http.request.cookie.wm-lang}|{http.request.header.Accept-Language}" {lang} {
+			~^(it|en|fr|de|es)\| "${1}"
+			~^\|(it|en|fr|de|es) "${1}"
+			default "it"
+		}
+		redir * /{lang}{uri} 302
+	}
+}

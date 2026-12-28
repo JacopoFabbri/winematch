@@ -1,0 +1,56 @@
+using Microsoft.AspNetCore.Mvc;
+using WineMatch.Api.Clients.INT;
+using WineMatch.Api.Mappers.INT;
+using WineMatch.Api.Models.V1;
+using WineMatch.ServiceDefaults.Errors;
+using WineMatch.ServiceDefaults.Models;
+
+namespace WineMatch.Api.Controllers;
+
+/// <summary>The catalog: search of approved drinks and proposals of new ones.</summary>
+[ApiController]
+[Route("api/v1/drinks")]
+[ApiExplorerSettings(GroupName = ApiDocs.V1)]
+public sealed class DrinksController : V1ControllerBase
+{
+    private readonly ICatalogClient _catalog;
+    private readonly IV1Mapper _mapper;
+
+    public DrinksController(ICatalogClient catalog, IV1Mapper mapper)
+    {
+        _catalog = catalog;
+        _mapper = mapper;
+    }
+
+    [HttpGet]
+    public async Task<DrinkPageResult> Search([FromQuery] string? q, [FromQuery] DrinkCategory? category, [FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken ct)
+    {
+        return _mapper.ToDrinkPage(await _catalog.SearchAsync(q, category, page, pageSize, ct));
+    }
+
+    /// <summary>Approved drinks only; admins also see the pending and rejected ones.</summary>
+    [HttpGet("{id:guid}")]
+    public async Task<DrinkResult> Get(Guid id, CancellationToken ct)
+    {
+        var drink = await _catalog.GetAsync(id, ct);
+        if (!drink.IsApproved && !IsAdmin)
+        {
+            throw new WineMatchException(ErrorCodes.DrinkNotFound, $"Drink {id} is not approved.", StatusCodes.Status404NotFound);
+        }
+
+        return _mapper.ToDrink(drink);
+    }
+
+    [HttpPost("proposals")]
+    public async Task<DrinkResult> Propose(ProposeDrinkV1Request request, CancellationToken ct)
+    {
+        var proposal = _mapper.ToProposal(Guid.NewGuid(), CurrentUserId, request);
+        return _mapper.ToDrink(await _catalog.ProposeAsync(proposal, ct));
+    }
+
+    [HttpGet("proposals/mine")]
+    public async Task<DrinkPageResult> ListMine([FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken ct)
+    {
+        return _mapper.ToDrinkPage(await _catalog.ListProposedByAsync(CurrentUserId, page, pageSize, ct));
+    }
+}

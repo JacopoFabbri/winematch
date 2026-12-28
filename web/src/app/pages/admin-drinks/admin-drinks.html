@@ -1,0 +1,35 @@
+<ui-page>
+  <ui-page-header i18n-title title="Bevande da approvare" i18n-subtitle subtitle="Le proposte degli utenti restano fuori dalle schede finché non le approvi." />
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  @if (drinks(); as list) {
+    @if (list.length) {
+      <ul class="list">
+        @for (drink of list; track drink.id) {
+          <li>
+            <ui-card padding="sm">
+              <div class="row">
+                <ui-chip tone="soft">{{ category(drink) }}</ui-chip>
+                <div class="main">
+                  <strong>{{ drink.name }}</strong>
+                  <small>{{ details(drink) }}</small>
+                </div>
+                <div class="actions">
+                  <button uiButton type="button" variant="primary" size="sm" [disabled]="busy()" (click)="review(drink, 'Approve')" i18n>Approva</button>
+                  <button uiButton type="button" variant="danger" size="sm" [disabled]="busy()" (click)="review(drink, 'Reject')" i18n>Rifiuta</button>
+                </div>
+              </div>
+            </ui-card>
+          </li>
+        }
+      </ul>
+    } @else {
+      <ui-card>
+        <ui-empty-state i18n-message message="Nessuna proposta in attesa." />
+      </ui-card>
+    }
+  }
+</ui-page>
