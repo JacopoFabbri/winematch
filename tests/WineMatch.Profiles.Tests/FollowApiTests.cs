@@ -59,10 +59,12 @@ public sealed class FollowApiTests : IClassFixture<ProfilesFactory>
 
         var self = await client.PutAsync($"internal/follows/users/{anna}/following/{anna}", null, Ct);
         var nobody = await client.PutAsync($"internal/follows/users/{anna}/following/nobody-{Guid.NewGuid()}", null, Ct);
+        var noProfile = await client.PutAsync($"internal/follows/users/admin-{Guid.NewGuid()}/following/{anna}", null, Ct);
         var accept = await client.PostAsync($"internal/follows/users/{anna}/requests/nobody/accept", null, Ct);
 
         Assert.Equal(ErrorCodes.FollowSelf, await ProblemReader.CodeAsync(self));
         Assert.Equal(ErrorCodes.ProfileNotFound, await ProblemReader.CodeAsync(nobody));
+        Assert.Equal(ErrorCodes.ProfileNotFound, await ProblemReader.CodeAsync(noProfile));
         Assert.Equal(HttpStatusCode.NotFound, accept.StatusCode);
         Assert.Equal(ErrorCodes.FollowRequestNotFound, await ProblemReader.CodeAsync(accept));
     }

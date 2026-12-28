@@ -1,0 +1,50 @@
+<ui-page width="narrow">
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+  @if (notice(); as message) {
+    <ui-alert tone="success">{{ message }}</ui-alert>
+  }
+
+  @if (loading()) {
+    <ui-skeleton height="20rem" />
+  } @else if (post(); as p) {
+    <app-post-card [post]="p" [linked]="false" [busy]="busy()" (likeToggled)="toggleLike($event)">
+      @if (p.isMine) {
+        <button uiButton type="button" variant="danger" size="sm" [disabled]="busy()" (click)="deletePost()" i18n>Elimina post</button>
+      } @else {
+        <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="addToCard()" i18n>Aggiungi alla mia scheda</button>
+      }
+    </app-post-card>
+
+    <ui-card>
+      <section class="comments" i18n-aria-label aria-label="Commenti">
+        @for (c of comments(); track c.id) {
+          <div class="comment">
+            <ui-avatar [name]="nameOf(c)" [src]="c.author.avatarUrl" size="sm" decorative />
+            <div class="body">
+              <a [routerLink]="['/profile', c.author.userId]">{{ nameOf(c) }}</a>
+              <small>{{ dateOf(c) }}</small>
+              <p>{{ c.text }}</p>
+            </div>
+            @if (c.canDelete) {
+              <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="deleteComment(c)" i18n>Elimina</button>
+            }
+          </div>
+        } @empty {
+          <p i18n>Ancora nessun commento.</p>
+        }
+        @if (hasMore()) {
+          <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="loadMore()" i18n>Commenti precedenti</button>
+        }
+
+        <form class="new" (ngSubmit)="comment()">
+          <ui-field i18n-label label="Il tuo commento">
+            <textarea uiInput name="text" rows="2" [maxlength]="maxComment" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
+          </ui-field>
+          <button uiButton type="submit" variant="primary" size="sm" [disabled]="busy() || !text().trim()" i18n>Commenta</button>
+        </form>
+      </section>
+    </ui-card>
+  }
+</ui-page>

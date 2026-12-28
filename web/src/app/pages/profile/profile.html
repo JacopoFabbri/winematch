@@ -2,17 +2,40 @@
   @if (loading()) {
     <ui-skeleton height="6rem" />
   } @else if (profile(); as p) {
-    <ui-page-header [title]="p.displayName" [subtitle]="subtitle()" />
+    <ui-page-header [title]="p.displayName" [subtitle]="subtitle()">
+      <ui-avatar [name]="p.displayName" [src]="p.avatarUrl" size="lg" decorative />
+    </ui-page-header>
 
     <ui-card>
       <div class="bio">
-        @if (p.bio) {
-          <p>{{ p.bio }}</p>
-        }
+        <div class="about">
+          @if (p.bio) {
+            <p>{{ p.bio }}</p>
+          }
+          @if (countsText()) {
+            <small>{{ countsText() }}</small>
+          }
+        </div>
         @if (isMe()) {
-          <a uiButton variant="secondary" size="sm" routerLink="/profile/edit" i18n>Modifica profilo</a>
+          <div class="actions">
+            <a uiButton variant="secondary" size="sm" routerLink="/profile/edit" i18n>Modifica profilo</a>
+            <a uiButton variant="ghost" size="sm" routerLink="/follows/requests">{{ requestsLabel() }}</a>
+            <a uiButton variant="ghost" size="sm" routerLink="/follows/followers" i18n>Follower e seguiti</a>
+            <button uiButton type="button" variant="ghost" size="sm" (click)="share()" i18n>Condividi il profilo</button>
+          </div>
         } @else {
           <div class="actions">
+            @switch (followState()) {
+              @case ('None') {
+                <button uiButton type="button" variant="primary" size="sm" [disabled]="busy()" (click)="toggleFollow()" i18n>Segui</button>
+              }
+              @case ('Pending') {
+                <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="toggleFollow()" i18n>Richiesta inviata · annulla</button>
+              }
+              @case ('Accepted') {
+                <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="toggleFollow()" i18n>Segui già · smetti</button>
+              }
+            }
             @if (p.likedByMe) {
               <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" [attr.aria-pressed]="true" (click)="toggleLike()" i18n>
                 Ti piace · togli
@@ -30,6 +53,48 @@
 
     @if (error(); as message) {
       <ui-alert tone="error">{{ message }}</ui-alert>
+    }
+    @if (notice(); as message) {
+      <ui-alert tone="success">{{ message }}</ui-alert>
+    }
+
+    @if (canSeePrivate()) {
+      @if (photos().length || isMe()) {
+        <section class="gallery" i18n-aria-label aria-label="Foto">
+          @for (photo of photos(); track photo.id) {
+            <figure class="photo">
+              <a uiImageTile [href]="photo.url" target="_blank" rel="noopener" [src]="photo.thumbUrl" [alt]="photoAlt(photo)" [width]="256" [height]="256"></a>
+              @if (isMe()) {
+                <figcaption class="actions">
+                  @if (photo.position !== 1) {
+                    <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="makePrimary(photo)" i18n>Usa come avatar</button>
+                  }
+                  <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="deletePhoto(photo)" i18n>Elimina</button>
+                </figcaption>
+              }
+            </figure>
+          }
+          @if (canAddPhoto()) {
+            <ui-image-picker
+              i18n-label
+              label="Aggiungi una foto"
+              i18n-hint
+              hint="Le vedono solo i follower che hai accettato."
+              shape="wide"
+              [accept]="photoTypes"
+              acceptName="JPEG, PNG, WebP"
+              [maxBytes]="maxPhotoBytes"
+              [busy]="busy()"
+              (picked)="uploadPhoto($event)"
+              (rejected)="photoRejected($event)"
+            />
+          }
+        </section>
+      }
+    } @else {
+      <ui-card>
+        <ui-empty-state icon="users" i18n-message message="Foto e post sono visibili solo ai follower accettati." />
+      </ui-card>
     }
 
     <div class="toolbar">
@@ -95,6 +160,29 @@
       <ui-card>
         <ui-empty-state [message]="emptyMessage()" />
       </ui-card>
+    }
+
+    @if (canSeePrivate()) {
+      <section class="posts" i18n-aria-label aria-label="Post">
+        <div class="toolbar">
+          <h2 i18n>Post</h2>
+          @if (isMe()) {
+            <a uiButton variant="primary" size="sm" routerLink="/posts/new" i18n>Nuovo post</a>
+          }
+        </div>
+        @for (post of posts(); track post.id) {
+          <app-post-card [post]="post" [busy]="postBusy() === post.id" (likeToggled)="togglePostLike($event)" />
+        } @empty {
+          <ui-card>
+            <ui-empty-state i18n-message message="Ancora nessun post." />
+          </ui-card>
+        }
+        @if (postsNext()) {
+          <div class="more">
+            <button uiButton type="button" variant="secondary" (click)="loadMorePosts()" i18n>Altri post</button>
+          </div>
+        }
+      </section>
     }
 
     @if (isMe()) {

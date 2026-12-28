@@ -10,6 +10,25 @@ public sealed class FakeProfilesClient : IProfilesClient
 {
     private readonly Dictionary<string, ProfileDto> _profiles = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<TasteEntryDto>> _cards = new(StringComparer.Ordinal);
+    private readonly HashSet<(string Follower, string Followee)> _accepted = [];
+    private readonly Dictionary<string, List<ProfilePhotoDto>> _photos = new(StringComparer.Ordinal);
+
+    /// <summary>An accepted follow: <paramref name="follower"/> sees the photos and posts of <paramref name="followee"/>.</summary>
+    public void Follow(string follower, string followee)
+    {
+        lock (_profiles)
+        {
+            _accepted.Add((follower, followee));
+        }
+    }
+
+    public bool CanSee(string viewerId, string ownerId)
+    {
+        lock (_profiles)
+        {
+            return viewerId == ownerId || _accepted.Contains((viewerId, ownerId));
+        }
+    }
 
     public void AddProfile(ProfileDto profile)
     {
@@ -153,6 +172,132 @@ public sealed class FakeProfilesClient : IProfilesClient
 
             return Task.FromResult<IReadOnlyList<ProfileCardDto>>(cards);
         }
+    }
+
+    public Task<RelationDto> FollowAsync(string followerId, string followeeId, CancellationToken ct)
+    {
+        if (followerId == followeeId)
+        {
+            throw new WineMatchException(ErrorCodes.FollowSelf, "self", StatusCodes.Status400BadRequest);
+        }
+
+        return Task.FromResult(new RelationDto(CanSee(followerId, followeeId) ? "Accepted" : "Pending", "None", CanSee(followerId, followeeId)));
+    }
+
+    public Task UnfollowAsync(string followerId, string followeeId, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            _accepted.Remove((followerId, followeeId));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task AcceptFollowAsync(string userId, string followerId, CancellationToken ct)
+    {
+        Follow(followerId, userId);
+        return Task.CompletedTask;
+    }
+
+    public Task DeclineFollowAsync(string userId, string followerId, CancellationToken ct)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveFollowerAsync(string userId, string followerId, CancellationToken ct)
+    {
+        return UnfollowAsync(followerId, userId, ct);
+    }
+
+    public Task<RelationDto> GetRelationAsync(string viewerId, string ownerId, CancellationToken ct)
+    {
+        var outgoing = CanSee(viewerId, ownerId) ? "Accepted" : "None";
+        var incoming = CanSee(ownerId, viewerId) ? "Accepted" : "None";
+        return Task.FromResult(new RelationDto(outgoing, incoming, CanSee(viewerId, ownerId)));
+    }
+
+    public Task<FollowCountsDto> CountFollowsAsync(string userId, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            return Task.FromResult(new FollowCountsDto(_accepted.Count(f => f.Followee == userId), _accepted.Count(f => f.Follower == userId), 0));
+        }
+    }
+
+    public Task<FollowPageDto> ListFollowsAsync(string userId, string list, int? page, int? pageSize, CancellationToken ct)
+    {
+        return Task.FromResult(new FollowPageDto([], page ?? 1, pageSize ?? 20, 0));
+    }
+
+    public Task<IReadOnlyList<FollowUserDto>> ListMutualsAsync(string userId, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            IReadOnlyList<FollowUserDto> mutuals = _accepted
+                .Where(f => f.Follower == userId && _accepted.Contains((f.Followee, userId)))
+                .Select(f => new FollowUserDto(f.Followee, _profiles.TryGetValue(f.Followee, out var p) ? p.DisplayName : f.Followee, DateTimeOffset.UtcNow))
+                .ToList();
+            return Task.FromResult(mutuals);
+        }
+    }
+
+    public Task<IReadOnlyList<ProfilePhotoDto>> ListPhotosAsync(string userId, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            return Task.FromResult<IReadOnlyList<ProfilePhotoDto>>(Photos(userId).ToList());
+        }
+    }
+
+    public Task<ProfilePhotoDto> AddPhotoAsync(string userId, AddProfilePhotoDto request, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            var photos = Photos(userId);
+            if (photos.Count >= 6)
+            {
+                throw new WineMatchException(ErrorCodes.ProfilePhotoLimitReached, "limit", StatusCodes.Status409Conflict);
+            }
+
+            var photo = new ProfilePhotoDto(request.Id, photos.Count, request.Width, request.Height, DateTimeOffset.UtcNow);
+            photos.Add(photo);
+            return Task.FromResult(photo);
+        }
+    }
+
+    public Task<ProfilePhotoDto> DeletePhotoAsync(string userId, Guid photoId, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            var photos = Photos(userId);
+            var photo = photos.Find(p => p.Id == photoId) ?? throw new WineMatchException(ErrorCodes.ProfilePhotoNotFound, "missing", StatusCodes.Status404NotFound);
+            photos.Remove(photo);
+            return Task.FromResult(photo);
+        }
+    }
+
+    public Task<IReadOnlyList<ProfilePhotoDto>> MakePrimaryPhotoAsync(string userId, Guid photoId, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            var photos = Photos(userId);
+            var photo = photos.Find(p => p.Id == photoId) ?? throw new WineMatchException(ErrorCodes.ProfilePhotoNotFound, "missing", StatusCodes.Status404NotFound);
+            photos.Remove(photo);
+            photos.Insert(0, photo);
+            return Task.FromResult<IReadOnlyList<ProfilePhotoDto>>(photos.Select((p, i) => p with { Position = i }).ToList());
+        }
+    }
+
+    private List<ProfilePhotoDto> Photos(string userId)
+    {
+        if (!_photos.TryGetValue(userId, out var photos))
+        {
+            photos = [];
+            _photos[userId] = photos;
+        }
+
+        return photos;
     }
 
     private List<TasteEntryDto> Card(string userId)

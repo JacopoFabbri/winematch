@@ -3,12 +3,16 @@
   <!--
     Shared services with heavy dependencies, referenced only by the services that use them.
     Storage/: file storage behind IFileStorage, local folder or S3-compatible object storage, chosen by configuration.
+    Images/: uploaded photos reduced to WebP variants with SkiaSharp (native Linux assets without dependencies, so the
+    container image needs no extra packages).
     Generic on purpose: no application names, so the folder can be copied to other solutions.
   -->
 
   <ItemGroup>
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
 
   <ItemGroup>

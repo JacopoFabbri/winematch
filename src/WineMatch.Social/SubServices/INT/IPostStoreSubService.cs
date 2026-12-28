@@ -1,0 +1,20 @@
+using WineMatch.Social.Models;
+
+namespace WineMatch.Social.SubServices.INT;
+
+public interface IPostStoreSubService
+{
+    /// <summary>Idempotent on the id; a post id of another author throws POST_NOT_FOUND (404).</summary>
+    Task<CreatedPost> CreateAsync(string authorId, PostDraft draft, DrinkRef drink, DateTimeOffset now, CancellationToken ct);
+
+    Task<IReadOnlyList<Post>> ListByAuthorAsync(string authorId, PostCursor? before, int limit, CancellationToken ct);
+
+    /// <summary>Adds tags and counts as the viewer sees them.</summary>
+    Task<PostView> ToViewAsync(Post post, string viewerId, CancellationToken ct);
+
+    /// <summary>The page of views; a full page carries the cursor of the next one.</summary>
+    Task<PostPage> ToPageAsync(IReadOnlyList<Post> posts, int limit, string viewerId, CancellationToken ct);
+
+    /// <summary>Throws POST_NOT_FOUND (404) when the post is not there or the user did not write it.</summary>
+    Task DeleteAsync(Guid postId, string authorId, CancellationToken ct);
+}

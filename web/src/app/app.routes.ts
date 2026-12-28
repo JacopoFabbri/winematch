@@ -24,6 +24,32 @@ export const routes: Routes = [
     title: $localize`:@@title.profile:Profilo · WineMatch`,
   },
   {
+    path: 'feed',
+    loadComponent: () => import('./pages/feed/feed').then((m) => m.Feed),
+    canActivate: [authGuard],
+    title: $localize`:@@title.feed:Feed · WineMatch`,
+  },
+  {
+    path: 'posts/new',
+    loadComponent: () => import('./pages/post-new/post-new').then((m) => m.PostNew),
+    canActivate: [authGuard],
+    title: $localize`:@@title.postNew:Nuovo post · WineMatch`,
+  },
+  {
+    path: 'posts/:postId',
+    loadComponent: () => import('./pages/post/post').then((m) => m.Post),
+    canActivate: [authGuard],
+    title: $localize`:@@title.post:Post · WineMatch`,
+  },
+  {
+    // requests | followers | following (the notification of a follow request opens /follows/requests).
+    path: 'follows/:list',
+    loadComponent: () => import('./pages/follows/follows').then((m) => m.Follows),
+    canActivate: [authGuard],
+    title: $localize`:@@title.follows:Follower · WineMatch`,
+  },
+  { path: 'follows', redirectTo: 'follows/requests' },
+  {
     path: 'pool',
     loadComponent: () => import('./pages/pool/pool').then((m) => m.Pool),
     canActivate: [authGuard],

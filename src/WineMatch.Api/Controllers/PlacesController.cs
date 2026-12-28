@@ -5,7 +5,7 @@ using WineMatch.Api.Models.V1;
 
 namespace WineMatch.Api.Controllers;
 
-/// <summary>City search on OpenStreetMap, for the profile (and later the pool filters).</summary>
+/// <summary>City and venue search on OpenStreetMap, for the profile, the pool filters and the posts.</summary>
 [ApiController]
 [Route("api/v1/places")]
 [ApiExplorerSettings(GroupName = ApiDocs.V1)]
@@ -18,11 +18,13 @@ public sealed class PlacesController : V1ControllerBase
 
     private readonly IPlaceSearchClient _places;
     private readonly IV1Mapper _mapper;
+    private readonly ISocialV1Mapper _social;
 
-    public PlacesController(IPlaceSearchClient places, IV1Mapper mapper)
+    public PlacesController(IPlaceSearchClient places, IV1Mapper mapper, ISocialV1Mapper social)
     {
         _places = places;
         _mapper = mapper;
+        _social = social;
     }
 
     [HttpGet("cities")]
@@ -36,5 +38,19 @@ public sealed class PlacesController : V1ControllerBase
 
         var places = await _places.SearchCitiesAsync(text, lang ?? string.Empty, ct);
         return places.Select(_mapper.ToPlace).ToList();
+    }
+
+    /// <summary>Venues for a tasting post; <paramref name="lat"/> and <paramref name="lon"/> bring the near ones first.</summary>
+    [HttpGet("venues")]
+    public async Task<IReadOnlyList<VenueResult>> SearchVenues([FromQuery] string? q, [FromQuery] string? lang, [FromQuery] double? lat, [FromQuery] double? lon, CancellationToken ct)
+    {
+        var text = q?.Trim() ?? string.Empty;
+        if (text.Length < MinQueryLength || text.Length > MaxQueryLength)
+        {
+            return [];
+        }
+
+        var venues = await _places.SearchVenuesAsync(text, lang ?? string.Empty, lat, lon, ct);
+        return venues.Select(_social.ToVenue).ToList();
     }
 }

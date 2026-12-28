@@ -1,0 +1,134 @@
+<ui-page width="narrow">
+  <ui-page-header i18n-title title="Nuovo post" i18n-subtitle subtitle="Racconta un assaggio: il post non cambia la tua scheda." />
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  <ui-card>
+    <form class="stack" (ngSubmit)="save()">
+      <ui-image-picker
+        i18n-label
+        label="Foto (obbligatoria)"
+        shape="wide"
+        [accept]="photoTypes"
+        acceptName="JPEG, PNG, WebP"
+        [maxBytes]="maxBytes"
+        [busy]="saving()"
+        (picked)="photo.set($event)"
+        (removed)="photo.set(null)"
+        (rejected)="rejected($event)"
+      />
+
+      @if (drink(); as d) {
+        <div class="chosen">
+          <span>
+            <strong>{{ d.name }}</strong><br />
+            <small>{{ details(d) }}</small>
+          </span>
+          <button uiButton type="button" variant="ghost" size="sm" (click)="drink.set(null)" i18n>Cambia</button>
+        </div>
+      } @else {
+        <ui-search-field
+          i18n-label
+          label="Bevanda"
+          i18n-placeholder
+          placeholder="Nome, produttore o stile"
+          [(value)]="drinkQuery"
+          [busy]="searching()"
+          (search)="searchDrinks($event)"
+        />
+        @if (drinks(); as list) {
+          @if (list.length) {
+            <div class="results" role="list">
+              @for (d of list; track d.id) {
+                <button uiButton type="button" variant="secondary" role="listitem" class="result" (click)="drink.set(d)">
+                  <span>
+                    <strong>{{ d.name }}</strong><br />
+                    <small>{{ details(d) }}</small>
+                  </span>
+                </button>
+              }
+            </div>
+          } @else {
+            <ui-empty-state i18n-message message="Nessuna bevanda trovata." />
+          }
+        }
+      }
+
+      <div class="row">
+        <ui-field i18n-label label="Annata" i18n-hint hint="Facoltativa" [error]="fieldErrors()['vintage']">
+          <input uiInput name="vintage" type="number" [min]="minVintage" [max]="maxVintage" [ngModel]="vintage()" (ngModelChange)="vintage.set($event)" />
+        </ui-field>
+        <ui-field i18n-label label="Voto (1-100)" i18n-hint hint="Facoltativo" [error]="fieldErrors()['score']">
+          <input uiInput name="score" type="number" [min]="minScore" [max]="maxScore" [ngModel]="score()" (ngModelChange)="score.set($event)" />
+        </ui-field>
+      </div>
+
+      <ui-field i18n-label label="Testo" i18n-hint hint="Facoltativo" [error]="fieldErrors()['text']">
+        <textarea uiInput name="text" rows="4" [maxlength]="maxText" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
+      </ui-field>
+
+      @if (venue(); as v) {
+        <div class="chosen">
+          <span>
+            <strong>{{ v.name }}</strong><br />
+            <small>{{ venueDetails(v) }}</small>
+          </span>
+          <button uiButton type="button" variant="ghost" size="sm" (click)="venue.set(null)" i18n>Togli il locale</button>
+        </div>
+      } @else {
+        <ui-search-field
+          i18n-label
+          label="Locale (facoltativo)"
+          i18n-placeholder
+          placeholder="Enoteca, bar, ristorante…"
+          [(value)]="venueQuery"
+          [busy]="searching()"
+          (search)="searchVenues($event)"
+        />
+        @if (venues(); as list) {
+          @if (list.length) {
+            <div class="results" role="list">
+              @for (v of list; track v.id) {
+                <button uiButton type="button" variant="secondary" role="listitem" class="result" (click)="venue.set(v)">
+                  <span>
+                    <strong>{{ v.name }}</strong><br />
+                    <small>{{ venueDetails(v) }}</small>
+                  </span>
+                </button>
+              }
+            </div>
+          } @else {
+            <ui-empty-state i18n-message message="Nessun locale trovato." />
+          }
+        }
+      }
+
+      @if (mutuals().length) {
+        <fieldset class="tags">
+          <legend i18n>Tagga amici (vi seguite a vicenda)</legend>
+          @for (user of mutuals(); track user.userId) {
+            <button
+              uiButton
+              type="button"
+              size="sm"
+              [variant]="isTagged(user) ? 'secondary' : 'ghost'"
+              [attr.aria-pressed]="isTagged(user)"
+              (click)="toggleTag(user)"
+            >
+              {{ user.displayName }}
+            </button>
+          }
+        </fieldset>
+        @if (fieldErrors()['taggedUserIds']; as message) {
+          <ui-alert tone="error">{{ message }}</ui-alert>
+        }
+      }
+
+      <div class="actions">
+        <button uiButton type="submit" variant="primary" [disabled]="!canSave()" i18n>Pubblica</button>
+      </div>
+    </form>
+  </ui-card>
+</ui-page>

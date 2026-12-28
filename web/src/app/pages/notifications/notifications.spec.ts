@@ -5,8 +5,13 @@ import { AppNotification, NotificationPage } from '../../core/api/notifications.
 import { UnreadCounts } from '../../core/live/unread-counts';
 import { Notifications } from './notifications';
 
+const CHAT_TYPES: readonly AppNotification['type'][] = ['ChatStarted', 'ChatBecamePermanent'];
+const POST_TYPES: readonly AppNotification['type'][] = ['PostTagged', 'PostCommented', 'PostLiked'];
+
 function item(id: string, type: AppNotification['type'], actorName: string | null, readAt: string | null = null): AppNotification {
-  return { id, type, actorId: 'a', actorName, chatId: type === 'LikeReceived' ? null : 'c1', createdAt: '2026-12-01T10:00:00Z', readAt };
+  const chatId = CHAT_TYPES.includes(type) ? 'c1' : null;
+  const postId = POST_TYPES.includes(type) ? 'p1' : null;
+  return { id, type, actorId: 'a', actorName, chatId, postId, createdAt: '2026-12-01T10:00:00Z', readAt };
 }
 
 class FakeNotificationsApi {
@@ -53,5 +58,23 @@ describe('Notifications', () => {
     const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('a')].map((a) => a.getAttribute('href'));
     expect(links).toContain('/chats/c1');
     expect(links).toContain('/likes');
+  });
+
+  it('writes the social notifications and links to the post or to the requests', async () => {
+    const api = new FakeNotificationsApi();
+    api.page = { items: [item('1', 'FollowRequested', 'Anna'), item('2', 'PostCommented', 'Bruno')], page: 1, pageSize: 20, total: 2, unread: 2 };
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: NotificationsApi, useValue: api }, { provide: UnreadCounts, useValue: { refresh: () => Promise.resolve() } }],
+    });
+    const fixture = TestBed.createComponent(Notifications);
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Anna vuole seguirti.');
+    expect(element.textContent).toContain('Bruno ha commentato il tuo post.');
+    const links = [...element.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/notifications/settings', '/follows/requests', '/posts/p1']);
   });
 });

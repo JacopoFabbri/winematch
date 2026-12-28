@@ -90,6 +90,92 @@ public sealed class ProfilesClient : DownstreamClient, IProfilesClient
         return PostAsync<ProfileCardsDto, IReadOnlyList<ProfileCardDto>>(Base + "cards", request, ct);
     }
 
+    public Task<RelationDto> FollowAsync(string followerId, string followeeId, CancellationToken ct)
+    {
+        return PutAsync<object?, RelationDto>(Following(followerId, followeeId), null, ct);
+    }
+
+    public Task UnfollowAsync(string followerId, string followeeId, CancellationToken ct)
+    {
+        return DeleteAsync(Following(followerId, followeeId), ct);
+    }
+
+    public Task AcceptFollowAsync(string userId, string followerId, CancellationToken ct)
+    {
+        return PostAsync<object?>(Follows(userId) + "/requests/" + Uri.EscapeDataString(followerId) + "/accept", null, ct);
+    }
+
+    public Task DeclineFollowAsync(string userId, string followerId, CancellationToken ct)
+    {
+        return DeleteAsync(Follows(userId) + "/requests/" + Uri.EscapeDataString(followerId), ct);
+    }
+
+    public Task RemoveFollowerAsync(string userId, string followerId, CancellationToken ct)
+    {
+        return DeleteAsync(Follows(userId) + "/followers/" + Uri.EscapeDataString(followerId), ct);
+    }
+
+    public Task<RelationDto> GetRelationAsync(string viewerId, string ownerId, CancellationToken ct)
+    {
+        return GetAsync<RelationDto>("internal/follows/relation?viewerId=" + Uri.EscapeDataString(viewerId) + "&ownerId=" + Uri.EscapeDataString(ownerId), ct);
+    }
+
+    public Task<FollowCountsDto> CountFollowsAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<FollowCountsDto>(Follows(userId) + "/counts", ct);
+    }
+
+    public Task<FollowPageDto> ListFollowsAsync(string userId, string list, int? page, int? pageSize, CancellationToken ct)
+    {
+        var query = "?page=" + (page ?? 1).ToString(CultureInfo.InvariantCulture);
+        if (pageSize is { } size)
+        {
+            query += "&pageSize=" + size.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return GetAsync<FollowPageDto>(Follows(userId) + "/" + list + query, ct);
+    }
+
+    public async Task<IReadOnlyList<FollowUserDto>> ListMutualsAsync(string userId, CancellationToken ct)
+    {
+        return await GetAsync<List<FollowUserDto>>(Follows(userId) + "/mutuals", ct);
+    }
+
+    public async Task<IReadOnlyList<ProfilePhotoDto>> ListPhotosAsync(string userId, CancellationToken ct)
+    {
+        return await GetAsync<List<ProfilePhotoDto>>(Photos(userId), ct);
+    }
+
+    public Task<ProfilePhotoDto> AddPhotoAsync(string userId, AddProfilePhotoDto request, CancellationToken ct)
+    {
+        return PostAsync<AddProfilePhotoDto, ProfilePhotoDto>(Photos(userId), request, ct);
+    }
+
+    public Task<ProfilePhotoDto> DeletePhotoAsync(string userId, Guid photoId, CancellationToken ct)
+    {
+        return DeleteAsync<ProfilePhotoDto>(Photos(userId) + "/" + photoId.ToString("D"), ct);
+    }
+
+    public async Task<IReadOnlyList<ProfilePhotoDto>> MakePrimaryPhotoAsync(string userId, Guid photoId, CancellationToken ct)
+    {
+        return await PostAsync<object?, List<ProfilePhotoDto>>(Photos(userId) + "/" + photoId.ToString("D") + "/primary", null, ct);
+    }
+
+    private static string Follows(string userId)
+    {
+        return "internal/follows/users/" + Uri.EscapeDataString(userId);
+    }
+
+    private static string Following(string followerId, string followeeId)
+    {
+        return Follows(followerId) + "/following/" + Uri.EscapeDataString(followeeId);
+    }
+
+    private static string Photos(string userId)
+    {
+        return Base + Uri.EscapeDataString(userId) + "/photos";
+    }
+
     private static string Card(string userId)
     {
         return Base + Uri.EscapeDataString(userId) + "/card";

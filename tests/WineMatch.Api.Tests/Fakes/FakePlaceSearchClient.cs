@@ -17,4 +17,10 @@ public sealed class FakePlaceSearchClient : IPlaceSearchClient
         IReadOnlyList<Place> places = [new Place("R44915", "Milano", "Lombardia", "Italia", "IT", 45.46, 9.19)];
         return Task.FromResult(places);
     }
+
+    public Task<IReadOnlyList<Venue>> SearchVenuesAsync(string text, string language, double? latitude, double? longitude, CancellationToken ct)
+    {
+        IReadOnlyList<Venue> venues = [new Venue("N42", "Enoteca Centrale", "Milano", "IT", 45.46, 9.19, "wine")];
+        return Task.FromResult(venues);
+    }
 }

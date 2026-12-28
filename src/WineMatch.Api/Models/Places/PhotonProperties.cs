@@ -8,4 +8,6 @@ public sealed record PhotonProperties(
     string? Name,
     [property: JsonPropertyName("countrycode")] string? CountryCode,
     string? State,
-    string? Country);
+    string? Country,
+    string? City = null,
+    [property: JsonPropertyName("osm_value")] string? OsmValue = null);

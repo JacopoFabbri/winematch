@@ -43,6 +43,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public InMemoryFileStorage Files { get; } = new();
 
+    public FakeSocialClient Social { get; }
+
+    public ApiFactory()
+    {
+        Social = new FakeSocialClient(Profiles);
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -66,6 +73,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IChatClient>(Chat);
             services.AddSingleton<INotificationsClient>(Notifications);
             services.AddSingleton<IFileStorage>(Files);
+            services.AddSingleton<ISocialClient>(Social);
             foreach (var consumer in services.Where(IsConsumer).ToList())
             {
                 services.Remove(consumer);

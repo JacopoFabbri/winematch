@@ -69,4 +69,9 @@ public sealed class NotifyService : INotifyService
     {
         return _store.RemoveConversationAsync(conversationId, participantIds, ct);
     }
+
+    public Task PostRemovedAsync(Guid postId, CancellationToken ct)
+    {
+        return _store.RemovePostAsync(postId, ct);
+    }
 }

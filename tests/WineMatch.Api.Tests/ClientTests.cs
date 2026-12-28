@@ -6,6 +6,7 @@ using WineMatch.Api.Clients.IMPL;
 using WineMatch.Api.Models.Chat;
 using WineMatch.Api.Models.Notifications;
 using WineMatch.Api.Models.Profiles;
+using WineMatch.Api.Models.Social;
 using WineMatch.Api.Options;
 using WineMatch.ServiceDefaults.Errors;
 using WineMatch.ServiceDefaults.Models;
@@ -195,6 +196,64 @@ public sealed class ClientTests
 
         Assert.Equal("/internal/notifications/users/u1/push-subscriptions/remove", stub.Last!.RequestUri!.AbsolutePath);
         Assert.Equal(HttpMethod.Post, stub.Last.Method);
+    }
+
+    [Fact]
+    public async Task Social_Feed_PassesTheCursor_AndReadsTheBodyAsTheServiceWritesIt()
+    {
+        var stub = new StubHandler("""{"items":[{"id":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","authorId":"a/b","drinkId":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","drinkCategory":"Beer","drinkName":"IPA","drinkProducer":null,"vintage":null,"score":80,"text":null,"place":{"id":"N1","name":"Pub","city":null,"countryCode":"IT","latitude":45.1,"longitude":9.2},"taggedUserIds":["c"],"photoWidth":10,"photoHeight":20,"likeCount":2,"commentCount":1,"likedByViewer":true,"createdAt":"2026-12-01T09:00:00+00:00"}],"next":{"at":"2026-12-01T09:00:00+00:00","id":"6d6fefc5-cb95-5cce-957b-968bf463f6ab"}}""");
+        var client = new SocialClient(new HttpClient(stub) { BaseAddress = new Uri("http://social/") });
+        var id = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
+
+        var page = await client.FeedAsync("a/b", new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.FromHours(1)), id, 5, Ct);
+
+        Assert.Equal("/internal/social/users/a%2Fb/feed?beforeAt=2026-12-01T09%3A00%3A00.0000000%2B00%3A00&beforeId=6d6fefc5-cb95-5cce-957b-968bf463f6ab&limit=5", stub.Last!.RequestUri!.PathAndQuery);
+        Assert.Equal(DrinkCategory.Beer, page.Items[0].DrinkCategory);
+        Assert.Equal("N1", page.Items[0].Place!.Id);
+        Assert.Equal(id, page.Next!.Id);
+    }
+
+    [Fact]
+    public async Task Social_Like_UsesPut_AndComment_EscapesTheUser()
+    {
+        var stub = new StubHandler("""{"liked":true,"likeCount":3}""");
+        var client = new SocialClient(new HttpClient(stub) { BaseAddress = new Uri("http://social/") });
+        var id = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
+
+        var like = await client.LikeAsync(id, "a b", Ct);
+
+        Assert.Equal(HttpMethod.Put, stub.Last!.Method);
+        Assert.Equal("/internal/social/posts/6d6fefc5-cb95-5cce-957b-968bf463f6ab/likes/a%20b", stub.Last.RequestUri!.AbsolutePath);
+        Assert.Equal(new PostLikeStateDto(true, 3), like);
+    }
+
+    [Fact]
+    public async Task Profiles_Follow_UsesPut_AndRelation_EscapesBothIds()
+    {
+        var stub = new StubHandler("""{"outgoing":"Pending","incoming":"None","canSeePrivate":false}""");
+        var client = new ProfilesClient(new HttpClient(stub) { BaseAddress = new Uri("http://profiles/") });
+
+        var followed = await client.FollowAsync("a/b", "c d", Ct);
+        Assert.Equal(HttpMethod.Put, stub.Last!.Method);
+        Assert.Equal("/internal/follows/users/a%2Fb/following/c%20d", stub.Last.RequestUri!.AbsolutePath);
+        var relation = await client.GetRelationAsync("a&b", "c", Ct);
+
+        Assert.Equal("/internal/follows/relation?viewerId=a%26b&ownerId=c", stub.Last.RequestUri!.PathAndQuery);
+        Assert.Equal(new RelationDto("Pending", "None", false), followed);
+        Assert.Equal(followed, relation);
+    }
+
+    [Fact]
+    public async Task Photon_Venues_FilterTheKinds_AndPassThePosition()
+    {
+        var stub = new StubHandler("""{"features":[{"geometry":{"coordinates":[9.19,45.46]},"properties":{"osm_type":"N","osm_id":42,"name":"Enoteca","city":"Milano","countrycode":"IT","osm_key":"shop","osm_value":"wine"}}]}""");
+        var client = new PhotonPlaceSearchClient(new HttpClient(stub) { BaseAddress = new Uri("https://photon.test/") }, new MemoryCache(new MemoryCacheOptions()), Microsoft.Extensions.Options.Options.Create(new PlaceSearchOptions()));
+
+        var venues = await client.SearchVenuesAsync("enoteca", "it", 45.4, 9.1, Ct);
+
+        Assert.Contains("osm_tag=shop:wine", stub.Last!.RequestUri!.Query, StringComparison.Ordinal);
+        Assert.Contains("&lat=45.4&lon=9.1", stub.Last.RequestUri.Query, StringComparison.Ordinal);
+        Assert.Equal(("N42", "Enoteca", "Milano", "IT", "wine"), (venues[0].OsmId, venues[0].Name, venues[0].City, venues[0].CountryCode, venues[0].Kind));
     }
 
     private sealed class StubHandler(string body, HttpStatusCode status = HttpStatusCode.OK, string mediaType = "application/json") : HttpMessageHandler

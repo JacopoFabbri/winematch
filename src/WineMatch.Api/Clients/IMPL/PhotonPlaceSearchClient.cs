@@ -21,6 +21,11 @@ public sealed class PhotonPlaceSearchClient : IPlaceSearchClient
 
     private const string DefaultLanguage = "default";
 
+    /// <summary>The kinds of venue a tasting happens in (Photon joins several <c>osm_tag</c> filters with "or").</summary>
+    private const string VenueTags = "&osm_tag=amenity:bar&osm_tag=amenity:pub&osm_tag=amenity:restaurant&osm_tag=amenity:cafe"
+        + "&osm_tag=amenity:biergarten&osm_tag=shop:wine&osm_tag=shop:alcohol&osm_tag=shop:beverages&osm_tag=craft:winery"
+        + "&osm_tag=craft:brewery&osm_tag=craft:distillery&osm_tag=tourism:wine_cellar";
+
     private readonly HttpClient _http;
     private readonly IMemoryCache _cache;
     private readonly IOptions<PlaceSearchOptions> _options;
@@ -41,28 +46,49 @@ public sealed class PhotonPlaceSearchClient : IPlaceSearchClient
             return cached;
         }
 
-        var places = await FetchAsync(text.Trim(), lang, ct);
-        _cache.Set(key, places, _options.Value.CacheDuration);
+        var limit = _options.Value.Limit.ToString(CultureInfo.InvariantCulture);
+        var url = "api/?layer=city&limit=" + limit + "&lang=" + lang + "&q=" + Uri.EscapeDataString(text.Trim());
+        var places = new List<Place>();
+        foreach (var feature in await FetchAsync(url, ct))
+        {
+            if (Place.From(feature) is { } place)
+            {
+                places.Add(place);
+            }
+        }
+
+        _cache.Set(key, (IReadOnlyList<Place>)places, _options.Value.CacheDuration);
         return places;
     }
 
-    private async Task<IReadOnlyList<Place>> FetchAsync(string text, string lang, CancellationToken ct)
+    public async Task<IReadOnlyList<Venue>> SearchVenuesAsync(string text, string language, double? latitude, double? longitude, CancellationToken ct)
     {
+        var lang = PhotonLanguages.Contains(language) ? language : DefaultLanguage;
         var limit = _options.Value.Limit.ToString(CultureInfo.InvariantCulture);
-        var url = "api/?layer=city&limit=" + limit + "&lang=" + lang + "&q=" + Uri.EscapeDataString(text);
+        var url = "api/?limit=" + limit + "&lang=" + lang + "&q=" + Uri.EscapeDataString(text.Trim()) + VenueTags;
+        if (latitude is { } lat && longitude is { } lon)
+        {
+            url += "&lat=" + lat.ToString(CultureInfo.InvariantCulture) + "&lon=" + lon.ToString(CultureInfo.InvariantCulture);
+        }
+
+        var venues = new List<Venue>();
+        foreach (var feature in await FetchAsync(url, ct))
+        {
+            if (Venue.From(feature) is { } venue)
+            {
+                venues.Add(venue);
+            }
+        }
+
+        return venues;
+    }
+
+    private async Task<IReadOnlyList<PhotonFeature>> FetchAsync(string url, CancellationToken ct)
+    {
         try
         {
             var response = await _http.GetFromJsonAsync<PhotonResponse>(url, ct);
-            var places = new List<Place>();
-            foreach (var feature in response?.Features ?? [])
-            {
-                if (Place.From(feature) is { } place)
-                {
-                    places.Add(place);
-                }
-            }
-
-            return places;
+            return response?.Features ?? [];
         }
         catch (HttpRequestException ex)
         {

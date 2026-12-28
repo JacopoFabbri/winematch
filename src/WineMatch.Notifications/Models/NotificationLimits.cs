@@ -3,7 +3,7 @@ namespace WineMatch.Notifications.Models;
 public static class NotificationLimits
 {
     public const int UserIdMaxLength = 64;
-    public const int GroupKeyMaxLength = 128;
+    public const int GroupKeyMaxLength = 256;
     public const int LanguageLength = 2;
     public const int EmailMaxLength = 254;
     public const int EndpointMaxLength = 2048;

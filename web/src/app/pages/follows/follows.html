@@ -1,0 +1,63 @@
+<ui-page width="narrow">
+  <ui-page-header i18n-title title="Follower e richieste" />
+
+  <nav class="tabs" i18n-aria-label aria-label="Elenchi">
+    @for (l of lists; track l) {
+      <a
+        uiButton
+        size="sm"
+        [variant]="l === current() ? 'secondary' : 'ghost'"
+        [routerLink]="['/follows', l]"
+        [attr.aria-current]="l === current() ? 'page' : null"
+      >
+        {{ labelOf(l) }}
+      </a>
+    }
+  </nav>
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  @if (loading()) {
+    <ui-skeleton height="8rem" />
+  } @else if (items().length) {
+    <ul class="list">
+      @for (user of items(); track user.userId) {
+        <li>
+          <ui-card padding="sm">
+            <div class="row">
+              <div class="who">
+                <a [routerLink]="['/profile', user.userId]">{{ user.displayName }}</a>
+                <small>{{ sinceOf(user) }}</small>
+              </div>
+              <div class="actions">
+                @switch (current()) {
+                  @case ('requests') {
+                    <button uiButton type="button" variant="primary" size="sm" [disabled]="busy() === user.userId" (click)="accept(user)" i18n>Accetta</button>
+                    <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy() === user.userId" (click)="decline(user)" i18n>Rifiuta</button>
+                  }
+                  @case ('followers') {
+                    <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy() === user.userId" (click)="removeFollower(user)" i18n>Rimuovi</button>
+                  }
+                  @case ('following') {
+                    <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy() === user.userId" (click)="unfollow(user)" i18n>Non seguire più</button>
+                  }
+                }
+              </div>
+            </div>
+          </ui-card>
+        </li>
+      }
+    </ul>
+    @if (hasMore()) {
+      <div class="more">
+        <button uiButton type="button" variant="secondary" (click)="loadMore()" i18n>Carica altri</button>
+      </div>
+    }
+  } @else {
+    <ui-card>
+      <ui-empty-state icon="inbox" [message]="emptyMessage()" />
+    </ui-card>
+  }
+</ui-page>

@@ -1,0 +1,30 @@
+.comments {
+  display: grid;
+  gap: var(--ui-space-3);
+}
+
+.comment {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--ui-space-2);
+  align-items: start;
+}
+
+.body {
+  display: grid;
+}
+
+.body p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.new {
+  display: grid;
+  gap: var(--ui-space-2);
+  justify-items: end;
+}
+
+.new ui-field {
+  justify-self: stretch;
+}

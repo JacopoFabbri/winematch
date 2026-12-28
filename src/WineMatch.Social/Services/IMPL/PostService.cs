@@ -1,0 +1,68 @@
+using WineMatch.Social.Models;
+using WineMatch.Social.Services.INT;
+using WineMatch.Social.SubServices.INT;
+
+namespace WineMatch.Social.Services.IMPL;
+
+public sealed class PostService : IPostService
+{
+    private readonly IPostDraftSubService _drafts;
+    private readonly IPostStoreSubService _store;
+    private readonly IPostAccessSubService _access;
+    private readonly IPostFeedSubService _feed;
+    private readonly ISocialEventsSubService _events;
+    private readonly TimeProvider _time;
+
+    public PostService(
+        IPostDraftSubService drafts,
+        IPostStoreSubService store,
+        IPostAccessSubService access,
+        IPostFeedSubService feed,
+        ISocialEventsSubService events,
+        TimeProvider time)
+    {
+        _drafts = drafts;
+        _store = store;
+        _access = access;
+        _feed = feed;
+        _events = events;
+        _time = time;
+    }
+
+    public async Task<PostView> CreateAsync(string authorId, CreatePostRequest request, CancellationToken ct)
+    {
+        var now = _time.GetUtcNow();
+        var draft = await _drafts.ValidateAsync(authorId, request, now, ct);
+        var drink = await _drafts.RequireApprovedDrinkAsync(draft.DrinkId, ct);
+        var created = await _store.CreateAsync(authorId, draft, drink, now, ct);
+        await _events.TaggedAsync(created, now, ct);
+        return await _store.ToViewAsync(created.Post, authorId, ct);
+    }
+
+    public async Task<PostView> GetAsync(Guid postId, string viewerId, CancellationToken ct)
+    {
+        var post = await _access.RequireVisibleAsync(postId, viewerId, ct);
+        return await _store.ToViewAsync(post, viewerId, ct);
+    }
+
+    public async Task DeleteAsync(Guid postId, string authorId, CancellationToken ct)
+    {
+        await _store.DeleteAsync(postId, authorId, ct);
+        await _events.DeletedAsync(postId, authorId, _time.GetUtcNow(), ct);
+    }
+
+    public async Task<PostPage> ListByAuthorAsync(string ownerId, string viewerId, PostCursor? before, int? limit, CancellationToken ct)
+    {
+        await _access.RequireCanSeeAuthorAsync(viewerId, ownerId, ct);
+        var size = PostLimit.Clamp(limit);
+        var posts = await _store.ListByAuthorAsync(ownerId, before, size, ct);
+        return await _store.ToPageAsync(posts, size, viewerId, ct);
+    }
+
+    public async Task<PostPage> ListFeedAsync(string viewerId, PostCursor? before, int? limit, CancellationToken ct)
+    {
+        var size = PostLimit.Clamp(limit);
+        var posts = await _feed.ListAsync(viewerId, before, size, ct);
+        return await _store.ToPageAsync(posts, size, viewerId, ct);
+    }
+}

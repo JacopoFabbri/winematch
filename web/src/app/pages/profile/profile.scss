@@ -45,3 +45,29 @@
   display: flex;
   gap: var(--ui-space-2);
 }
+
+.about {
+  display: grid;
+  gap: var(--ui-space-1);
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--ui-space-3);
+}
+
+.photo {
+  display: grid;
+  gap: var(--ui-space-1);
+  margin: 0;
+}
+
+.posts {
+  display: grid;
+  gap: var(--ui-space-4);
+
+  h2 {
+    margin: 0;
+  }
+}

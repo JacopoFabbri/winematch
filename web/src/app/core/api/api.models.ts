@@ -1,3 +1,5 @@
+import type { FollowCounts, ProfilePhoto, Relation } from './social.models';
+
 /** Public v1 contracts of the gateway (WineMatch.Api/Models/V1). */
 
 export type DrinkCategory = 'Wine' | 'Beer' | 'Amaro';
@@ -69,6 +71,13 @@ export interface Profile {
   readonly card: CardSummary;
   /** Whether the viewer liked this taste card; null on the own profile and in lists. */
   readonly likedByMe: boolean | null;
+  /** Follow state between the viewer and the owner; absent on the own profile and in lists. */
+  readonly relation?: Relation | null;
+  readonly follows?: FollowCounts | null;
+  /** Only for the owner and accepted followers. */
+  readonly photos?: readonly ProfilePhoto[] | null;
+  /** The first photo, only for the owner and accepted followers: the others see initials. */
+  readonly avatarUrl?: string | null;
 }
 
 export interface SaveProfileRequest {

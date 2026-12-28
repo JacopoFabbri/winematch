@@ -1,0 +1,28 @@
+.post {
+  display: grid;
+  gap: var(--ui-space-3);
+}
+
+.author {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.who {
+  display: grid;
+}
+
+.drink,
+.tags,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.text {
+  margin: 0;
+  white-space: pre-line;
+}

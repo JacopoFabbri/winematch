@@ -18,6 +18,8 @@ public sealed record Notification
 
     public Guid? ConversationId { get; init; }
 
+    public Guid? PostId { get; init; }
+
     public required DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset? ReadAt { get; init; }
@@ -32,12 +34,13 @@ public sealed record Notification
             GroupKey = request.GroupKey,
             ActorId = request.ActorId,
             ConversationId = request.ConversationId,
+            PostId = request.PostId,
             CreatedAt = now,
         };
     }
 
     public static NotificationView ToView(Notification notification)
     {
-        return new NotificationView(notification.Id, notification.Type.ToString(), notification.ActorId, notification.ConversationId, notification.CreatedAt, notification.ReadAt);
+        return new NotificationView(notification.Id, notification.Type.ToString(), notification.ActorId, notification.ConversationId, notification.PostId, notification.CreatedAt, notification.ReadAt);
     }
 }

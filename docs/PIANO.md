@@ -1,6 +1,6 @@
 # WineMatch — piano
 
-> **Stato (28/12/2026):** Passo 0 e fasi 1-4 completati. Fase 4: servizi Chat e Notifications, storage dei file in `Infra`, SSE nel gateway; chat cifrate end-to-end (MLS), foto, conferme di lettura, "sta scrivendo…", campanella, push del browser ed email (Brevo in produzione, Mailpit in sviluppo). Prossima: fase 5 (social).
+> **Stato (29/12/2026):** Passo 0 e fasi 1-5 completati. Fase 5: servizio Social (post, tag, like, commenti, feed), follow con approvazione e galleria di foto in Profiles, foto ridotte dal gateway (SkiaSharp, WebP) e servite con cache immutabile, ricerca dei locali OSM, quattro notifiche nuove, seed di foto segnaposto e post per Prova e Prova2. Prossima: fase 6 (eventi). Gli open point della fase 5 sono in fondo.
 >
 > **Cifratura delle chat (decisa con l'utente):** MLS (RFC 9420) con `ts-mls` (MIT, senza audit indipendente), suite `MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519`. Ogni browser è un dispositivo; la chat è un gruppo MLS dei dispositivi dei due partecipanti; il server ordina i commit per epoca e conserva solo testo cifrato. Limiti noti:
 > - **directory delle chiavi fidata:** le chiavi pubbliche dei dispositivi vengono dal server; un server disonesto potrebbe aggiungere un proprio dispositivo. Manca ancora la verifica delle chiavi tra persone (codice di sicurezza);
@@ -12,7 +12,7 @@
 >
 > Lo slider simili/diversi è per ora un `input[type=range]` della libreria: un componente `UiSlider` della `ui-kit` lo sostituirà.
 >
-> Da fare fuori dal codice: il riordino della classifica con **drag&drop** richiede un componente nuovo nella libreria `ui-kit` (lista ordinabile); oggi si riordina con i pulsanti ↑/↓. Le **foto personali** (anche quelle segnaposto degli account di prova) arrivano con la fase 5, insieme ai follower che le possono vedere.
+> Da fare fuori dal codice: il riordino della classifica con **drag&drop** richiede un componente nuovo nella libreria `ui-kit` (lista ordinabile); oggi si riordina con i pulsanti ↑/↓.
 
 
 ## Context
@@ -155,7 +155,12 @@ Comandi (come da skill `k3s-cluster` li esegue l'utente, uno alla volta con il c
    - **Crittografia end-to-end** (28/12/2026): protocollo **MLS** (RFC 9420) con la libreria `ts-mls` (MIT) nel browser, scelto al posto di Signal (port per browser fermo e senza audit; libsignal ufficiale solo per Node). Ogni dispositivo ha le sue chiavi (KeyPackage pubblicati sul server); il server conserva e smista solo messaggi cifrati, foto comprese (ridotte e cifrate dal browser). Come in Signal, un dispositivo nuovo vede solo i messaggi da quel momento. Anche le chat di gruppo degli eventi (fase 6) saranno MLS. Segnalazioni (fase 8): il browser di chi segnala allega i messaggi decifrati.
    - Notifiche della fase 4: **nuova chat dalla pool**, **chat diventata definitiva**, **like ricevuto** (niente notifica per ogni messaggio). Canali di default: in app acceso, push ed email spenti finché l'utente non li accende. Push senza contenuto (il service worker legge le notifiche dall'API), così nessun testo passa dai server di push.
    - Eccezione approvata: i testi delle **email** si compongono nel servizio Notifiche, in 5 lingue, con la lingua salvata nelle preferenze.
-5. **Social**: follow con approvazione, link di condivisione, foto personali protette, post di assaggio con foto e luogo OSM, tag di amici e locali, like e commenti, "aggiungi alla mia scheda", feed.
+5. ✅ **Social**: follow con approvazione, link di condivisione, foto personali protette, post di assaggio con foto e luogo OSM, tag di amici e locali, like e commenti, "aggiungi alla mia scheda", feed.
+   - Servizi: **Profiles** possiede follow e galleria (tabelle `follows`, `profile_photos`); il nuovo **Social** (schema `social`, porta 5186) possiede post, tag, like e commenti e chiede a Profiles la relazione e i reciproci, a Catalog la bevanda. Il gateway riceve le foto, le riduce (SkiaSharp: firma, limite 50 MP, orientamento EXIF, WebP; profilo 1600 px + miniatura quadrata 256, post 1600 px) e le salva nello storage; i servizi ricevono solo id e misure.
+   - Visibilità: foto e post solo al proprietario e ai follower accettati; un post lo vedono anche i taggati. Un post non visibile risponde 404 (`POST_NOT_FOUND`), la lista dei post di un profilo privato 403 (`POSTS_PRIVATE`). Le foto si servono dal gateway con `Cache-Control: private, max-age=31536000, immutable` (id nuovo a ogni foto); l'esito positivo del controllo di accesso resta in cache 1 minuto.
+   - Feed: post di chi segui, tuoi e in cui sei taggato, dal più recente, paginati con cursore (data, id).
+   - "Aggiungi alla mia scheda" aggiunge la bevanda del post con il voto del post (70 se manca); se c'è già risponde `TASTE_ENTRY_EXISTS`.
+   - Account di prova: follow reciproco tra Prova e Prova2, 2 foto segnaposto a testa (illustrazioni generate, mai persone) e 3 post d'esempio con tag, creati all'avvio in sviluppo e dall'endpoint admin in produzione (idempotente: id fissi).
 6. **Eventi**: creazione (foto, date, location opzionale), pubblici/privati, import da link, sezione Eventi, eventi nel profilo e nella pool, invito dalla pool, "Inviti ricevuti", risposte, opzioni dell'organizzatore, chat di gruppo.
 7. **Scansione etichette**: upload foto, riconoscimento, match nel catalogo, conferma.
 8. **Sicurezza e legale**: verifica 18+, blocca/segnala, moderazione, cancellazione account, privacy policy.
@@ -178,6 +183,19 @@ Dopo l'approvazione si parte dalla **fase 1** e si salva questo piano in `docs/P
   - la chiave SMTP di Brevo come segreto;
   - un volume con backup per le foto delle chat;
   - RabbitMQ nel cluster.
+
+## Open point (lasciati aperti dopo la fase 5)
+
+Default scelti, reversibili; da confermare con l'utente:
+- **avatar nei commenti e nei tag:** oggi si mostra solo l'avatar dell'autore del post (a chi può vederlo); commenti e tag mostrano le iniziali. Default più prudente: l'avatar è una foto personale e chi commenta può non essere seguito dal lettore;
+- **tag dopo la fine del follow reciproco:** il tag resta sul post (e il taggato continua a vederlo) anche se uno dei due smette di seguire l'altro;
+- **ritardo dopo un unfollow o una foto eliminata:** il gateway tiene in cache per 1 minuto l'esito positivo del controllo di accesso alle foto, quindi per al più un minuto una foto resta scaricabile da chi aveva il permesso;
+- **liste follower/seguiti degli altri:** non sono esposte (solo i numeri); le proprie sì;
+- **ricerca dei locali:** usa l'istanza pubblica di Photon (komoot) come le città; in produzione va valutata un'istanza propria o un limite di richieste;
+- **cancellazione dei dati utente (fase 8):** Social e Profiles espongono già `DELETE internal/.../users/{id}/data`, ma manca l'orchestrazione nel gateway e la cancellazione dei file delle foto (profilo e post) dallo storage;
+- **commenti sugli eventi:** arriveranno con la fase 6;
+- **`ui-kit`:** la galleria usa `uiImageTile` in una griglia del layout; un componente "galleria con azioni" nella libreria la renderebbe riusabile;
+- **produzione (fase 9):** le foto del profilo e dei post vanno sullo stesso volume (con backup) delle foto delle chat; il servizio Social va aggiunto ai manifest.
 
 ## Note da tenere presenti
 

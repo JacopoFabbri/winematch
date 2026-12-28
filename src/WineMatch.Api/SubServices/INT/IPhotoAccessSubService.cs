@@ -1,0 +1,14 @@
+namespace WineMatch.Api.SubServices.INT;
+
+/// <summary>
+/// Who may load a photo file: personal photos only the owner and the accepted followers, post photos whoever sees the
+/// post. Positive answers are cached for a minute (an unfollow shows within that time); negative ones never.
+/// </summary>
+public interface IPhotoAccessSubService
+{
+    /// <summary>Throws PROFILE_PHOTO_NOT_FOUND (404) also when the viewer may not see it.</summary>
+    Task RequireProfilePhotoAsync(string viewerId, string ownerId, Guid photoId, CancellationToken ct);
+
+    /// <summary>Throws POST_NOT_FOUND (404) also when the viewer may not see it.</summary>
+    Task RequirePostAsync(string viewerId, Guid postId, CancellationToken ct);
+}

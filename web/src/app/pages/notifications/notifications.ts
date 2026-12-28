@@ -49,11 +49,25 @@ export class Notifications implements OnInit {
         return $localize`:@@notifications.chatPermanent:${name}:name: ha risposto: la chat ora è definitiva.`;
       case 'LikeReceived':
         return $localize`:@@notifications.like:A ${name}:name: piace la tua scheda gusti.`;
+      case 'FollowRequested':
+        return $localize`:@@notifications.followRequested:${name}:name: vuole seguirti.`;
+      case 'PostTagged':
+        return $localize`:@@notifications.postTagged:${name}:name: ti ha taggato in un post.`;
+      case 'PostCommented':
+        return $localize`:@@notifications.postCommented:${name}:name: ha commentato il tuo post.`;
+      case 'PostLiked':
+        return $localize`:@@notifications.postLiked:A ${name}:name: piace il tuo post.`;
     }
   }
 
   protected linkOf(item: AppNotification): readonly string[] {
-    return item.chatId ? ['/chats', item.chatId] : ['/likes'];
+    if (item.chatId) {
+      return ['/chats', item.chatId];
+    }
+    if (item.postId) {
+      return ['/posts', item.postId];
+    }
+    return item.type === 'FollowRequested' ? ['/follows', 'requests'] : ['/likes'];
   }
 
   protected dateOf(item: AppNotification): string {

@@ -33,6 +33,38 @@ public interface IProfilesClient
 
     Task<TestAccountsResultDto> SeedTestAccountsAsync(TestAccountsDto request, CancellationToken ct);
 
+    /// <summary>Throws FOLLOW_SELF or PROFILE_NOT_FOUND.</summary>
+    Task<RelationDto> FollowAsync(string followerId, string followeeId, CancellationToken ct);
+
+    Task UnfollowAsync(string followerId, string followeeId, CancellationToken ct);
+
+    /// <summary>Throws FOLLOW_REQUEST_NOT_FOUND.</summary>
+    Task AcceptFollowAsync(string userId, string followerId, CancellationToken ct);
+
+    Task DeclineFollowAsync(string userId, string followerId, CancellationToken ct);
+
+    Task RemoveFollowerAsync(string userId, string followerId, CancellationToken ct);
+
+    Task<RelationDto> GetRelationAsync(string viewerId, string ownerId, CancellationToken ct);
+
+    Task<FollowCountsDto> CountFollowsAsync(string userId, CancellationToken ct);
+
+    /// <summary><paramref name="list"/>: "requests", "followers" or "following".</summary>
+    Task<FollowPageDto> ListFollowsAsync(string userId, string list, int? page, int? pageSize, CancellationToken ct);
+
+    Task<IReadOnlyList<FollowUserDto>> ListMutualsAsync(string userId, CancellationToken ct);
+
+    Task<IReadOnlyList<ProfilePhotoDto>> ListPhotosAsync(string userId, CancellationToken ct);
+
+    /// <summary>Throws PROFILE_PHOTO_LIMIT_REACHED or VALIDATION_FAILED.</summary>
+    Task<ProfilePhotoDto> AddPhotoAsync(string userId, AddProfilePhotoDto request, CancellationToken ct);
+
+    /// <summary>Throws PROFILE_PHOTO_NOT_FOUND.</summary>
+    Task<ProfilePhotoDto> DeletePhotoAsync(string userId, Guid photoId, CancellationToken ct);
+
+    /// <summary>Throws PROFILE_PHOTO_NOT_FOUND.</summary>
+    Task<IReadOnlyList<ProfilePhotoDto>> MakePrimaryPhotoAsync(string userId, Guid photoId, CancellationToken ct);
+
     /// <summary>The cards in the order of the ids, users without a profile left out.</summary>
     Task<IReadOnlyList<ProfileCardDto>> GetCardsAsync(ProfileCardsDto request, CancellationToken ct);
 }

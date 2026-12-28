@@ -1,8 +1,23 @@
 /** Mirrors the gateway's notification DTOs (`/api/v1/notifications`). */
 
-export type NotificationType = 'ChatStarted' | 'ChatBecamePermanent' | 'LikeReceived';
+export type NotificationType =
+  | 'ChatStarted'
+  | 'ChatBecamePermanent'
+  | 'LikeReceived'
+  | 'FollowRequested'
+  | 'PostTagged'
+  | 'PostCommented'
+  | 'PostLiked';
 
-export const NOTIFICATION_TYPES: readonly NotificationType[] = ['ChatStarted', 'ChatBecamePermanent', 'LikeReceived'];
+export const NOTIFICATION_TYPES: readonly NotificationType[] = [
+  'ChatStarted',
+  'ChatBecamePermanent',
+  'LikeReceived',
+  'FollowRequested',
+  'PostTagged',
+  'PostCommented',
+  'PostLiked',
+];
 
 export interface AppNotification {
   readonly id: string;
@@ -11,6 +26,8 @@ export interface AppNotification {
   /** Null: the profile no longer exists. */
   readonly actorName: string | null;
   readonly chatId: string | null;
+  /** Tags, comments and likes of posts. */
+  readonly postId: string | null;
   readonly createdAt: string;
   readonly readAt: string | null;
 }

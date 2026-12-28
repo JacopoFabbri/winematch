@@ -37,6 +37,15 @@ Sorgente dei codici: `src/WineMatch.ServiceDefaults/Errors/ErrorCodes.cs`.
 | `CHAT_FILE_TOO_LARGE` | 413 | Foto cifrata oltre 8 MB |
 | `STORAGE_UNAVAILABLE` | 503 | Lo storage dei file non risponde |
 | `PUSH_UNAVAILABLE` | 503 | Il server non ha le chiavi push |
+| `FOLLOW_SELF` | 400 | Follow a se stessi |
+| `FOLLOW_REQUEST_NOT_FOUND` | 404 | Richiesta di follow da accettare inesistente o già ritirata |
+| `PROFILE_PHOTO_NOT_FOUND` | 404 | Foto del profilo inesistente, o non visibile a chi la chiede (non follower) |
+| `PROFILE_PHOTO_LIMIT_REACHED` | 409 | Già 6 foto nel profilo |
+| `PHOTO_INVALID` | 400 | Il file non è un JPEG, PNG o WebP valido, o supera 50 megapixel |
+| `PHOTO_TOO_LARGE` | 413 | Foto oltre 15 MB |
+| `POST_NOT_FOUND` | 404 | Post inesistente o non visibile (né autore, né taggato, né follower accettato) |
+| `POSTS_PRIVATE` | 403 | Lista dei post di un profilo che non si segue |
+| `COMMENT_NOT_FOUND` | 404 | Commento inesistente, o da cancellare senza esserne autore né proprietario del post |
 | `MESSAGE_PROCESSING_FAILED` | — | Solo nei log: un messaggio RabbitMQ è finito nella coda degli scartati (DLQ) dopo i tentativi |
 
 ## Errori per campo
@@ -51,3 +60,4 @@ Sorgente: `src/WineMatch.ServiceDefaults/Errors/FieldErrorCodes.cs`.
 | `INVALID_FORMAT` | Formato sbagliato (es. paese non di due lettere) |
 | `OUT_OF_RANGE` | Numero o data fuori dall'intervallo (voto 1-100, età 18+, annata dal 1800 a oggi) |
 | `DUPLICATE` | Valore già presente |
+| `NOT_MUTUAL` | Tag di una persona senza follow reciproco (`taggedUserIds`) |

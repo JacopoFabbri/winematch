@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          for name in api catalog profiles discovery chat notifications; do
+          for name in api catalog profiles discovery chat notifications social; do
             project="src/WineMatch.${name^}/WineMatch.${name^}.csproj"
             dotnet publish "$project" \
               -c Release \
@@ -97,7 +97,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          for name in api catalog profiles discovery chat notifications web; do
+          for name in api catalog profiles discovery chat notifications social web; do
             for tag in "$VERSION" "$SHA_TAG"; do
               docker tag "winematch-$name:$VERSION" "$REGISTRY/winematch-$name:$tag"
               docker push --quiet "$REGISTRY/winematch-$name:$tag"

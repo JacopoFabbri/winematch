@@ -72,6 +72,8 @@ public sealed class NotificationsDbContext : DbContext
         notification.Property(n => n.Type).HasConversion<string>().HasMaxLength(32);
         notification.Property(n => n.GroupKey).HasMaxLength(NotificationLimits.GroupKeyMaxLength);
         notification.HasIndex(n => new { n.UserId, n.GroupKey }).IsUnique();
+        // A deleted post takes its notifications with it.
+        notification.HasIndex(n => n.PostId);
         // The bell: newest first, and the unread count.
         notification.HasIndex(n => new { n.UserId, n.CreatedAt });
         notification.HasIndex(n => n.ActorId);

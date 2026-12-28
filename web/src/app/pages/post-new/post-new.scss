@@ -1,0 +1,42 @@
+.stack {
+  display: grid;
+  gap: var(--ui-space-4);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--ui-space-3);
+}
+
+.results {
+  display: grid;
+  gap: var(--ui-space-2);
+}
+
+.result {
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.chosen,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

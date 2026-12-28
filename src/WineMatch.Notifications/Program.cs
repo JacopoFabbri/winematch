@@ -69,6 +69,13 @@ builder.Services.AddHostedService<ChatBecamePermanentConsumer>();
 builder.Services.AddHostedService<ChatRemovedConsumer>();
 builder.Services.AddHostedService<TasteLikedConsumer>();
 builder.Services.AddHostedService<TasteUnlikedConsumer>();
+builder.Services.AddHostedService<FollowRequestedConsumer>();
+builder.Services.AddHostedService<FollowRequestWithdrawnConsumer>();
+builder.Services.AddHostedService<PostTaggedConsumer>();
+builder.Services.AddHostedService<PostCommentedConsumer>();
+builder.Services.AddHostedService<PostLikedConsumer>();
+builder.Services.AddHostedService<PostUnlikedConsumer>();
+builder.Services.AddHostedService<PostDeletedConsumer>();
 
 var app = builder.Build();
 

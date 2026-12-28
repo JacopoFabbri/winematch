@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Mappers.INT;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.SubServices.INT;
 using WineMatch.ServiceDefaults.Security;
 
 namespace WineMatch.Api.Controllers;
@@ -18,17 +19,22 @@ namespace WineMatch.Api.Controllers;
 public sealed class AdminTestAccountsController : V1ControllerBase
 {
     private readonly IProfilesClient _profiles;
+    private readonly ITestAccountSocialSeedSubService _social;
     private readonly IV1Mapper _mapper;
 
-    public AdminTestAccountsController(IProfilesClient profiles, IV1Mapper mapper)
+    public AdminTestAccountsController(IProfilesClient profiles, ITestAccountSocialSeedSubService social, IV1Mapper mapper)
     {
         _profiles = profiles;
+        _social = social;
         _mapper = mapper;
     }
 
+    /// <summary>Profiles, cards and mutual follow first; then the placeholder photos and sample posts.</summary>
     [HttpPost]
     public async Task<TestAccountsResult> Seed(TestAccountsV1Request request, CancellationToken ct)
     {
-        return _mapper.ToTestAccountsResult(await _profiles.SeedTestAccountsAsync(_mapper.ToTestAccounts(request), ct));
+        var profiles = _mapper.ToTestAccountsResult(await _profiles.SeedTestAccountsAsync(_mapper.ToTestAccounts(request), ct));
+        var social = await _social.SeedAsync(request.ProvaUserId, request.Prova2UserId, ct);
+        return profiles with { Photos = social.Photos, Posts = social.Posts };
     }
 }

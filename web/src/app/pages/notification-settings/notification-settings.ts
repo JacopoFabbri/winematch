@@ -50,6 +50,14 @@ export class NotificationSettings implements OnInit {
         return $localize`:@@settings.chatPermanent:Una chat diventa definitiva`;
       case 'LikeReceived':
         return $localize`:@@settings.like:Un like alla tua scheda gusti`;
+      case 'FollowRequested':
+        return $localize`:@@settings.followRequested:Qualcuno chiede di seguirti`;
+      case 'PostTagged':
+        return $localize`:@@settings.postTagged:Qualcuno ti tagga in un post`;
+      case 'PostCommented':
+        return $localize`:@@settings.postCommented:Un commento a un tuo post`;
+      case 'PostLiked':
+        return $localize`:@@settings.postLiked:Un like a un tuo post`;
     }
   }
 

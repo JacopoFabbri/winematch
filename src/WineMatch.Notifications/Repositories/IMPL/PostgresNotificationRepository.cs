@@ -29,7 +29,8 @@ public sealed class PostgresNotificationRepository : INotificationRepository
                 .ExecuteUpdateAsync(
                     s => s.SetProperty(n => n.CreatedAt, notification.CreatedAt)
                         .SetProperty(n => n.ReadAt, (DateTimeOffset?)null)
-                        .SetProperty(n => n.ActorId, notification.ActorId),
+                        .SetProperty(n => n.ActorId, notification.ActorId)
+                        .SetProperty(n => n.PostId, notification.PostId),
                     token);
         }
     }
@@ -62,6 +63,11 @@ public sealed class PostgresNotificationRepository : INotificationRepository
     public Task DeleteAsync(string userId, string groupKey, CancellationToken ct)
     {
         return _db.Notifications.Where(n => n.UserId == userId && n.GroupKey == groupKey).ExecuteDeleteAsync(ct);
+    }
+
+    public Task DeletePostAsync(Guid postId, CancellationToken ct)
+    {
+        return _db.Notifications.Where(n => n.PostId == postId).ExecuteDeleteAsync(ct);
     }
 
     public Task<int> DeleteUserAsync(string userId, CancellationToken ct)

@@ -142,8 +142,8 @@ public sealed class ChatTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (anna, bruno) = (NewUser(), NewUser());
         factory.Profiles.AddProfile(NewProfile(bruno, "Bruno"));
-        factory.Notifications.Add(anna, new NotificationDto(Guid.NewGuid(), "LikeReceived", bruno, null, DateTimeOffset.UtcNow, null));
-        factory.Notifications.Add(anna, new NotificationDto(Guid.NewGuid(), "LikeReceived", "deleted-user", null, DateTimeOffset.UtcNow, null));
+        factory.Notifications.Add(anna, new NotificationDto(Guid.NewGuid(), "LikeReceived", bruno, null, null, DateTimeOffset.UtcNow, null));
+        factory.Notifications.Add(anna, new NotificationDto(Guid.NewGuid(), "LikeReceived", "deleted-user", null, null, DateTimeOffset.UtcNow, null));
 
         var page = await ReadAsync<NotificationPageResult>(await SendAsync(HttpMethod.Get, "/api/v1/notifications", anna));
         var saved = await ReadAsync<NotificationPreferencesResult>(await SendAsync(HttpMethod.Put, "/api/v1/notifications/preferences", anna, new SaveNotificationPreferencesV1Request("fr", [new NotificationChannelsV1Request("LikeReceived", true, false, true)])));

@@ -15,7 +15,8 @@ follower ed eventi. Piano e stato: [docs/PIANO.md](docs/PIANO.md). Codici d'erro
 | `src/WineMatch.Discovery` | Pool (schema `discovery`): vettore dei gusti, card simili e diverse, filtri, profili già visti, like alle schede |
 | `src/WineMatch.Chat` | Chat (schema `chat`): chat temporanee e definitive, dispositivi e chiavi MLS, messaggi cifrati, scadenza a 30 giorni |
 | `src/WineMatch.Notifications` | Notifiche (schema `notifications`): campanella, push del browser (Web Push/VAPID), email, preferenze |
-| `src/WineMatch.Infra` | Codice condiviso con dipendenze pesanti: storage dei file (cartella locale o S3) |
+| `src/WineMatch.Social` | Post di assaggio (schema `social`): foto, voto, annata, locale OSM, tag dei reciproci, like, commenti, feed |
+| `src/WineMatch.Infra` | Codice condiviso con dipendenze pesanti: storage dei file (cartella locale o S3), riduzione delle immagini (SkiaSharp → WebP) |
 | `web` | Sito Angular con `@jacopofabbri/ui-kit`, in 5 lingue (it, en, fr, de, es) |
 | `deploy` | Immagine del sito (Caddy) |
 | `tests` | Test xUnit |
@@ -46,6 +47,9 @@ dotnet run
 - Tempo reale: il gateway espone `GET /api/v1/events` (Server-Sent Events) alimentato da RabbitMQ.
 - Push del browser: si attivano da *Notifiche → Impostazioni*; le chiavi VAPID le genera il servizio Notifications
   al primo avvio e le salva nel suo schema.
+- Foto del profilo e dei post: le riceve il gateway, le riduce in WebP e le salva nella stessa cartella delle foto delle
+  chat (`profile-photos/`, `post-photos/`); Profiles e Social salvano solo id e misure. All'avvio il gateway crea
+  foto segnaposto e post d'esempio per `prova` e `prova2` (che si seguono a vicenda).
 
 Test: `dotnet test --solution WineMatch.slnx` e, in `web`, `npx ng test --watch=false`.
 

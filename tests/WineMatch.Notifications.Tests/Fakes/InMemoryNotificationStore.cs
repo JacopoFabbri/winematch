@@ -96,6 +96,16 @@ public sealed class InMemoryNotificationStore : INotificationRepository, IPrefer
         return Task.CompletedTask;
     }
 
+    public Task DeletePostAsync(Guid postId, CancellationToken ct)
+    {
+        lock (_lock)
+        {
+            _notifications.RemoveAll(n => n.PostId == postId);
+        }
+
+        return Task.CompletedTask;
+    }
+
     Task<int> INotificationRepository.DeleteUserAsync(string userId, CancellationToken ct)
     {
         lock (_lock)

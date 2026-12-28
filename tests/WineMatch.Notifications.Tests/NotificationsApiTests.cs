@@ -33,7 +33,7 @@ public sealed class NotificationsApiTests
         Assert.Equal("it", view!.Language);
         Assert.False(view.HasEmail);
         Assert.Equal(0, view.PushSubscriptions);
-        Assert.Equal(3, view.Items.Count);
+        Assert.Equal(Enum.GetValues<NotificationType>().Length, view.Items.Count);
         Assert.All(view.Items, IsInAppOnly);
     }
 
@@ -227,6 +227,33 @@ public sealed class NotificationsApiTests
     }
 
     [Fact]
+    public async Task PostNotifications_AreOnePerPersonAndPost_AndADeletedPostTakesThemAway()
+    {
+        await using var factory = new NotificationsFactory();
+        var post = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        await NotifyAsync(factory, NotifyRequest.PostCommented(Anna, Bruno, post));
+        await NotifyAsync(factory, NotifyRequest.PostCommented(Anna, Bruno, post));
+        await NotifyAsync(factory, NotifyRequest.PostLiked(Anna, Bruno, post));
+        await NotifyAsync(factory, NotifyRequest.PostTagged(Bruno, Anna, post));
+        await NotifyAsync(factory, NotifyRequest.PostLiked(Anna, Bruno, other));
+        await NotifyAsync(factory, NotifyRequest.FollowRequested(Anna, Bruno));
+
+        var before = factory.Store.Notifications.Count;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var notify = scope.ServiceProvider.GetRequiredService<INotifyService>();
+            await notify.RetractAsync(NotifyRequest.FollowRequested(Anna, Bruno), Ct);
+            await notify.PostRemovedAsync(post, Ct);
+        }
+
+        Assert.Equal(5, before);
+        Assert.Equal(other, Assert.Single(factory.Store.Notifications).PostId);
+        Assert.Equal("/posts/" + post, NotifyRequest.PostTagged(Bruno, Anna, post).Path);
+        Assert.Equal("/follows/requests", NotifyRequest.FollowRequested(Anna, Bruno).Path);
+    }
+
+    [Fact]
     public async Task DeleteUserData_RemovesTheirs_AndWhereTheyAreTheActor()
     {
         await using var factory = new NotificationsFactory();
@@ -240,7 +267,7 @@ public sealed class NotificationsApiTests
         var response = await client.DeleteAsync(Base + "users/anna/data", Ct);
         var deletion = await response.Content.ReadFromJsonAsync<UserDataDeletion>(Json.Options, Ct);
 
-        Assert.Equal(new UserDataDeletion(2, 4, 1), deletion);
+        Assert.Equal(new UserDataDeletion(2, Enum.GetValues<NotificationType>().Length + 1, 1), deletion);
         Assert.Empty(factory.Store.Notifications);
     }
 

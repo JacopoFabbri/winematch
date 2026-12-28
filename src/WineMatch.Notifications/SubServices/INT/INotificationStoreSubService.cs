@@ -18,5 +18,7 @@ public interface INotificationStoreSubService
     /// <summary>The chat notifications of a deleted conversation, for every participant.</summary>
     Task RemoveConversationAsync(Guid conversationId, IReadOnlyList<string> participantIds, CancellationToken ct);
 
+    Task RemovePostAsync(Guid postId, CancellationToken ct);
+
     Task<int> DeleteUserAsync(string userId, CancellationToken ct);
 }

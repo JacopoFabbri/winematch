@@ -1,0 +1,64 @@
+<ui-card>
+  <article class="post">
+    <header class="author">
+      <ui-avatar [name]="authorName()" [src]="post().author.avatarUrl" size="sm" decorative />
+      <div class="who">
+        <a [routerLink]="['/profile', post().author.userId]">{{ authorName() }}</a>
+        <small>{{ date() }}</small>
+      </div>
+    </header>
+
+    @if (linked()) {
+      <a uiImageTile [routerLink]="['/posts', post().id]" [src]="post().photoUrl" [alt]="photoAlt()" [width]="post().photoWidth" [height]="post().photoHeight"></a>
+    } @else {
+      <ui-cover [src]="post().photoUrl" [alt]="photoAlt()" [ratio]="ratio()" />
+    }
+
+    <div class="drink">
+      <strong>{{ post().drink.name }}</strong>
+      @if (post().drink.producer) {
+        <span>{{ post().drink.producer }}</span>
+      }
+      <ui-chip tone="soft" size="sm">{{ category() }}</ui-chip>
+      @if (post().vintage) {
+        <ui-chip tone="neutral" size="sm">{{ post().vintage }}</ui-chip>
+      }
+      @if (post().score) {
+        <ui-chip tone="accent" size="sm">{{ post().score }}/100</ui-chip>
+      }
+    </div>
+
+    @if (post().text) {
+      <p class="text">{{ post().text }}</p>
+    }
+    @if (place(); as where) {
+      <small class="place"><span aria-hidden="true">📍</span> {{ where }}</small>
+    }
+    @if (post().tagged.length) {
+      <div class="tags">
+        <small i18n>Con</small>
+        @for (user of post().tagged; track user.userId) {
+          <a [routerLink]="['/profile', user.userId]"><ui-chip tone="neutral" size="sm">{{ nameOf(user) }}</ui-chip></a>
+        }
+      </div>
+    }
+
+    <footer class="actions">
+      <button
+        uiButton
+        type="button"
+        size="sm"
+        [variant]="post().likedByMe ? 'secondary' : 'ghost'"
+        [attr.aria-pressed]="post().likedByMe"
+        [disabled]="busy()"
+        (click)="likeToggled.emit(post())"
+      >
+        {{ likeLabel() }}
+      </button>
+      @if (linked()) {
+        <a uiButton variant="ghost" size="sm" [routerLink]="['/posts', post().id]">{{ commentsLabel() }}</a>
+      }
+      <ng-content />
+    </footer>
+  </article>
+</ui-card>

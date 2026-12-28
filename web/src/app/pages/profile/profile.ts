@@ -1,26 +1,59 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { UiAlert, UiButton, UiCard, UiEmptyState, UiPage, UiPageHeader, UiSkeleton } from '@jacopofabbri/ui-kit';
+import {
+  UiAlert,
+  UiAvatar,
+  UiButton,
+  UiCard,
+  UiEmptyState,
+  UiFileRejection,
+  UiImagePicker,
+  UiImageTile,
+  UiPage,
+  UiPageHeader,
+  UiSkeleton,
+} from '@jacopofabbri/ui-kit';
 import { AddDrinkDialog } from '../../components/add-drink-dialog/add-drink-dialog';
 import { EntryEditorDialog } from '../../components/entry-editor-dialog/entry-editor-dialog';
+import { PostCard } from '../../components/post-card/post-card';
 import { TasteEntryItem } from '../../components/taste-entry-item/taste-entry-item';
 import { DRINK_CATEGORIES, DrinkCategory, Profile as ProfileModel, TasteEntry } from '../../core/api/api.models';
 import { PoolApi } from '../../core/api/pool.api';
 import { ProfilesApi } from '../../core/api/profiles.api';
+import { SocialApi } from '../../core/api/social.api';
+import { MAX_PHOTO_BYTES, MAX_PROFILE_PHOTOS, PHOTO_TYPES, Post, PostCursor, ProfilePhoto } from '../../core/api/social.models';
+import { PostLikes } from '../../core/social/post-likes';
 import { ChatStarter } from '../../core/chat/chat-starter';
-import { errorMessageOf } from '../../core/errors/error-messages';
+import { errorMessage, errorMessageOf } from '../../core/errors/error-messages';
 import { CATEGORY_LABELS, GENDER_LABELS } from '../../core/i18n/drink-labels';
 
 const ME = 'me';
 
 /**
  * A profile with its taste card: one ranking per category, paginated. The owner adds, edits, removes and moves the
- * drinks of the ranking; the others only read.
+ * drinks of the ranking; the others only read. Personal photos and posts are shown only to the owner and to accepted
+ * followers; the others see the counts and a follow button (the owner accepts the request).
  */
 @Component({
   selector: 'app-profile',
-  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiAlert, UiEmptyState, UiSkeleton, TasteEntryItem, AddDrinkDialog, EntryEditorDialog],
+  imports: [
+    RouterLink,
+    UiPage,
+    UiPageHeader,
+    UiCard,
+    UiButton,
+    UiAlert,
+    UiAvatar,
+    UiEmptyState,
+    UiImagePicker,
+    UiImageTile,
+    UiSkeleton,
+    TasteEntryItem,
+    AddDrinkDialog,
+    EntryEditorDialog,
+    PostCard,
+  ],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
@@ -29,6 +62,8 @@ export class Profile {
   private readonly pool = inject(PoolApi);
   private readonly chats = inject(ChatStarter);
   private readonly router = inject(Router);
+  private readonly social = inject(SocialApi);
+  private readonly postLikes = inject(PostLikes);
 
   /** Route parameter; the home page shows the own profile. */
   readonly userId = input<string>(ME);
@@ -45,6 +80,27 @@ export class Profile {
   protected readonly adding = signal(false);
   protected readonly editing = signal<TasteEntry | null>(null);
   protected readonly editorOpen = signal(false);
+  protected readonly posts = signal<readonly Post[]>([]);
+  protected readonly postsNext = signal<PostCursor | null>(null);
+  protected readonly postBusy = signal<string | null>(null);
+  protected readonly notice = signal<string | null>(null);
+  protected readonly maxPhotos = MAX_PROFILE_PHOTOS;
+  protected readonly maxPhotoBytes = MAX_PHOTO_BYTES;
+  protected readonly photoTypes = PHOTO_TYPES;
+
+  /** Owner or accepted follower: sees personal photos and posts. */
+  protected readonly canSeePrivate = computed(() => {
+    const p = this.profile();
+    return !!p && (p.isMe || !!p.relation?.canSeePrivate);
+  });
+  protected readonly photos = computed(() => this.profile()?.photos ?? []);
+  protected readonly canAddPhoto = computed(() => this.isMe() && this.photos().length < MAX_PROFILE_PHOTOS);
+  protected readonly followState = computed(() => this.profile()?.relation?.outgoing ?? 'None');
+  protected readonly countsText = computed(() => {
+    const counts = this.profile()?.follows;
+    return counts ? $localize`:@@profile.counts:${counts.followers}:followers: follower · ${counts.following}:following: seguiti` : '';
+  });
+  protected readonly requestsLabel = computed(() => $localize`:@@profile.requests:Richieste (${this.profile()?.follows?.requests ?? 0}:count:)`);
 
   protected readonly isMe = computed(() => this.profile()?.isMe ?? false);
   protected readonly hasMore = computed(() => this.entries().length < this.total());
@@ -69,6 +125,73 @@ export class Profile {
     effect(() => {
       void this.load(this.userId());
     });
+  }
+
+  /** Follow, withdraw a pending request, or stop following. */
+  protected async toggleFollow(): Promise<void> {
+    const p = this.profile();
+    if (!p || p.isMe) {
+      return;
+    }
+    await this.mutateProfile(async () => {
+      if (this.followState() === 'None') {
+        await this.social.follow(p.userId);
+      } else {
+        await this.social.unfollow(p.userId);
+      }
+    });
+  }
+
+  /** The link to share with friends: the profile page of this user. */
+  protected async share(): Promise<void> {
+    const p = this.profile();
+    if (!p) {
+      return;
+    }
+    const url = new URL(this.router.serializeUrl(this.router.createUrlTree(['/profile', p.userId])), document.baseURI).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      this.notice.set($localize`:@@profile.linkCopied:Link copiato: mandalo ai tuoi amici.`);
+    } catch {
+      this.notice.set(url);
+    }
+  }
+
+  protected async uploadPhoto(file: File): Promise<void> {
+    await this.mutateProfile(() => this.social.uploadPhoto(file));
+  }
+
+  protected photoRejected(rejection: UiFileRejection): void {
+    this.error.set(errorMessage(rejection.reason === 'size' ? 'PHOTO_TOO_LARGE' : 'PHOTO_INVALID'));
+  }
+
+  protected async deletePhoto(photo: ProfilePhoto): Promise<void> {
+    await this.mutateProfile(() => this.social.deletePhoto(photo.id));
+  }
+
+  protected async makePrimary(photo: ProfilePhoto): Promise<void> {
+    await this.mutateProfile(() => this.social.makePrimary(photo.id));
+  }
+
+  protected photoAlt(photo: ProfilePhoto): string {
+    return $localize`:@@profile.photoAlt:Foto ${photo.position}:position: di ${this.profile()?.displayName ?? ''}:name:`;
+  }
+
+  protected async loadMorePosts(): Promise<void> {
+    await this.fetchPosts(this.postsNext());
+  }
+
+  protected async togglePostLike(post: Post): Promise<void> {
+    this.postBusy.set(post.id);
+    this.error.set(null);
+    try {
+      const updated = await this.postLikes.toggle(post);
+      this.posts.update((list) => list.map((p) => (p.id === updated.id ? updated : p)));
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+    } finally {
+      this.postBusy.set(null);
+    }
   }
 
   protected categoryLabel(category: DrinkCategory): string {
@@ -139,7 +262,9 @@ export class Profile {
     this.error.set(null);
     try {
       this.profile.set(await this.profiles.get(userId));
+      this.notice.set(null);
       await this.reloadCard(1);
+      await this.reloadPosts();
     } catch (error) {
       if (userId === ME && error instanceof HttpErrorResponse && error.error?.code === 'PROFILE_NOT_FOUND') {
         await this.router.navigateByUrl('/profile/edit');
@@ -148,6 +273,44 @@ export class Profile {
       this.error.set(errorMessageOf(error));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** A change of follows or photos: the profile is read again (relation, counts, photos, avatar, posts). */
+  private async mutateProfile(call: () => Promise<unknown>): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    try {
+      await call();
+      this.profile.set(await this.profiles.get(this.userId()));
+      await this.reloadPosts();
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async reloadPosts(): Promise<void> {
+    this.posts.set([]);
+    this.postsNext.set(null);
+    if (this.canSeePrivate()) {
+      await this.fetchPosts(null);
+    }
+  }
+
+  private async fetchPosts(before: PostCursor | null): Promise<void> {
+    const p = this.profile();
+    if (!p) {
+      return;
+    }
+    try {
+      const page = await this.social.posts(p.userId, before);
+      this.posts.update((list) => (before ? [...list, ...page.items] : page.items));
+      this.postsNext.set(page.next);
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
     }
   }
 

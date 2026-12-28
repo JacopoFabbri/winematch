@@ -2,6 +2,7 @@ using Microsoft.OpenApi;
 using Microsoft.Extensions.Options;
 using WineMatch.Api;
 using WineMatch.Api.Clients.IMPL;
+using WineMatch.Api.HostedServices;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Consumers;
 using WineMatch.Api.Mappers.IMPL;
@@ -12,6 +13,7 @@ using WineMatch.Api.Services.IMPL;
 using WineMatch.Api.Services.INT;
 using WineMatch.Api.SubServices.IMPL;
 using WineMatch.Api.SubServices.INT;
+using WineMatch.Infra.Images;
 using WineMatch.Infra.Storage;
 using WineMatch.ServiceDefaults;
 using WineMatch.ServiceDefaults.Messaging;
@@ -42,6 +44,7 @@ builder.Services.AddOptions<LiveEventsOptions>()
     .BindConfiguration(LiveEventsOptions.SectionName)
     .ValidateDataAnnotations()
     .ValidateOnStart();
+builder.Services.AddOptions<TestAccountsOptions>().BindConfiguration(TestAccountsOptions.SectionName);
 builder.Services.AddOptions<PlaceSearchOptions>()
     .BindConfiguration(PlaceSearchOptions.SectionName)
     .ValidateDataAnnotations()
@@ -60,8 +63,10 @@ builder.Services.AddGatewayAuthentication();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton(TimeProvider.System);
 
-// Infrastructure: the encrypted chat attachments, written only by the gateway (local folder or S3 bucket).
+// Infrastructure: the encrypted chat attachments and the photos, written only by the gateway (local folder or S3
+// bucket); photos are reduced to WebP on upload.
 builder.Services.AddFileStorage();
+builder.Services.AddImageProcessing();
 
 // Clients: the internal services (service discovery) and the OpenStreetMap city search.
 builder.Services.AddHttpClient<ICatalogClient, CatalogClient>(ConfigureCatalogClient);
@@ -69,6 +74,7 @@ builder.Services.AddHttpClient<IProfilesClient, ProfilesClient>(ConfigureProfile
 builder.Services.AddHttpClient<IDiscoveryClient, DiscoveryClient>(ConfigureDiscoveryClient);
 builder.Services.AddHttpClient<IChatClient, ChatClient>(ConfigureChatClient);
 builder.Services.AddHttpClient<INotificationsClient, NotificationsClient>(ConfigureNotificationsClient);
+builder.Services.AddHttpClient<ISocialClient, SocialClient>(ConfigureSocialClient);
 builder.Services.AddHttpClient<IPlaceSearchClient, PhotonPlaceSearchClient>(ConfigurePlaceSearchClient);
 
 // Mappers between internal models and the public v1 DTOs, and the flows over more than one service.
@@ -85,6 +91,16 @@ builder.Services.AddScoped<IChatViewService, ChatViewService>();
 builder.Services.AddScoped<IChatFileService, ChatFileService>();
 builder.Services.AddScoped<INotificationViewService, NotificationViewService>();
 builder.Services.AddScoped<ILiveEventService, LiveEventService>();
+builder.Services.AddSingleton<ISocialV1Mapper, SocialV1Mapper>();
+builder.Services.AddSingleton<IPhotoSubService, PhotoSubService>();
+builder.Services.AddSingleton<IPostUploadReaderSubService, PostUploadReaderSubService>();
+builder.Services.AddScoped<IPhotoAccessSubService, PhotoAccessSubService>();
+builder.Services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
+builder.Services.AddScoped<IPostViewService, PostViewService>();
+builder.Services.AddScoped<ITestAccountSocialSeedSubService, TestAccountSocialSeedSubService>();
+
+// Hosted services: in development the photos and posts of the test accounts.
+builder.Services.AddHostedService<TestAccountSocialSeedHostedService>();
 
 // Messaging: chat and notification events go to the open pages (SSE). One gateway instance: a shared queue is
 // enough; handled ids are kept in memory (a repeat after a restart only re-sends a harmless refresh).
@@ -140,6 +156,11 @@ static void ConfigureChatClient(IServiceProvider services, HttpClient client)
 static void ConfigureNotificationsClient(IServiceProvider services, HttpClient client)
 {
     client.BaseAddress = new Uri(services.GetRequiredService<IOptions<ServicesOptions>>().Value.Notifications);
+}
+
+static void ConfigureSocialClient(IServiceProvider services, HttpClient client)
+{
+    client.BaseAddress = new Uri(services.GetRequiredService<IOptions<ServicesOptions>>().Value.Social);
 }
 
 /// <summary>Photon asks clients to identify themselves: a generic product name, no contact data.</summary>

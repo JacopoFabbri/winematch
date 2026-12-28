@@ -10,13 +10,15 @@ public sealed class ProfileViewService : IProfileViewService
     private readonly IProfilesClient _profiles;
     private readonly IDiscoveryClient _discovery;
     private readonly IV1Mapper _mapper;
+    private readonly ISocialV1Mapper _social;
     private readonly TimeProvider _time;
 
-    public ProfileViewService(IProfilesClient profiles, IDiscoveryClient discovery, IV1Mapper mapper, TimeProvider time)
+    public ProfileViewService(IProfilesClient profiles, IDiscoveryClient discovery, IV1Mapper mapper, ISocialV1Mapper social, TimeProvider time)
     {
         _profiles = profiles;
         _discovery = discovery;
         _mapper = mapper;
+        _social = social;
         _time = time;
     }
 
@@ -28,18 +30,39 @@ public sealed class ProfileViewService : IProfileViewService
         var result = _mapper.ToProfile(profile, card, isMe, Today());
         if (isMe)
         {
-            return result;
+            return await WithFollowsAsync(result, userId, true, ct);
         }
 
         var like = await _discovery.GetLikeStateAsync(viewerId, userId, ct);
-        return result with { LikedByMe = like.Liked };
+        var relation = await _profiles.GetRelationAsync(viewerId, userId, ct);
+        result = result with { LikedByMe = like.Liked, Relation = _social.ToRelation(relation) };
+        return await WithFollowsAsync(result, userId, relation.CanSeePrivate, ct);
     }
 
     public async Task<ProfileResult> SaveAsync(string userId, SaveProfileV1Request request, CancellationToken ct)
     {
         var profile = await _profiles.SaveAsync(userId, _mapper.ToSaveProfile(request), ct);
         var card = await _profiles.SummaryAsync(userId, ct);
-        return _mapper.ToProfile(profile, card, isMe: true, Today());
+        return await WithFollowsAsync(_mapper.ToProfile(profile, card, isMe: true, Today()), userId, true, ct);
+    }
+
+    /// <summary>Counts for everyone; the personal photos only for the owner and the accepted followers.</summary>
+    private async Task<ProfileResult> WithFollowsAsync(ProfileResult result, string userId, bool canSeePrivate, CancellationToken ct)
+    {
+        var counts = _social.ToCounts(await _profiles.CountFollowsAsync(userId, ct), result.IsMe);
+        if (!canSeePrivate)
+        {
+            return result with { Follows = counts };
+        }
+
+        var photos = await _profiles.ListPhotosAsync(userId, ct);
+        var views = new List<ProfilePhotoResult>(photos.Count);
+        foreach (var photo in photos)
+        {
+            views.Add(_social.ToPhoto(userId, photo));
+        }
+
+        return result with { Follows = counts, Photos = views, AvatarUrl = _social.AvatarUrl(userId, photos) };
     }
 
     private DateOnly Today()

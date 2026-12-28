@@ -99,7 +99,17 @@ var notifications = builder.AddDotnetProject(ResourceNames.Notifications, "../Wi
     .WaitFor(mailpit)
     .WaitFor(profiles);
 
-// The encrypted chat attachments: a folder of the user profile, outside the repository, kept across runs.
+// Tasting posts, their tags, likes and comments; Profiles says who follows whom, Catalog which drinks exist.
+var social = builder.AddDotnetProject(ResourceNames.Social, "../WineMatch.Social/WineMatch.Social.csproj")
+    .WithReference(database)
+    .WithReference(rabbitmq)
+    .WithReference(profiles)
+    .WithReference(catalog)
+    .WaitFor(database)
+    .WaitFor(rabbitmq)
+    .WaitFor(profiles);
+
+// The encrypted chat attachments and the photos: a folder of the user profile, outside the repository, kept across runs.
 var chatFilesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WineMatch", "dev-files");
 
 // Endpoint from launchSettings.json (http://localhost:5180). The gateway runs on the host like the browser, so both
@@ -113,7 +123,10 @@ var api = builder.AddDotnetProject(ResourceNames.Api, "../WineMatch.Api/WineMatc
     .WithReference(discovery)
     .WithReference(chat)
     .WithReference(notifications)
+    .WithReference(social)
     .WithReference(rabbitmq)
+    .WithEnvironment("TestAccounts__ProvaUserId", ProvaUserId)
+    .WithEnvironment("TestAccounts__Prova2UserId", Prova2UserId)
     .WithEnvironment("FileStorage__Driver", "Local")
     .WithEnvironment("FileStorage__Local__RootPath", chatFilesPath)
     .WaitFor(keycloak)
@@ -122,7 +135,8 @@ var api = builder.AddDotnetProject(ResourceNames.Api, "../WineMatch.Api/WineMatc
     .WaitFor(profiles)
     .WaitFor(discovery)
     .WaitFor(chat)
-    .WaitFor(notifications);
+    .WaitFor(notifications)
+    .WaitFor(social);
 
 // Fixed origin http://localhost:4300 (in the realm's redirect URIs); the dev server proxies /api to the gateway, so the
 // browser sees one origin and the session cookie works without CORS.

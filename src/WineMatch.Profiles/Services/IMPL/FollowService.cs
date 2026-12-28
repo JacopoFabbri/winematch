@@ -22,7 +22,10 @@ public sealed class FollowService : IFollowService
     public async Task<RelationView> RequestAsync(string followerId, string followeeId, CancellationToken ct)
     {
         var now = _time.GetUtcNow();
+        // Both need a profile: the request lists show the follower's name, and an account without profile (an admin)
+        // is not part of the social network.
         await _profiles.GetAsync(followeeId, ct);
+        await _profiles.GetAsync(followerId, ct);
         if (await _follows.RequestAsync(followerId, followeeId, now, ct))
         {
             await _events.RequestedAsync(followerId, followeeId, now, ct);

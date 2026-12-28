@@ -34,6 +34,15 @@ const MESSAGES: Readonly<Record<string, string>> = {
   STORAGE_UNAVAILABLE: $localize`:@@error.STORAGE_UNAVAILABLE:L'archivio delle foto non risponde. Riprova più tardi.`,
   PUSH_UNAVAILABLE: $localize`:@@error.PUSH_UNAVAILABLE:Le notifiche push non sono disponibili su questo server.`,
   CANNOT_LIKE_SELF: $localize`:@@error.CANNOT_LIKE_SELF:Non puoi mettere mi piace alla tua scheda.`,
+  FOLLOW_SELF: $localize`:@@error.FOLLOW_SELF:Non puoi seguire te stesso.`,
+  FOLLOW_REQUEST_NOT_FOUND: $localize`:@@error.FOLLOW_REQUEST_NOT_FOUND:La richiesta non c'è più.`,
+  PROFILE_PHOTO_NOT_FOUND: $localize`:@@error.PROFILE_PHOTO_NOT_FOUND:Foto non trovata.`,
+  PROFILE_PHOTO_LIMIT_REACHED: $localize`:@@error.PROFILE_PHOTO_LIMIT_REACHED:Hai già 6 foto: eliminane una per aggiungerne un'altra.`,
+  PHOTO_INVALID: $localize`:@@error.PHOTO_INVALID:Il file non è un'immagine valida (JPEG, PNG o WebP).`,
+  PHOTO_TOO_LARGE: $localize`:@@error.PHOTO_TOO_LARGE:La foto è troppo grande (massimo 15 MB).`,
+  POST_NOT_FOUND: $localize`:@@error.POST_NOT_FOUND:Post non trovato.`,
+  POSTS_PRIVATE: $localize`:@@error.POSTS_PRIVATE:I post sono visibili solo ai follower accettati.`,
+  COMMENT_NOT_FOUND: $localize`:@@error.COMMENT_NOT_FOUND:Commento non trovato.`,
 };
 
 /** Texts of the per-field codes of a VALIDATION_FAILED (`problems: [{ key, code }]`). */
@@ -44,6 +53,7 @@ const FIELD_MESSAGES: Readonly<Record<string, string>> = {
   INVALID_FORMAT: $localize`:@@field.INVALID_FORMAT:Valore non valido.`,
   OUT_OF_RANGE: $localize`:@@field.OUT_OF_RANGE:Valore fuori dall'intervallo consentito.`,
   DUPLICATE: $localize`:@@field.DUPLICATE:Valore già presente.`,
+  NOT_MUTUAL: $localize`:@@field.NOT_MUTUAL:Puoi taggare solo chi segui e ti segue.`,
 };
 
 const FALLBACK = MESSAGES['INTERNAL_ERROR'];

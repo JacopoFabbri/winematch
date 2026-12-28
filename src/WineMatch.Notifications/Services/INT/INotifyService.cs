@@ -11,4 +11,7 @@ public interface INotifyService
     Task RetractAsync(NotifyRequest request, CancellationToken ct);
 
     Task ConversationRemovedAsync(Guid conversationId, IReadOnlyList<string> participantIds, CancellationToken ct);
+
+    /// <summary>A deleted post takes its notifications (tags, likes, comments) with it.</summary>
+    Task PostRemovedAsync(Guid postId, CancellationToken ct);
 }

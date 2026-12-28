@@ -59,6 +59,11 @@ public sealed class NotificationStoreSubService : INotificationStoreSubService
         }
     }
 
+    public Task RemovePostAsync(Guid postId, CancellationToken ct)
+    {
+        return _notifications.DeletePostAsync(postId, ct);
+    }
+
     public Task<int> DeleteUserAsync(string userId, CancellationToken ct)
     {
         return _notifications.DeleteUserAsync(userId, ct);
