@@ -9,17 +9,26 @@
       } @else if (auth.isAuthenticated()) {
         <ui-page-header i18n-title title="Verifica dell'età" />
         <ui-alert tone="info" i18n>
-          WineMatch parla di vino, birra e amari: per entrare serve la verifica della maggiore età. Un fornitore esterno
-          controlla l'età e ci dice solo se sei maggiorenne: nessun documento arriva a WineMatch.
+          WineMatch parla di vino, birra e amari ed è riservato ai maggiorenni. Indica la tua data di nascita e dichiara
+          di avere almeno 18 anni: la dichiarazione viene registrata con data e ora.
         </ui-alert>
         @if (error(); as message) {
           <ui-alert tone="error">{{ message }}</ui-alert>
         }
-        <div class="actions">
-          <button uiButton type="button" variant="primary" [disabled]="busy()" (click)="verify()" i18n>Verifica l'età</button>
-          <button uiButton type="button" variant="secondary" (click)="logout()" i18n>Esci e usa un altro account</button>
-          <button uiButton type="button" variant="ghost" (click)="deleting.set(true)" i18n>Elimina l'account</button>
-        </div>
+        <form class="stack" (ngSubmit)="declare()">
+          <ui-field i18n-label label="Data di nascita" [error]="fieldErrors()['birthDate']">
+            <input uiInput type="date" name="birthDate" required [max]="maxBirthDate" [ngModel]="birthDate()" (ngModelChange)="birthDate.set($event)" />
+          </ui-field>
+          <ui-switch [checked]="adult()" (checkedChange)="adult.set($event)" i18n>Dichiaro di essere maggiorenne</ui-switch>
+          @if (fieldErrors()['adult']) {
+            <ui-alert tone="error" i18n>Per entrare devi dichiarare di essere maggiorenne.</ui-alert>
+          }
+          <div class="actions">
+            <button uiButton type="submit" variant="primary" [disabled]="busy()" i18n>Entra in WineMatch</button>
+            <button uiButton type="button" variant="secondary" (click)="logout()" i18n>Esci e usa un altro account</button>
+            <button uiButton type="button" variant="ghost" (click)="deleting.set(true)" i18n>Elimina l'account</button>
+          </div>
+        </form>
         <app-delete-account-dialog [(open)]="deleting" />
       } @else {
         <ui-page-header i18n-title title="Accedi per continuare" />

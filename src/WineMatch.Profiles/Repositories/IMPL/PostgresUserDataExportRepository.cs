@@ -15,6 +15,7 @@ public sealed class PostgresUserDataExportRepository : IUserDataExportRepository
 
     public async Task<UserDataExport> ExportAsync(string userId, CancellationToken ct)
     {
+        var declaration = await _db.AgeDeclarations.AsNoTracking().FirstOrDefaultAsync(d => d.UserId == userId, ct);
         var profile = await _db.Profiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct);
         var entries = await _db.Entries.AsNoTracking().Where(e => e.UserId == userId).OrderBy(e => e.Category).ThenBy(e => e.Position).ToListAsync(ct);
         var vintages = await _db.Vintages.AsNoTracking().Where(v => v.UserId == userId).OrderBy(v => v.DrinkId).ThenBy(v => v.Year).ToListAsync(ct);
@@ -23,6 +24,6 @@ public sealed class PostgresUserDataExportRepository : IUserDataExportRepository
         var blocks = await _db.Blocks.AsNoTracking().Where(b => b.BlockerId == userId).OrderBy(b => b.CreatedAt).ToListAsync(ct);
         var reports = await _db.Reports.AsNoTracking().Where(r => r.ReporterId == userId).OrderBy(r => r.CreatedAt).ToListAsync(ct);
         var photos = await _db.Photos.AsNoTracking().Where(p => p.UserId == userId).OrderBy(p => p.Position).ToListAsync(ct);
-        return new UserDataExport(profile, entries, vintages, follows, blocks, reports, photos);
+        return new UserDataExport(declaration, profile, entries, vintages, follows, blocks, reports, photos);
     }
 }

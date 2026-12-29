@@ -58,6 +58,12 @@ export interface ReportPage {
   readonly total: number;
 }
 
-export interface AgeVerificationStart {
+/** Where the browser goes after the 18+ declaration: the login again (new role) or the home. */
+export interface AgeVerificationResult {
   readonly redirectUrl: string;
+}
+
+export interface AgeDeclaration {
+  readonly birthDate: string;
+  readonly declaredAt: string;
 }

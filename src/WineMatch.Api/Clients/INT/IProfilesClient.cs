@@ -13,6 +13,12 @@ public interface IProfilesClient
     /// <summary>Throws <c>VALIDATION_FAILED</c> with the <c>problems</c>.</summary>
     Task<ProfileDto> SaveAsync(string userId, SaveProfileDto request, CancellationToken ct);
 
+    /// <summary>The 18+ self-declaration. Throws <c>VALIDATION_FAILED</c> with problems on <c>birthDate</c> and <c>adult</c>.</summary>
+    Task<AgeDeclarationDto> DeclareAgeAsync(string userId, DeclareAgeDto request, CancellationToken ct);
+
+    /// <summary>Throws <c>AGE_DECLARATION_NOT_FOUND</c> (404).</summary>
+    Task<AgeDeclarationDto> GetAgeDeclarationAsync(string userId, CancellationToken ct);
+
     Task<TasteCardPageDto> ListCardAsync(string userId, DrinkCategory category, int? page, int? pageSize, CancellationToken ct);
 
     Task<TasteCardSummaryDto> SummaryAsync(string userId, CancellationToken ct);

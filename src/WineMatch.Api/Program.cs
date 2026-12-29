@@ -1,4 +1,3 @@
-using WineMatch.Api.Models.AgeVerification;
 using Microsoft.OpenApi;
 using Microsoft.Extensions.Options;
 using WineMatch.Api;
@@ -52,10 +51,6 @@ builder.Services.AddOptions<EventImportOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddOptions<IdentityAdminOptions>().BindConfiguration(IdentityAdminOptions.SectionName);
-builder.Services.AddOptions<AgeVerificationOptions>()
-    .BindConfiguration(AgeVerificationOptions.SectionName)
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
 builder.Services.AddOptions<LabelImagesOptions>()
     .BindConfiguration(LabelImagesOptions.SectionName)
     .ValidateDataAnnotations()
@@ -103,17 +98,6 @@ else
     builder.Services.AddSingleton<IIdentityAdminClient, DisabledIdentityAdminClient>();
 }
 
-// 18+ check provider: the development one (no check at all) only in the Development environment.
-var ageProvider = builder.Configuration.GetValue<AgeCheckProvider>(AgeVerificationOptions.SectionName + ":" + nameof(AgeVerificationOptions.Provider));
-if (ageProvider == AgeCheckProvider.Development && builder.Environment.IsDevelopment())
-{
-    builder.Services.AddSingleton<IAgeCheckClient, DevelopmentAgeCheckClient>();
-}
-else
-{
-    builder.Services.AddSingleton<IAgeCheckClient, UnavailableAgeCheckClient>();
-}
-
 // Link previews (event import) and label photos of the open sources: public addresses only, redirects checked by hand, no service discovery.
 builder.Services.AddSingleton<PublicAddressConnector>();
 // The resilience of the service defaults is for the internal services: a page or an image of another site is read
@@ -152,7 +136,6 @@ builder.Services.AddSingleton<IAccountExportSubService, AccountExportSubService>
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddSingleton<ICspReportSubService, CspReportSubService>();
 builder.Services.AddSingleton<ICspReportService, CspReportService>();
-builder.Services.AddSingleton<IAgeVerificationStateSubService, AgeVerificationStateSubService>();
 builder.Services.AddScoped<IAgeVerificationService, AgeVerificationService>();
 builder.Services.AddScoped<ITestAccountSocialSeedSubService, TestAccountSocialSeedSubService>();
 builder.Services.AddScoped<ITestAccountEventSeedSubService, TestAccountEventSeedSubService>();

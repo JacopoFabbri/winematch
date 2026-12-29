@@ -12,10 +12,12 @@ public sealed class UserDataSubService : IUserDataSubService
     private readonly IProfilePhotoRepository _photos;
     private readonly IBlockRepository _blocks;
     private readonly IReportRepository _reports;
+    private readonly IAgeDeclarationRepository _declarations;
 
-    public UserDataSubService(IProfileRepository profiles, ITasteCardRepository card, IFollowRepository follows, IProfilePhotoRepository photos, IBlockRepository blocks, IReportRepository reports)
+    public UserDataSubService(IProfileRepository profiles, ITasteCardRepository card, IFollowRepository follows, IProfilePhotoRepository photos, IBlockRepository blocks, IReportRepository reports, IAgeDeclarationRepository declarations)
     {
         _blocks = blocks;
+        _declarations = declarations;
         _reports = reports;
         _profiles = profiles;
         _card = card;
@@ -32,6 +34,7 @@ public sealed class UserDataSubService : IUserDataSubService
         // Only the metadata: the gateway deletes the image files with the account (see ERRORI_UI / PIANO, phase 8).
         var photos = await _photos.DeleteUserAsync(userId, ct);
         var profiles = await _profiles.DeleteAsync(userId, ct);
-        return new UserDataDeletion(profiles, entries, vintages, follows, photos, blocks, reports);
+        var declarations = await _declarations.DeleteUserAsync(userId, ct);
+        return new UserDataDeletion(profiles, entries, vintages, follows, photos, blocks, reports, declarations);
     }
 }

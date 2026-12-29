@@ -170,9 +170,6 @@
     "error.REPORT_ALREADY_REVIEWED": "Ce signalement a déjà été traité.",
     "error.REPORT_REMOVAL_UNSUPPORTED": "Ce contenu ne peut pas être supprimé d'ici : gère-le depuis la console Keycloak ou classe le signalement.",
     "error.IDENTITY_UNAVAILABLE": "Le service des comptes ne répond pas. Réessaie plus tard.",
-    "error.AGE_VERIFICATION_UNAVAILABLE": "La vérification de l'âge n'est pas encore disponible. Réessaie plus tard.",
-    "error.AGE_VERIFICATION_STATE_INVALID": "La vérification a expiré ou n'est pas valide. Recommence-la.",
-    "error.AGE_VERIFICATION_REFUSED": "La vérification n'a pas confirmé ta majorité : WineMatch est réservé aux majeurs.",
     "field.REQUIRED": "Champ obligatoire.",
     "field.TOO_SHORT": "Trop court.",
     "field.TOO_LONG": "Trop long.",
@@ -370,8 +367,6 @@
     "3330126179944022959": "Tu as accès à WineMatch",
     "8981005102575133448": "Aller à l'accueil",
     "8372497589885331652": "Vérification de l'âge",
-    "6069452140864832174": "WineMatch parle de vin, de bière et d'amari : pour entrer, il faut vérifier ta majorité. Un prestataire externe contrôle ton âge et nous dit seulement si tu es majeur : aucun document n'arrive à WineMatch.",
-    "2578642709347432762": "Vérifier mon âge",
     "7329495284798404424": "Se déconnecter et utiliser un autre compte",
     "4541845517043190089": "Connecte-toi pour continuer",
     "148159367182604893": "Réglages des notifications",
@@ -461,7 +456,6 @@
     "904112526655842550": "Dans le pool, les autres voient ta fiche, ton nom, ton âge, ta ville et ta bio, jamais tes photos. Les photos et les publications ne sont visibles que par les abonnés que tu as acceptés. Les événements publics sont visibles par tous, les privés seulement par les invités. Les modérateurs voient les contenus signalés.",
     "8587612958795577691": "Prestataires",
     "1089775851245105316": "Le scan des étiquettes se fait dans ton navigateur : la photo n'est pas envoyée, seulement le texte lu. Si tu proposes la boisson, la photo de l'étiquette est jointe à la proposition et, une fois approuvée, tout le monde la voit.",
-    "1254251079565847913": "La vérification de l'âge utilise un prestataire externe qui nous communique seulement « majeur oui ou non ».",
     "9102326760280800932": "Données du catalogue",
     "241636209710500033": " Le catalogue de vins, bières et amers utilise aussi des données ouvertes : Open Food Facts (licence ODbL, photos CC BY-SA) et Wikidata (CC0, photos de Wikimedia Commons avec la licence indiquée à côté de chacune). Les boissons importées restent à vérifier jusqu'à ce qu'un administrateur les contrôle. Les photos des étiquettes sont copiées sur notre serveur : ton navigateur ne contacte pas ces sites. ",
     "621784735258628794": "Cookies et stockage du navigateur",
@@ -562,6 +556,12 @@
     "1215905649181412193": "« {$INTERPOLATION} » est dans ta fiche.",
     "3000800648916733470": " Toutes ",
     "3352168043390316793": "{VAR_PLURAL, plural, =0 {Aucune boisson} =1 {1 boisson} other {{INTERPOLATION} boissons}}",
-    "6993201262648499075": "Plus de boissons"
+    "6993201262648499075": "Plus de boissons",
+    "error.AGE_DECLARATION_NOT_FOUND": "Tu n'as pas encore déclaré ton âge.",
+    "5641572129845941948": " WineMatch parle de vin, de bière et d'amers et est réservé aux majeurs. Indique ta date de naissance et déclare avoir au moins 18 ans : la déclaration est enregistrée avec la date et l'heure. ",
+    "4080132013753751167": "Je déclare être majeur",
+    "7343827108716524082": "Pour entrer, tu dois déclarer être majeur.",
+    "5014767493744471965": "Entrer dans WineMatch",
+    "4554398832072076662": "La majorité se déclare à l'entrée : nous conservons la date de naissance indiquée ainsi que la date et l'heure de la déclaration, qui sont supprimées avec le compte."
   }
 }

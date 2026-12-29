@@ -1,13 +1,20 @@
+using WineMatch.Api.Models.Profiles;
+using WineMatch.Api.Models.V1;
+
 namespace WineMatch.Api.Services.INT;
 
+/// <summary>
+/// The 18+ check (decided with the product owner, 29/12/2026): a self-declaration, birth date and ticked box, saved
+/// in Profiles with date and time. No external provider.
+/// </summary>
 public interface IAgeVerificationService
 {
-    /// <summary>Throws AGE_VERIFICATION_UNAVAILABLE (503) without a provider or without the identity admin API.</summary>
-    Task<Uri> StartAsync(string userId, Uri callback, CancellationToken ct);
-
     /// <summary>
-    /// Checks the state and the outcome, then grants the user role. Returns false when the person is not an adult.
-    /// Throws AGE_VERIFICATION_STATE_INVALID (400) and IDENTITY_UNAVAILABLE (503).
+    /// Saves the declaration and grants the user role. Throws VALIDATION_FAILED (400, problems on <c>birthDate</c>
+    /// and <c>adult</c>) and IDENTITY_UNAVAILABLE (503, checked before saving anything).
     /// </summary>
-    Task<bool> CompleteAsync(string userId, string? state, IQueryCollection callbackQuery, CancellationToken ct);
+    Task DeclareAsync(string userId, DeclareAgeV1Request request, CancellationToken ct);
+
+    /// <summary>Throws AGE_DECLARATION_NOT_FOUND (404) when the user has not declared.</summary>
+    Task<AgeDeclarationDto> GetAsync(string userId, CancellationToken ct);
 }

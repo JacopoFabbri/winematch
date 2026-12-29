@@ -1,21 +1,23 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { UiAlert, UiButton, UiCard, UiPage, UiPageHeader } from '@jacopofabbri/ui-kit';
+import { UiAlert, UiButton, UiCard, UiField, UiInput, UiPage, UiPageHeader, UiSwitch } from '@jacopofabbri/ui-kit';
 import { DeleteAccountDialog } from '../../components/delete-account-dialog/delete-account-dialog';
+import { adultLimit } from '../../core/adult-limit';
 import { AccountApi } from '../../core/api/account.api';
 import { AuthService } from '../../core/auth/auth.service';
-import { errorMessage, errorMessageOf } from '../../core/errors/error-messages';
+import { errorMessage, errorMessageOf, fieldErrorsOf } from '../../core/errors/error-messages';
 
 /**
- * Shown to an account without the WineMatch role: the age check (18+) opens the application. The gateway comes back
- * here with `?error=CODE` when the check fails; the account can also be deleted from here (the right to erasure does
- * not wait for the check).
+ * Shown to an account without the WineMatch role: the 18+ self-declaration (birth date and ticked box, decided with
+ * the product owner) opens the application. The account can also be deleted from here (the right to erasure does not
+ * wait for the declaration).
  */
 @Component({
   selector: 'app-no-access',
-  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiAlert, UiButton, DeleteAccountDialog],
+  imports: [FormsModule, RouterLink, UiPage, UiPageHeader, UiCard, UiAlert, UiButton, UiField, UiInput, UiSwitch, DeleteAccountDialog],
   templateUrl: './no-access.html',
   styleUrl: '../login/login.scss',
 })
@@ -25,6 +27,10 @@ export class NoAccess {
   private readonly document = inject(DOCUMENT);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
 
+  protected readonly maxBirthDate = adultLimit();
+  protected readonly birthDate = signal('');
+  protected readonly adult = signal(false);
+  protected readonly fieldErrors = signal<Readonly<Record<string, string>>>({});
   protected readonly busy = signal(false);
   protected readonly deleting = signal(false);
   private readonly failure = signal<string | null>(null);
@@ -42,14 +48,17 @@ export class NoAccess {
     return this.auth.logout();
   }
 
-  protected async verify(): Promise<void> {
+  protected async declare(): Promise<void> {
     this.busy.set(true);
     this.failure.set(null);
+    this.fieldErrors.set({});
     try {
-      const start = await this.account.startAgeVerification();
-      this.document.location.href = start.redirectUrl;
+      const result = await this.account.declareAge(this.birthDate() || null, this.adult());
+      this.document.location.href = result.redirectUrl;
     } catch (error) {
-      this.failure.set(errorMessageOf(error));
+      const fields = fieldErrorsOf(error);
+      this.fieldErrors.set(fields);
+      this.failure.set(Object.keys(fields).length ? null : errorMessageOf(error));
       this.busy.set(false);
     }
   }

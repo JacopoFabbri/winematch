@@ -98,14 +98,8 @@ public static class ErrorCodes
     /// <summary>The admin API of the identity provider is disabled or unreachable (account deletion, age check).</summary>
     public const string IdentityUnavailable = "IDENTITY_UNAVAILABLE";
 
-    /// <summary>No 18+ check provider is configured (or the identity admin API is missing).</summary>
-    public const string AgeVerificationUnavailable = "AGE_VERIFICATION_UNAVAILABLE";
-
-    /// <summary>The state of an 18+ check came back forged, expired or for another account.</summary>
-    public const string AgeVerificationStateInvalid = "AGE_VERIFICATION_STATE_INVALID";
-
-    /// <summary>The provider said the person is not an adult (only as <c>?error=</c> of the no-access page).</summary>
-    public const string AgeVerificationRefused = "AGE_VERIFICATION_REFUSED";
+    /// <summary>The user has not made the 18+ self-declaration yet.</summary>
+    public const string AgeDeclarationNotFound = "AGE_DECLARATION_NOT_FOUND";
 
     /// <summary>A user cannot report their own content.</summary>
     public const string ReportSelf = "REPORT_SELF";

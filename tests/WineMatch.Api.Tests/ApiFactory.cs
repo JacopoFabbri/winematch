@@ -85,7 +85,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ISocialClient>(Social);
             services.AddSingleton<IEventsClient>(Events);
             services.AddSingleton<IIdentityAdminClient>(Identity);
-            services.AddSingleton<IAgeCheckClient, DevelopmentAgeCheckClient>();
             services.AddSingleton<IOpenGraphClient>(OpenGraph);
             foreach (var consumer in services.Where(IsConsumer).ToList())
             {

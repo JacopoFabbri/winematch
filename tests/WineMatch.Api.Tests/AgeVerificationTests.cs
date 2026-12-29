@@ -20,38 +20,79 @@ public sealed class AgeVerificationTests(ApiFactory factory) : IClassFixture<Api
         }
     }
 
+    private static DateOnly Today
+    {
+        get
+        {
+            return DateOnly.FromDateTime(DateTime.UtcNow);
+        }
+    }
+
     [Fact]
-    public async Task AccountWithoutAccess_PassesTheCheck_GetsTheUserRole_AndLogsInAgain()
+    public async Task AdultDeclaration_IsSaved_GrantsTheUserRole_AndLogsInAgain()
+    {
+        var user = NewUser();
+        var cookie = factory.SessionCookie(user, NoAppRole);
+        var birthDate = Today.AddYears(-30);
+
+        var response = await DeclareAsync(cookie, birthDate, adult: true);
+        var result = await response.Content.ReadFromJsonAsync<AgeVerificationResult>(Json, Ct);
+        var saved = await GetAsync(cookie);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("/api/v1/auth/login?returnUrl=%2F", result!.RedirectUrl);
+        Assert.Contains(user + ":" + WineMatchRoles.User, factory.Identity.GrantedRoles);
+        Assert.Equal(birthDate, (await saved.Content.ReadFromJsonAsync<AgeDeclarationResult>(Json, Ct))!.BirthDate);
+    }
+
+    [Fact]
+    public async Task UnderEighteen_OrBoxNotTicked_IsRefusedField_ByField_WithoutTheRole()
     {
         var user = NewUser();
         var cookie = factory.SessionCookie(user, NoAppRole);
 
-        var start = await StartAsync(cookie);
-        var callback = await GetAsync(PathAndQuery(start.RedirectUrl), cookie);
+        var minor = await DeclareAsync(cookie, Today.AddYears(-18).AddDays(1), adult: true);
+        var unticked = await DeclareAsync(cookie, Today.AddYears(-30), adult: false);
 
-        Assert.Contains("/api/v1/age-verification/callback", start.RedirectUrl, StringComparison.Ordinal);
-        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
-        Assert.StartsWith("/api/v1/auth/login", callback.Headers.Location!.OriginalString, StringComparison.Ordinal);
-        Assert.Contains(user + ":" + WineMatchRoles.User, factory.Identity.GrantedRoles);
+        Assert.Equal(HttpStatusCode.BadRequest, minor.StatusCode);
+        Assert.Contains("\"key\":\"birthDate\"", await minor.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, unticked.StatusCode);
+        Assert.Contains("\"key\":\"adult\"", await unticked.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        Assert.DoesNotContain(user + ":" + WineMatchRoles.User, factory.Identity.GrantedRoles);
+        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(cookie)).StatusCode);
     }
 
     [Fact]
-    public async Task StateOfAnotherAccount_OrRefusal_GoesBackToTheNoAccessPage_WithoutTheRole()
+    public async Task EighteenToday_IsAnAdult()
     {
-        var (owner, other) = (NewUser(), NewUser());
-        var start = await StartAsync(factory.SessionCookie(owner, NoAppRole));
-        var stolen = await GetAsync(PathAndQuery(start.RedirectUrl), factory.SessionCookie(other, NoAppRole));
-        var refused = await GetAsync(PathAndQuery(start.RedirectUrl).Replace("outcome=adult", "outcome=minor", StringComparison.Ordinal), factory.SessionCookie(owner, NoAppRole));
-        var member = await StartAsync(factory.SessionCookie(NewUser()));
+        var response = await DeclareAsync(factory.SessionCookie(NewUser(), NoAppRole), Today.AddYears(-18), adult: true);
 
-        Assert.Equal("/no-access?error=AGE_VERIFICATION_STATE_INVALID", stolen.Headers.Location!.OriginalString);
-        Assert.Equal("/no-access?error=AGE_VERIFICATION_REFUSED", refused.Headers.Location!.OriginalString);
-        Assert.DoesNotContain(factory.Identity.GrantedRoles, IsOwnerOrOther);
-        Assert.Equal("/", member.RedirectUrl);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
 
-        bool IsOwnerOrOther(string grant)
+    [Fact]
+    public async Task AccountWithAccess_GoesHome_WithoutDeclaringAgain()
+    {
+        var response = await DeclareAsync(factory.SessionCookie(NewUser()), birthDate: null, adult: false);
+
+        Assert.Equal("/", (await response.Content.ReadFromJsonAsync<AgeVerificationResult>(Json, Ct))!.RedirectUrl);
+    }
+
+    [Fact]
+    public async Task WithoutTheIdentityAdminApi_NothingIsSaved()
+    {
+        var cookie = factory.SessionCookie(NewUser(), NoAppRole);
+        factory.Identity.Available = false;
+        try
         {
-            return grant.StartsWith(owner, StringComparison.Ordinal) || grant.StartsWith(other, StringComparison.Ordinal);
+            var response = await DeclareAsync(cookie, Today.AddYears(-30), adult: true);
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(cookie)).StatusCode);
+        }
+        finally
+        {
+            factory.Identity.Available = true;
         }
     }
 
@@ -60,24 +101,20 @@ public sealed class AgeVerificationTests(ApiFactory factory) : IClassFixture<Api
         return "user-" + Guid.NewGuid().ToString("N");
     }
 
-    private static string PathAndQuery(string url)
+    private async Task<HttpResponseMessage> DeclareAsync(string cookie, DateOnly? birthDate, bool adult)
     {
-        return new Uri(url).PathAndQuery;
-    }
-
-    private async Task<AgeVerificationStartResult> StartAsync(string cookie)
-    {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/age-verification");
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/age-verification/declaration")
+        {
+            Content = JsonContent.Create(new DeclareAgeV1Request(birthDate, adult), options: Json),
+        };
         request.Headers.Add("Cookie", cookie);
         request.Headers.Add("X-CSRF", "1");
-        var response = await factory.CreateNoRedirectClient().SendAsync(request, Ct);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<AgeVerificationStartResult>(Json, Ct))!;
+        return await factory.CreateNoRedirectClient().SendAsync(request, Ct);
     }
 
-    private async Task<HttpResponseMessage> GetAsync(string url, string cookie)
+    private async Task<HttpResponseMessage> GetAsync(string cookie)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/age-verification/declaration");
         request.Headers.Add("Cookie", cookie);
         return await factory.CreateNoRedirectClient().SendAsync(request, Ct);
     }

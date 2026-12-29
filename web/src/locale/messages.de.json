@@ -170,9 +170,6 @@
     "error.REPORT_ALREADY_REVIEWED": "Diese Meldung wurde bereits bearbeitet.",
     "error.REPORT_REMOVAL_UNSUPPORTED": "Dieser Inhalt kann hier nicht entfernt werden: Bearbeite ihn in der Keycloak-Konsole oder lege die Meldung ab.",
     "error.IDENTITY_UNAVAILABLE": "Der Kontodienst antwortet nicht. Versuche es später erneut.",
-    "error.AGE_VERIFICATION_UNAVAILABLE": "Die Altersprüfung ist noch nicht verfügbar. Versuche es später erneut.",
-    "error.AGE_VERIFICATION_STATE_INVALID": "Die Prüfung ist abgelaufen oder ungültig. Starte sie erneut.",
-    "error.AGE_VERIFICATION_REFUSED": "Die Prüfung hat deine Volljährigkeit nicht bestätigt: WineMatch ist nur für Volljährige.",
     "field.REQUIRED": "Pflichtfeld.",
     "field.TOO_SHORT": "Zu kurz.",
     "field.TOO_LONG": "Zu lang.",
@@ -370,8 +367,6 @@
     "3330126179944022959": "Du hast Zugang zu WineMatch",
     "8981005102575133448": "Zur Startseite",
     "8372497589885331652": "Altersprüfung",
-    "6069452140864832174": "Bei WineMatch geht es um Wein, Bier und Amari: Um hineinzukommen, musst du deine Volljährigkeit bestätigen. Ein externer Anbieter prüft dein Alter und teilt uns nur mit, ob du volljährig bist: Kein Dokument gelangt zu WineMatch.",
-    "2578642709347432762": "Alter bestätigen",
     "7329495284798404424": "Abmelden und ein anderes Konto verwenden",
     "4541845517043190089": "Melde dich an, um fortzufahren",
     "148159367182604893": "Benachrichtigungseinstellungen",
@@ -461,7 +456,6 @@
     "904112526655842550": "Im Pool sehen andere deine Karte, Name, Alter, Stadt und Bio, nie deine Fotos. Fotos und Beiträge sehen nur die Follower, die du angenommen hast. Öffentliche Events sieht jeder, private nur die Eingeladenen. Moderatoren sehen gemeldete Inhalte.",
     "8587612958795577691": "Anbieter",
     "1089775851245105316": "Das Scannen der Etiketten geschieht in deinem Browser: Das Foto wird nicht gesendet, nur der gelesene Text. Wenn du das Getränk vorschlägst, wird das Foto des Etiketts dem Vorschlag beigefügt und ist nach der Freigabe für alle sichtbar.",
-    "1254251079565847913": "Die Altersprüfung nutzt einen externen Anbieter, der uns nur „volljährig ja oder nein“ mitteilt.",
     "9102326760280800932": "Katalogdaten",
     "241636209710500033": " Der Katalog mit Weinen, Bieren und Amari nutzt auch offene Daten: Open Food Facts (Lizenz ODbL, Fotos CC BY-SA) und Wikidata (CC0, Fotos von Wikimedia Commons mit der jeweils angegebenen Lizenz). Importierte Getränke bleiben ungeprüft, bis ein Administrator sie kontrolliert. Die Etikettenfotos werden auf unseren Server kopiert: Dein Browser kontaktiert diese Seiten nicht. ",
     "621784735258628794": "Cookies und Browserspeicher",
@@ -562,6 +556,12 @@
     "1215905649181412193": "„{$INTERPOLATION}“ ist auf deiner Karte.",
     "3000800648916733470": " Alle ",
     "3352168043390316793": "{VAR_PLURAL, plural, =0 {Keine Getränke} =1 {1 Getränk} other {{INTERPOLATION} Getränke}}",
-    "6993201262648499075": "Weitere Getränke"
+    "6993201262648499075": "Weitere Getränke",
+    "error.AGE_DECLARATION_NOT_FOUND": "Du hast dein Alter noch nicht angegeben.",
+    "5641572129845941948": " WineMatch dreht sich um Wein, Bier und Amari und ist nur für Volljährige. Gib dein Geburtsdatum an und erkläre, dass du mindestens 18 bist: Die Erklärung wird mit Datum und Uhrzeit gespeichert. ",
+    "4080132013753751167": "Ich erkläre, volljährig zu sein",
+    "7343827108716524082": "Um einzutreten, musst du erklären, dass du volljährig bist.",
+    "5014767493744471965": "WineMatch betreten",
+    "4554398832072076662": "Die Volljährigkeit wird beim Eintritt erklärt: Wir speichern das angegebene Geburtsdatum sowie Datum und Uhrzeit der Erklärung, die mit dem Konto gelöscht werden."
   }
 }

@@ -170,9 +170,6 @@
     "error.REPORT_ALREADY_REVIEWED": "Esta denuncia ya se ha gestionado.",
     "error.REPORT_REMOVAL_UNSUPPORTED": "Este contenido no se puede eliminar desde aquí: gestiónalo desde la consola de Keycloak o archiva la denuncia.",
     "error.IDENTITY_UNAVAILABLE": "El servicio de cuentas no responde. Inténtalo más tarde.",
-    "error.AGE_VERIFICATION_UNAVAILABLE": "La verificación de la edad aún no está disponible. Inténtalo más adelante.",
-    "error.AGE_VERIFICATION_STATE_INVALID": "La verificación ha caducado o no es válida. Vuelve a empezarla.",
-    "error.AGE_VERIFICATION_REFUSED": "La verificación no ha confirmado tu mayoría de edad: WineMatch es solo para mayores de edad.",
     "field.REQUIRED": "Campo obligatorio.",
     "field.TOO_SHORT": "Demasiado corto.",
     "field.TOO_LONG": "Demasiado largo.",
@@ -370,8 +367,6 @@
     "3330126179944022959": "Tienes acceso a WineMatch",
     "8981005102575133448": "Ir al inicio",
     "8372497589885331652": "Verificación de edad",
-    "6069452140864832174": "WineMatch va de vino, cerveza y amari: para entrar hay que verificar la mayoría de edad. Un proveedor externo comprueba tu edad y solo nos dice si eres mayor de edad: ningún documento llega a WineMatch.",
-    "2578642709347432762": "Verificar la edad",
     "7329495284798404424": "Cerrar sesión y usar otra cuenta",
     "4541845517043190089": "Inicia sesión para continuar",
     "148159367182604893": "Ajustes de notificaciones",
@@ -461,7 +456,6 @@
     "904112526655842550": "En el pool los demás ven tu ficha, nombre, edad, ciudad y bio, nunca tus fotos. Las fotos y las publicaciones solo las ven los seguidores que has aceptado. Los eventos públicos los ve todo el mundo, los privados solo los invitados. Los moderadores ven el contenido denunciado.",
     "8587612958795577691": "Proveedores",
     "1089775851245105316": "El escaneo de etiquetas ocurre en tu navegador: la foto no se envía, solo el texto leído. Si propones la bebida, la foto de la etiqueta se adjunta a la propuesta y, una vez aprobada, todos la ven.",
-    "1254251079565847913": "La verificación de la edad usa un proveedor externo que solo nos comunica «mayor de edad sí o no».",
     "9102326760280800932": "Datos del catálogo",
     "241636209710500033": " El catálogo de vinos, cervezas y amari también usa datos abiertos: Open Food Facts (licencia ODbL, fotos CC BY-SA) y Wikidata (CC0, fotos de Wikimedia Commons con la licencia indicada junto a cada una). Las bebidas importadas quedan por verificar hasta que un administrador las revisa. Las fotos de las etiquetas se copian en nuestro servidor: tu navegador no contacta esos sitios. ",
     "621784735258628794": "Cookies y memoria del navegador",
@@ -562,6 +556,12 @@
     "1215905649181412193": "«{$INTERPOLATION}» está en tu ficha.",
     "3000800648916733470": " Todas ",
     "3352168043390316793": "{VAR_PLURAL, plural, =0 {Ninguna bebida} =1 {1 bebida} other {{INTERPOLATION} bebidas}}",
-    "6993201262648499075": "Más bebidas"
+    "6993201262648499075": "Más bebidas",
+    "error.AGE_DECLARATION_NOT_FOUND": "Todavía no has declarado tu edad.",
+    "5641572129845941948": " WineMatch habla de vino, cerveza y amargos y está reservado a mayores de edad. Indica tu fecha de nacimiento y declara que tienes al menos 18 años: la declaración se registra con fecha y hora. ",
+    "4080132013753751167": "Declaro que soy mayor de edad",
+    "7343827108716524082": "Para entrar debes declarar que eres mayor de edad.",
+    "5014767493744471965": "Entrar en WineMatch",
+    "4554398832072076662": "La mayoría de edad se declara al entrar: guardamos la fecha de nacimiento indicada y la fecha y hora de la declaración, que se eliminan con la cuenta."
   }
 }

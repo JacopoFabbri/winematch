@@ -67,6 +67,14 @@ public sealed class ProfilesDbContext : DbContext
         }
     }
 
+    public DbSet<AgeDeclaration> AgeDeclarations
+    {
+        get
+        {
+            return Set<AgeDeclaration>();
+        }
+    }
+
     public ProfilesDbContext(DbContextOptions<ProfilesDbContext> options) : base(options)
     {
     }
@@ -123,6 +131,11 @@ public sealed class ProfilesDbContext : DbContext
         follow.Property(f => f.Status).HasConversion<string>().HasMaxLength(EnumMaxLength);
         // Followers and requests of a user; the key already serves the users a user follows.
         follow.HasIndex(f => new { f.FolloweeId, f.Status });
+
+        var declaration = modelBuilder.Entity<AgeDeclaration>();
+        declaration.ToTable("age_declarations");
+        declaration.HasKey(d => d.UserId);
+        declaration.Property(d => d.UserId).HasMaxLength(Profile.UserIdMaxLength);
 
         var block = modelBuilder.Entity<Block>();
         block.ToTable("blocks");

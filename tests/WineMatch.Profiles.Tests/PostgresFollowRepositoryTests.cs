@@ -123,6 +123,22 @@ public sealed class PostgresFollowRepositoryTests : IAsyncLifetime
         Assert.Empty(export.Reports);
     }
 
+    [Fact]
+    public async Task AgeDeclaration_IsReplaced_Exported_AndDeleted()
+    {
+        RequireDocker();
+        var first = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+        await new PostgresAgeDeclarationRepository(NewContext()).SaveAsync(AgeDeclaration.Create("adult", new DateOnly(1980, 1, 2), first), Ct);
+        await new PostgresAgeDeclarationRepository(NewContext()).SaveAsync(AgeDeclaration.Create("adult", new DateOnly(1990, 3, 4), first.AddDays(1)), Ct);
+
+        var export = await new PostgresUserDataExportRepository(NewContext()).ExportAsync("adult", Ct);
+        var deleted = await new PostgresAgeDeclarationRepository(NewContext()).DeleteUserAsync("adult", Ct);
+
+        Assert.Equal(AgeDeclaration.Create("adult", new DateOnly(1990, 3, 4), first.AddDays(1)), export.AgeDeclaration);
+        Assert.Equal(1, deleted);
+        Assert.Null(await new PostgresAgeDeclarationRepository(NewContext()).GetAsync("adult", Ct));
+    }
+
     private static string FolloweeOf(Follow follow)
     {
         return follow.FolloweeId;

@@ -106,6 +106,20 @@ public sealed class ClientTests
     }
 
     [Fact]
+    public async Task Profiles_AgeDeclaration_PutsTheBody_AndReadsTheDeclarationAsTheServiceWritesIt()
+    {
+        var stub = new StubHandler("""{"userId":"a/b","birthDate":"1990-03-04","declaredAt":"2026-12-29T20:00:00+00:00"}""");
+        var client = new ProfilesClient(new HttpClient(stub) { BaseAddress = new Uri("http://profiles/") });
+
+        var declaration = await client.DeclareAgeAsync("a/b", new DeclareAgeDto(new DateOnly(1990, 3, 4), true), Ct);
+
+        Assert.Equal("/internal/profiles/users/a%2Fb/age-declaration", stub.Last!.RequestUri!.AbsolutePath);
+        Assert.Equal(HttpMethod.Put, stub.Last.Method);
+        Assert.Contains("\"birthDate\":\"1990-03-04\"", stub.LastBody, StringComparison.Ordinal);
+        Assert.Equal(new DateOnly(1990, 3, 4), declaration.BirthDate);
+    }
+
+    [Fact]
     public async Task Photon_ParsesCities_SkipsIncompleteOnes_AndCaches()
     {
         var stub = new StubHandler("""{"features":[{"geometry":{"coordinates":[9.1896346,45.4641943],"type":"Point"},"type":"Feature","properties":{"osm_type":"R","osm_id":44915,"name":"Milano","countrycode":"IT","state":"Lombardia","country":"Italia","type":"city"}},{"geometry":{"coordinates":[1,2]},"properties":{"osm_type":"N","osm_id":1,"name":"Senza paese"}}]}""");

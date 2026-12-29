@@ -23,6 +23,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { errorMessageOf, fieldErrorsOf } from '../../core/errors/error-messages';
 import { GENDER_LABELS } from '../../core/i18n/drink-labels';
 import { LanguageService } from '../../core/i18n/languages';
+import { adultLimit } from '../../core/adult-limit';
+import { AccountApi } from '../../core/api/account.api';
 
 /** Id of the "not specified" choice: the profile then has no gender. */
 const NO_GENDER = 'none';
@@ -40,6 +42,7 @@ const NO_GENDER = 'none';
 export class ProfileEdit implements OnInit {
   protected readonly deleting = signal(false);
   private readonly profiles = inject(ProfilesApi);
+  private readonly account = inject(AccountApi);
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
@@ -84,6 +87,8 @@ export class ProfileEdit implements OnInit {
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.error?.code === 'PROFILE_NOT_FOUND') {
         this.displayName.set(this.auth.displayName());
+        // The birth date of the 18+ declaration: the same person, no need to type it again.
+        this.birthDate.set((await this.account.ageDeclaration())?.birthDate ?? '');
         return;
       }
       this.error.set(errorMessageOf(error));
@@ -139,8 +144,3 @@ export class ProfileEdit implements OnInit {
 }
 
 /** Today minus 18 years, as yyyy-mm-dd. */
-function adultLimit(): string {
-  const today = new Date();
-  const limit = new Date(Date.UTC(today.getFullYear() - 18, today.getMonth(), today.getDate()));
-  return limit.toISOString().slice(0, 10);
-}

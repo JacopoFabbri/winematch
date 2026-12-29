@@ -1,49 +1,38 @@
 using WineMatch.Api.Clients.INT;
+using WineMatch.Api.Models.Profiles;
+using WineMatch.Api.Models.V1;
 using WineMatch.Api.Services.INT;
-using WineMatch.Api.SubServices.INT;
 using WineMatch.ServiceDefaults.Security;
 
 namespace WineMatch.Api.Services.IMPL;
 
 public sealed partial class AgeVerificationService : IAgeVerificationService
 {
-    private readonly IAgeCheckClient _provider;
+    private readonly IProfilesClient _profiles;
     private readonly IIdentityAdminClient _identity;
-    private readonly IAgeVerificationStateSubService _state;
     private readonly ILogger<AgeVerificationService> _logger;
 
-    public AgeVerificationService(IAgeCheckClient provider, IIdentityAdminClient identity, IAgeVerificationStateSubService state, ILogger<AgeVerificationService> logger)
+    public AgeVerificationService(IProfilesClient profiles, IIdentityAdminClient identity, ILogger<AgeVerificationService> logger)
     {
-        _provider = provider;
+        _profiles = profiles;
         _identity = identity;
-        _state = state;
         _logger = logger;
     }
 
-    public async Task<Uri> StartAsync(string userId, Uri callback, CancellationToken ct)
+    public async Task DeclareAsync(string userId, DeclareAgeV1Request request, CancellationToken ct)
     {
-        // Without the admin API the role could not be granted at the end: better not to start.
+        // Without the admin API the role could not be granted after saving: better not to start.
         await _identity.EnsureAvailableAsync(ct);
-        return await _provider.StartAsync(_state.Create(userId), callback, ct);
-    }
-
-    public async Task<bool> CompleteAsync(string userId, string? state, IQueryCollection callbackQuery, CancellationToken ct)
-    {
-        _state.EnsureValid(state, userId);
-        if (!await _provider.IsAdultAsync(callbackQuery, ct))
-        {
-            LogRefused(userId);
-            return false;
-        }
-
+        await _profiles.DeclareAgeAsync(userId, new DeclareAgeDto(request.BirthDate, request.Adult), ct);
         await _identity.AddRealmRoleAsync(userId, WineMatchRoles.User, ct);
-        LogVerified(userId);
-        return true;
+        LogDeclared(userId);
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Age verified for {UserId}: user role granted")]
-    private partial void LogVerified(string userId);
+    public Task<AgeDeclarationDto> GetAsync(string userId, CancellationToken ct)
+    {
+        return _profiles.GetAgeDeclarationAsync(userId, ct);
+    }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Age verification refused for {UserId}")]
-    private partial void LogRefused(string userId);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Adult age declared by {UserId}: user role granted")]
+    private partial void LogDeclared(string userId);
 }

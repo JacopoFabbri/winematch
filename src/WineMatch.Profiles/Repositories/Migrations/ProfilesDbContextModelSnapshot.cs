@@ -23,6 +23,23 @@ namespace WineMatch.Profiles.Repositories.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("WineMatch.Profiles.Models.AgeDeclaration", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateOnly>("BirthDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("DeclaredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("age_declarations", "profiles");
+                });
+
             modelBuilder.Entity("WineMatch.Profiles.Models.Block", b =>
                 {
                     b.Property<string>("BlockerId")

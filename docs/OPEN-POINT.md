@@ -8,8 +8,11 @@ Legenda della priorità: **P1** prima di aprire il sito al pubblico, **P2** pres
 
 ## 1. Lancio pubblico (bloccano l'apertura)
 
-### 1.1 Fornitore della verifica 18+ — P1
-Oggi in produzione nessun account nuovo entra (`AGE_VERIFICATION_UNAVAILABLE`); l'astrazione `IAgeCheckClient` è pronta.
+### ~~1.1 Fornitore della verifica 18+~~ → ✅ autodichiarazione (29/12/2026)
+Scelta dell'utente: solo autodichiarazione (opzione C), con la data di nascita (almeno 18 anni) e la spunta
+"Dichiaro di essere maggiorenne", registrate in Profiles con data e ora. SPID/CIE (B) non si fa: richiederebbe
+l'accreditamento come fornitore di servizi o un aggregatore a pagamento. Il fornitore esterno e il suo flusso sono
+stati tolti dal codice. Se un giorno si aggiunge SPID/CIE: segno "età verificata" sul profilo (scelta dell'utente).
 - **A ★** Fornitore a doppio anonimato già usato in Italia per le regole AGCOM (es. app di identità digitale o
   verifica con documento + selfie di un fornitore europeo): l'app riceve solo "maggiorenne sì/no". Costo per verifica.
 - **B** SPID/CIE con solo l'attributo dell'età: gratis o quasi, ma solo per residenti in Italia (il sito è in 5 lingue).
@@ -17,9 +20,9 @@ Oggi in produzione nessun account nuovo entra (`AGE_VERIFICATION_UNAVAILABLE`); 
 
 Da decidere: fornitore, budget per verifica, paesi coperti. Poi: client vero, pagina privacy, test end-to-end.
 
-### 1.2 Privacy policy completa — P1
-Fatto il 29/12/2026 (parte tecnica): Brevo e Photon di komoot citati per nome, diritto di scaricare i dati.
-Mancano titolare e contatto, luogo dei server (da confermare: il datacenter Contabo del VPS), fornitore 18+, base giuridica.
+### 1.2 Privacy policy completa — P1 (scelta: A)
+Fatto il 29/12/2026 (parte tecnica, compresa l'autodichiarazione 18+): Brevo e Photon di komoot citati per nome, diritto di scaricare i dati.
+**Da te:** titolare e contatto, luogo dei server (da confermare: il datacenter Contabo del VPS), base giuridica.
 - **A ★** La completi tu con i dati del titolare; io preparo le sezioni tecniche (dati, durate, fornitori, fonti del catalogo).
 - **B** Generatore a pagamento (iubenda o simili) collegato dalla pagina.
 
@@ -203,7 +206,7 @@ maniglia; ↑/↓ restano per la tastiera.
 ## Ordine proposto
 
 1. **Subito:** ~~1.6~~, ~~6.1~~ fatti; 5.6 da fare a mano (vedi sopra).
-2. **Prima del lancio:** ~~1.3~~ fatto; 1.4 in Report-Only (resta il passaggio a bloccante); 1.1, 1.2, 1.5
-   aspettano le tue decisioni (fornitore 18+, titolare per la privacy, R2); 5.7 consigliato.
+2. **Prima del lancio:** ~~1.3~~ fatto; 1.4 in Report-Only (resta il passaggio a bloccante); ~~1.1~~ fatto; 1.2 aspetta i dati
+   del titolare; 1.5 aspetta la scelta su R2; 5.7 consigliato.
 3. **Dopo il lancio:** 2.1, 2.3, 3.1, 4.4, 5.2, 5.3.
 4. **Quando serve:** tutto il resto (P3).

@@ -10,6 +10,7 @@ namespace WineMatch.Api.Tests.Fakes;
 public sealed class FakeProfilesClient : IProfilesClient
 {
     private readonly Dictionary<string, ProfileDto> _profiles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, AgeDeclarationDto> _declarations = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<TasteEntryDto>> _cards = new(StringComparer.Ordinal);
     private readonly HashSet<(string Follower, string Followee)> _accepted = [];
     private readonly Dictionary<string, List<ProfilePhotoDto>> _photos = new(StringComparer.Ordinal);
@@ -60,6 +61,48 @@ public sealed class FakeProfilesClient : IProfilesClient
         }
 
         throw new WineMatchException(ErrorCodes.ProfileNotFound, "missing", StatusCodes.Status404NotFound);
+    }
+
+    /// <summary>Same checks as Profiles: 18+ birth date and the ticked box, else VALIDATION_FAILED with the problems.</summary>
+    public Task<AgeDeclarationDto> DeclareAgeAsync(string userId, DeclareAgeDto request, CancellationToken ct)
+    {
+        var problems = new List<FieldProblem>();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (request.BirthDate is not { } birthDate)
+        {
+            problems.Add(FieldProblem.Create("birthDate", FieldErrorCodes.Required));
+        }
+        else if (new BirthDate(birthDate).AgeOn(today) < 18)
+        {
+            problems.Add(FieldProblem.Create("birthDate", FieldErrorCodes.OutOfRange));
+        }
+
+        if (!request.Adult)
+        {
+            problems.Add(FieldProblem.Create("adult", FieldErrorCodes.Required));
+        }
+
+        if (problems.Count > 0)
+        {
+            throw new WineMatchException(
+                ErrorCodes.ValidationFailed,
+                "invalid",
+                extensions: new Dictionary<string, object?> { [ProblemDetailsExtensionKeys.Problems] = problems });
+        }
+
+        var declaration = new AgeDeclarationDto(userId, request.BirthDate!.Value, DateTimeOffset.UtcNow);
+        _declarations[userId] = declaration;
+        return Task.FromResult(declaration);
+    }
+
+    public Task<AgeDeclarationDto> GetAgeDeclarationAsync(string userId, CancellationToken ct)
+    {
+        if (!_declarations.TryGetValue(userId, out var declaration))
+        {
+            throw new WineMatchException(ErrorCodes.AgeDeclarationNotFound, "none", StatusCodes.Status404NotFound);
+        }
+
+        return Task.FromResult(declaration);
     }
 
     public Task<ProfileDto> SaveAsync(string userId, SaveProfileDto request, CancellationToken ct)

@@ -70,6 +70,9 @@ builder.Services.AddScoped<ITasteCardService, TasteCardService>();
 builder.Services.AddScoped<IUserDataExportRepository, PostgresUserDataExportRepository>();
 builder.Services.AddScoped<IUserDataExportSubService, UserDataExportSubService>();
 builder.Services.AddScoped<IUserDataExportService, UserDataExportService>();
+builder.Services.AddScoped<IAgeDeclarationRepository, PostgresAgeDeclarationRepository>();
+builder.Services.AddScoped<IAgeDeclarationSubService, AgeDeclarationSubService>();
+builder.Services.AddScoped<IAgeDeclarationService, AgeDeclarationService>();
 
 // Hosted services: development loads the test accounts at startup.
 builder.Services.AddHostedService<TestAccountSeedHostedService>();

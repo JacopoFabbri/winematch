@@ -27,6 +27,16 @@ public sealed class ProfilesClient : DownstreamClient, IProfilesClient
         return PutAsync<SaveProfileDto, ProfileDto>(Base + Uri.EscapeDataString(userId), request, ct);
     }
 
+    public Task<AgeDeclarationDto> DeclareAgeAsync(string userId, DeclareAgeDto request, CancellationToken ct)
+    {
+        return PutAsync<DeclareAgeDto, AgeDeclarationDto>(AgeDeclaration(userId), request, ct);
+    }
+
+    public Task<AgeDeclarationDto> GetAgeDeclarationAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<AgeDeclarationDto>(AgeDeclaration(userId), ct);
+    }
+
     public Task<TasteCardPageDto> ListCardAsync(string userId, DrinkCategory category, int? page, int? pageSize, CancellationToken ct)
     {
         var query = "?category=" + category;
@@ -259,5 +269,10 @@ public sealed class ProfilesClient : DownstreamClient, IProfilesClient
     private static string Vintage(string userId, Guid drinkId, int year)
     {
         return Entry(userId, drinkId) + "/vintages/" + year.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static string AgeDeclaration(string userId)
+    {
+        return Base + "users/" + Uri.EscapeDataString(userId) + "/age-declaration";
     }
 }

@@ -60,9 +60,7 @@ Sorgente dei codici: `src/WineMatch.ServiceDefaults/Errors/ErrorCodes.cs`.
 | `REPORT_ALREADY_REVIEWED` | 409 | Segnalazione già gestita o archiviata |
 | `REPORT_REMOVAL_UNSUPPORTED` | 409 | "Rimuovi" su un profilo o una chat: si gestiscono dalla console di Keycloak |
 | `IDENTITY_UNAVAILABLE` | 503 | L'API admin di Keycloak è spenta o non risponde (cancellazione account, verifica dell'età) |
-| `AGE_VERIFICATION_UNAVAILABLE` | 503 | Nessun fornitore della verifica 18+ configurato |
-| `AGE_VERIFICATION_STATE_INVALID` | 400 | Ritorno dal fornitore con uno stato falso, scaduto o di un altro account (anche come `?error=` di `/no-access`) |
-| `AGE_VERIFICATION_REFUSED` | — | Solo come `?error=` di `/no-access`: il fornitore non ha confermato la maggiore età |
+| `AGE_DECLARATION_NOT_FOUND` | 404 | L'account non ha ancora fatto l'autodichiarazione 18+ (o è stato creato dall'admin) |
 | `MESSAGE_PROCESSING_FAILED` | — | Solo nei log: un messaggio RabbitMQ è finito nella coda degli scartati (DLQ) dopo i tentativi |
 
 ## Errori per campo

@@ -57,9 +57,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   REPORT_ALREADY_REVIEWED: $localize`:@@error.REPORT_ALREADY_REVIEWED:Questa segnalazione è già stata gestita.`,
   REPORT_REMOVAL_UNSUPPORTED: $localize`:@@error.REPORT_REMOVAL_UNSUPPORTED:Questo contenuto non si può rimuovere da qui: gestiscilo dalla console di Keycloak o archivia la segnalazione.`,
   IDENTITY_UNAVAILABLE: $localize`:@@error.IDENTITY_UNAVAILABLE:Il servizio degli account non risponde. Riprova più tardi.`,
-  AGE_VERIFICATION_UNAVAILABLE: $localize`:@@error.AGE_VERIFICATION_UNAVAILABLE:La verifica dell'età non è ancora disponibile. Riprova più avanti.`,
-  AGE_VERIFICATION_STATE_INVALID: $localize`:@@error.AGE_VERIFICATION_STATE_INVALID:La verifica è scaduta o non è valida. Ricominciala.`,
-  AGE_VERIFICATION_REFUSED: $localize`:@@error.AGE_VERIFICATION_REFUSED:La verifica non ha confermato la maggiore età: WineMatch è riservato ai maggiorenni.`,
+  AGE_DECLARATION_NOT_FOUND: $localize`:@@error.AGE_DECLARATION_NOT_FOUND:Non hai ancora dichiarato la tua età.`,
 };
 
 /** Texts of the per-field codes of a VALIDATION_FAILED (`problems: [{ key, code }]`). */

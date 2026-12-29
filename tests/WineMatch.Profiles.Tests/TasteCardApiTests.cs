@@ -160,7 +160,7 @@ public sealed class TasteCardApiTests : IClassFixture<ProfilesFactory>
         var result = await (await client.DeleteAsync($"internal/profiles/users/{userId}/data", Ct)).Content.ReadFromJsonAsync<UserDataDeletion>(Json.Options, Ct);
         var summary = await client.GetFromJsonAsync<TasteCardSummary>($"internal/profiles/{userId}/card/summary", Json.Options, Ct);
 
-        Assert.Equal(new UserDataDeletion(0, 1, 1, 0, 0, 0, 0), result);
+        Assert.Equal(new UserDataDeletion(0, 1, 1, 0, 0, 0, 0, 0), result);
         Assert.Equal(new TasteCardSummary(0, 0, 0), summary);
     }
 
