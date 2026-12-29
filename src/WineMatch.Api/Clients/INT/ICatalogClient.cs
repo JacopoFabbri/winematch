@@ -14,6 +14,9 @@ public interface ICatalogClient
     Task<IReadOnlyList<CatalogDrink>> GetManyAsync(IReadOnlyList<Guid> ids, CancellationToken ct);
 
     /// <summary>Throws <c>VALIDATION_FAILED</c> with the <c>problems</c>.</summary>
+    /// <summary>The approved drinks a label is about. VALIDATION_FAILED (<c>text</c>) for an empty or too long text.</summary>
+    Task<CatalogLabelMatchResult> MatchLabelAsync(CatalogLabelMatchRequest request, CancellationToken ct);
+
     Task<CatalogDrink> ProposeAsync(CatalogProposeRequest request, CancellationToken ct);
 
     Task<CatalogDrinkPage> ListProposedByAsync(string userId, int? page, int? pageSize, CancellationToken ct);

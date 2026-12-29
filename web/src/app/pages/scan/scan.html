@@ -1,0 +1,99 @@
+<ui-page width="narrow">
+  <ui-page-header
+    i18n-title
+    title="Scansiona un'etichetta"
+    i18n-subtitle
+    subtitle="La foto resta sul tuo dispositivo: il testo si legge nel browser e si cerca nel catalogo."
+  />
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+  @if (notice(); as message) {
+    <ui-alert tone="success">{{ message }}</ui-alert>
+  }
+
+  <ui-card>
+    <div class="stack">
+      <ui-choice-cards i18n-legend legend="Cosa stai scansionando" [options]="categoryOptions" [value]="category()" (valueChange)="setCategory($event)" />
+
+      <ui-image-picker
+        i18n-label
+        label="Foto dell'etichetta"
+        shape="wide"
+        [accept]="photoTypes"
+        acceptName="JPEG, PNG, WebP"
+        [maxBytes]="maxBytes"
+        [busy]="reading()"
+        [progress]="progress()"
+        i18n-hint
+        hint="Inquadra l'etichetta da vicino, dritta e con buona luce. La prima scansione scarica il lettore (circa 7 MB)."
+        (picked)="picked($event)"
+        (removed)="removed()"
+        (rejected)="rejected($event)"
+      />
+
+      @if (reading()) {
+        <p role="status" i18n>Sto leggendo l'etichetta…</p>
+      }
+      @if (unreadable()) {
+        <ui-alert tone="info" i18n>Non riesco a leggere l'etichetta: scrivi tu nome e produttore qui sotto.</ui-alert>
+      }
+
+      <form class="stack" (ngSubmit)="search()">
+        <ui-field i18n-label label="Testo dell'etichetta" i18n-hint hint="Correggi quello che è stato letto male, poi cerca.">
+          <textarea uiInput name="text" rows="4" [maxlength]="maxText" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
+        </ui-field>
+        <div class="actions">
+          <button uiButton type="submit" [disabled]="!canSearch()" i18n>Cerca nel catalogo</button>
+        </div>
+      </form>
+    </div>
+  </ui-card>
+
+  @if (result(); as found) {
+    <ui-card>
+      <div class="stack">
+        @if (readValues(); as values) {
+          <p class="read">{{ values }}</p>
+        }
+        @if (found.items.length) {
+          <h2 class="title" i18n>È una di queste?</h2>
+          <div class="results" role="list">
+            @for (match of found.items; track match.drink.id) {
+              <button
+                uiButton
+                type="button"
+                role="listitem"
+                class="result"
+                [variant]="chosen()?.drink?.id === match.drink.id ? 'primary' : 'secondary'"
+                [attr.aria-pressed]="chosen()?.drink?.id === match.drink.id"
+                (click)="chosen.set(match)"
+              >
+                <span>
+                  <strong>{{ match.drink.name }}</strong><br />
+                  <small>{{ details(match) }}</small>
+                </span>
+                <ui-chip size="sm" tone="soft">{{ match.score }}%</ui-chip>
+              </button>
+            }
+          </div>
+        } @else {
+          <ui-empty-state i18n-message message="Nessuna bevanda del catalogo corrisponde a questa etichetta." />
+        }
+
+        @if (chosen(); as match) {
+          <div class="actions">
+            <button uiButton type="button" variant="secondary" (click)="writePost()" i18n>Scrivi un post</button>
+            <button uiButton type="button" [disabled]="adding()" (click)="addToCard()" i18n>Aggiungi alla scheda</button>
+          </div>
+        }
+        <div class="actions">
+          <button uiButton type="button" variant="ghost" size="sm" (click)="manual.set(true)" i18n>Non è qui: cerca o proponi a mano</button>
+        </div>
+      </div>
+    </ui-card>
+  }
+
+  <app-add-drink-dialog [(open)]="manual" [category]="category()" (added)="onManualAdded()" />
+</ui-page>

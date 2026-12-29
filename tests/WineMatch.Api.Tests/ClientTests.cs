@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using WineMatch.Api.Clients;
 using WineMatch.Api.Clients.IMPL;
+using WineMatch.Api.Models.Catalog;
 using WineMatch.Api.Models.Chat;
 using WineMatch.Api.Models.Events;
 using WineMatch.Api.Models.Notifications;
@@ -32,6 +33,19 @@ public sealed class ClientTests
         Assert.Equal("/internal/drinks?q=ca%27%20del%20bosco%20%26%20co&category=Wine&page=2", stub.Last!.RequestUri!.PathAndQuery);
         Assert.Equal(DrinkCategory.Wine, page.Items[0].Category);
         Assert.True(page.Items[0].IsApproved);
+    }
+
+    [Fact]
+    public async Task Catalog_LabelMatches_PostsTheText_AndReadsTheMatches()
+    {
+        var stub = new StubHandler("""{"items":[{"drink":{"id":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","category":"Wine","name":"Único","producer":"Vega Sicilia","style":null,"country":"ES","region":null,"abv":null,"status":"Approved"},"score":88}],"vintage":2012,"abv":14.5}""");
+        var client = new CatalogClient(new HttpClient(stub) { BaseAddress = new Uri("http://catalog/") });
+
+        var result = await client.MatchLabelAsync(new CatalogLabelMatchRequest("VEGA SICILIA UNICO 2012", DrinkCategory.Wine), Ct);
+
+        Assert.Equal(HttpMethod.Post, stub.Last!.Method);
+        Assert.Equal("/internal/drinks/label-matches", stub.Last.RequestUri!.PathAndQuery);
+        Assert.Equal((88, "Único", 2012, 14.5m), (result.Items[0].Score, result.Items[0].Drink.Name, result.Vintage, result.Abv));
     }
 
     [Fact]

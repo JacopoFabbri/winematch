@@ -37,6 +37,21 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "worker.min.js",
+                "input": "node_modules/tesseract.js/dist",
+                "output": "ocr"
+              },
+              {
+                "glob": "tesseract-core*-lstm.wasm.js",
+                "input": "node_modules/tesseract.js-core",
+                "output": "ocr/core"
+              },
+              {
+                "glob": "eng.traineddata.gz",
+                "input": "node_modules/@tesseract.js-data/eng/4.0.0_best_int",
+                "output": "ocr/lang"
               }
             ],
             "styles": [
@@ -45,7 +60,11 @@
             "polyfills": [
               "@angular/localize/init"
             ],
-            "i18nMissingTranslation": "error"
+            "i18nMissingTranslation": "error",
+            "allowedCommonJsDependencies": [
+              "tesseract.js",
+              "regenerator-runtime"
+            ]
           },
           "configurations": {
             "production": {

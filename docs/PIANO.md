@@ -1,6 +1,6 @@
 # WineMatch — piano
 
-> **Stato (29/12/2026):** Passo 0 e fasi 1-6 completati. Fase 6: servizio Events (eventi con foto, date, città e luogo OSM, pubblici/privati, opzioni dell'organizzatore, inviti, risposte, commenti), sezione Eventi con filtri, eventi nel profilo e nella pool (circa 1 card su 10), invito dalla pool in chat, "Inviti ricevuti", import dall'anteprima di Instagram/Facebook, tre notifiche nuove, eventi d'esempio per Prova e Prova2. Prossima: fase 7 (scansione etichette). Gli open point delle fasi 5 e 6 sono in fondo.
+> **Stato (29/12/2026):** Passo 0 e fasi 1-7 completati. Fase 7: scansione delle etichette con OCR nel browser (Tesseract, la foto non lascia il dispositivo), testo modificabile, ricerca nel catalogo con punteggio, annata e gradazione lette dall'etichetta, conferma con "Aggiungi alla scheda" o "Scrivi un post" (precompilato). Prossima: fase 8 (sicurezza e legale). Fase 6: servizio Events (eventi con foto, date, città e luogo OSM, pubblici/privati, opzioni dell'organizzatore, inviti, risposte, commenti), sezione Eventi con filtri, eventi nel profilo e nella pool (circa 1 card su 10), invito dalla pool in chat, "Inviti ricevuti", import dall'anteprima di Instagram/Facebook, tre notifiche nuove, eventi d'esempio per Prova e Prova2. Gli open point delle fasi 5, 6 e 7 sono in fondo.
 >
 > **Cifratura delle chat (decisa con l'utente):** MLS (RFC 9420) con `ts-mls` (MIT, senza audit indipendente), suite `MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519`. Ogni browser è un dispositivo; la chat è un gruppo MLS dei dispositivi dei due partecipanti; il server ordina i commit per epoca e conserva solo testo cifrato. Limiti noti:
 > - **directory delle chiavi fidata:** le chiavi pubbliche dei dispositivi vengono dal server; un server disonesto potrebbe aggiungere un proprio dispositivo. Manca ancora la verifica delle chiavi tra persone (codice di sicurezza);
@@ -170,7 +170,10 @@ Comandi (come da skill `k3s-cluster` li esegue l'utente, uno alla volta con il c
    - **Import:** solo link `https` di Instagram e Facebook; il gateway legge l'anteprima Open Graph (titolo, descrizione, immagine) seguendo i redirect a mano solo verso gli stessi siti, al più 1 MB di pagina e 5 MB di immagine, connettendosi solo a indirizzi pubblici (niente rete interna, cluster o metadati cloud). Se non legge nulla l'utente compila a mano.
    - Notifiche nuove: invito ricevuto (solo inoltro: dalla pool c'è già la chat), risposta Partecipo/Forse a un tuo evento (ritirata se la risposta cambia), commento a un tuo evento; un evento cancellato toglie le sue notifiche.
    - Account di prova: un evento pubblico di Prova (risposte e lista visibili) e uno privato di Prova2 (risposte, gli invitati possono invitare), ognuno con l'altro invitato; foto segnaposto. Idempotente con id fissi.
-7. **Scansione etichette**: upload foto, riconoscimento, match nel catalogo, conferma.
+7. ✅ **Scansione etichette**: upload foto, riconoscimento, match nel catalogo, conferma.
+   - **Riconoscimento nel browser** (default scelto, vedi open point): `tesseract.js` (Apache-2.0, WebAssembly) con il modello inglese `4.0.0_best_int` (alfabeto latino, ~3 MB). Motore e modello sono serviti dal sito stesso in `/ocr/` (nessuna CDN) e scaricati solo alla prima scansione; il browser tiene il modello in IndexedDB. La foto viene ridotta a 2000 px e **non lascia mai il dispositivo**: al server arriva solo il testo, che l'utente può correggere.
+   - **Match nel Catalog** (`POST internal/drinks/label-matches`, dal gateway `POST api/v1/drinks/label-matches` con `{ text, category }`): il testo si normalizza come la ricerca (minuscolo, senza accenti); le 6 parole più lunghe che non sono rumore (tipi, menzioni legali, unità, parole come tenuta/cantina, in 5 lingue) cercano i candidati con la ricerca a trigrammi (15 per parola); ogni candidato ha un punteggio 0-100 = quota delle lettere del nome presenti nell'etichetta × 70 + quota di quelle del produttore × 30 (solo nome se manca il produttore), con un errore OCR tollerato nelle parole di 5+ lettere; si propongono i 5 migliori con almeno 30, così basta il nome letto bene (70) e il solo produttore propone i suoi vini (30). Annata = primo anno tra 1950 e l'anno corrente; gradazione = prima percentuale fino a 80. Testo vuoto o oltre 4000 caratteri: `VALIDATION_FAILED`.
+   - **Pagina `/scan`** ("Scansiona" nel menu): categoria, foto con avanzamento, testo letto modificabile, risultati con punteggio, annata e gradazione lette; con una bevanda scelta "Aggiungi alla scheda" (voto 70, modificabile dalla scheda) o "Scrivi un post" (apre il nuovo post con bevanda e annata già scelte, `?drinkId=&vintage=`); se non c'è, "cerca o proponi a mano" apre la stessa finestra della scheda.
 8. **Sicurezza e legale**: verifica 18+, blocca/segnala, moderazione, cancellazione account, privacy policy.
 9. **Produzione**: `apps/winematch/` nel repo `k8s-lab-01` (Flux, SOPS, Ingress su `winematch.app.pacoaccess.com`), RabbitMQ nel cluster, database nel backup notturno su R2.
 
@@ -178,7 +181,6 @@ Dopo l'approvazione si parte dalla **fase 1** e si salva questo piano in `docs/P
 
 ## Punti ancora da confermare (da chiedere prima della fase relativa, non inventare)
 
-- Scansione etichette: quale servizio di riconoscimento (costi).
 - Verifica 18+: quale fornitore.
 
 ## Open point (lasciati aperti dopo la fase 4)
@@ -217,6 +219,16 @@ Default scelti, reversibili; da confermare con l'utente:
 - **cancellazione dei dati utente (fase 8):** Events espone già `DELETE internal/events/users/{id}/data` (restituisce anche le foto da cancellare), ma manca l'orchestrazione nel gateway;
 - **import:** Instagram e Facebook spesso rispondono solo a utenti autenticati: in quel caso l'import non trova nulla e si compila a mano. In produzione le richieste partono dall'IP del cluster;
 - **produzione (fase 9):** il servizio Events va aggiunto ai manifest; le foto degli eventi vanno sullo stesso volume (con backup) delle altre.
+
+## Open point (lasciati aperti dopo la fase 7)
+
+Default scelti, reversibili; da confermare con l'utente:
+- **servizio di riconoscimento:** non è stato scelto un fornitore a pagamento (era "da chiedere"); il default è gratuito e privato (OCR nel browser). Se le etichette artistiche o in corsivo si leggono male, si può aggiungere un modello di visione sul server (es. Claude o Google Vision) con un endpoint `POST api/v1/drinks/label-scan` che riceve la foto e restituisce lo stesso risultato: costa per scansione e manda la foto a terzi, quindi va deciso con l'utente e scritto nella privacy policy (fase 8);
+- **solo modello inglese:** legge l'alfabeto latino (accenti compresi in modo approssimativo, la ricerca li ignora comunque); per etichette in greco, cirillico o giapponese servirebbero altri modelli;
+- **peso degli asset:** il motore e il modello (~15 MB per lingua di build, perché ogni lingua ha la sua cartella) finiscono nell'immagine web; il browser li scarica solo alla prima scansione;
+- **CSP:** il sito non ha ancora una Content-Security-Policy; quando si aggiunge (fase 8/9) servono `worker-src 'self'` e `'wasm-unsafe-eval'` per il WebAssembly dell'OCR;
+- **una bevanda alla volta:** una foto con più bottiglie propone le bevande trovate, ma se ne conferma una;
+- **la scansione non salva nulla:** né la foto né il testo; il voto di "Aggiungi alla scheda" è 70 e si cambia dalla scheda.
 
 ## Note da tenere presenti
 

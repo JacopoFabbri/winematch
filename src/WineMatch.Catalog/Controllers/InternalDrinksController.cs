@@ -26,6 +26,13 @@ public sealed class InternalDrinksController : ControllerBase
         return _drinks.SearchAsync(q, category, page, pageSize, ct);
     }
 
+    /// <summary>The drinks a label is about, from the text read on it (OCR in the browser or a provider).</summary>
+    [HttpPost("label-matches")]
+    public Task<LabelMatchResult> MatchLabel(LabelMatchRequest request, CancellationToken ct)
+    {
+        return _drinks.MatchLabelAsync(request, ct);
+    }
+
     [HttpGet("{id:guid}")]
     public Task<DrinkView> Get(Guid id, CancellationToken ct)
     {

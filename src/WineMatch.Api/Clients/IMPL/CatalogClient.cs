@@ -35,6 +35,11 @@ public sealed class CatalogClient : DownstreamClient, ICatalogClient
         return await PostAsync<CatalogBatchRequest, List<CatalogDrink>>(Base + "/batch", new CatalogBatchRequest(ids), ct);
     }
 
+    public Task<CatalogLabelMatchResult> MatchLabelAsync(CatalogLabelMatchRequest request, CancellationToken ct)
+    {
+        return PostAsync<CatalogLabelMatchRequest, CatalogLabelMatchResult>(Base + "/label-matches", request, ct);
+    }
+
     public Task<CatalogDrink> ProposeAsync(CatalogProposeRequest request, CancellationToken ct)
     {
         return PostAsync<CatalogProposeRequest, CatalogDrink>(Base + "/proposals", request, ct);

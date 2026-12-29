@@ -10,6 +10,21 @@ export type DrinkStatus = 'Approved' | 'Pending' | 'Rejected';
 export type Gender = 'Man' | 'Woman' | 'NonBinary';
 export const GENDERS: readonly Gender[] = ['Man', 'Woman', 'NonBinary'];
 
+/** Longest label text the catalog reads (the same limit as the server). */
+export const LABEL_TEXT_MAX = 4000;
+
+/** A drink of the catalog for a scanned label; `score` is how much of its name and producer the label shows, 0-100. */
+export interface LabelMatch {
+  readonly drink: Drink;
+  readonly score: number;
+}
+
+export interface LabelMatches {
+  readonly items: readonly LabelMatch[];
+  readonly vintage: number | null;
+  readonly abv: number | null;
+}
+
 export interface Drink {
   readonly id: string;
   readonly category: DrinkCategory;

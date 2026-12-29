@@ -39,6 +39,16 @@ public sealed class V1Mapper : IV1Mapper
         return new DrinkPageResult(page.Items.Select(ToDrink).ToList(), page.Page, page.PageSize, page.Total);
     }
 
+    public CatalogLabelMatchRequest ToLabelMatchRequest(LabelMatchV1Request request)
+    {
+        return new CatalogLabelMatchRequest(request.Text, request.Category);
+    }
+
+    public LabelMatchesResult ToLabelMatches(CatalogLabelMatchResult result)
+    {
+        return new LabelMatchesResult(result.Items.Select(ToLabelMatch).ToList(), result.Vintage, result.Abv);
+    }
+
     public CatalogProposeRequest ToProposal(Guid id, string userId, ProposeDrinkV1Request request)
     {
         return new CatalogProposeRequest(id, userId, request.Category, request.Name, request.Producer, request.Style, request.Country, request.Region, request.Abv);
@@ -142,6 +152,11 @@ public sealed class V1Mapper : IV1Mapper
     {
         return new SavePoolSettingsDto(
             request.CountryCode, request.CityOsmId, request.CityName, request.MinAge, request.MaxAge, request.Genders, request.SimilarPercent);
+    }
+
+    private LabelMatchItemResult ToLabelMatch(CatalogLabelMatch match)
+    {
+        return new LabelMatchItemResult(ToDrink(match.Drink), match.Score);
     }
 
     private static CityResult ToCity(ProfileCity city)

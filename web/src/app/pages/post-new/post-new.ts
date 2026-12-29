@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -38,6 +38,10 @@ export class PostNew implements OnInit {
   private readonly router = inject(Router);
   private readonly language = inject(LanguageService);
 
+  /** From a label scan (query string): the drink already chosen and the vintage read on the label. */
+  readonly drinkId = input<string | undefined>(undefined);
+  readonly vintageParam = input<string | undefined>(undefined, { alias: 'vintage' });
+
   protected readonly minScore = MIN_SCORE;
   protected readonly maxScore = MAX_SCORE;
   protected readonly minVintage = MIN_VINTAGE;
@@ -65,6 +69,7 @@ export class PostNew implements OnInit {
   protected readonly canSave = computed(() => this.drink() !== null && this.photo() !== null && !this.saving());
 
   async ngOnInit(): Promise<void> {
+    await this.prefill();
     try {
       this.mutuals.set(await this.api.mutuals());
     } catch {
@@ -134,6 +139,22 @@ export class PostNew implements OnInit {
       this.fieldErrors.set(fieldErrorsOf(error));
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  private async prefill(): Promise<void> {
+    const vintage = Number(this.vintageParam());
+    if (Number.isInteger(vintage) && vintage >= MIN_VINTAGE && vintage <= this.maxVintage) {
+      this.vintage.set(vintage);
+    }
+    const drinkId = this.drinkId();
+    if (!drinkId) {
+      return;
+    }
+    try {
+      this.drink.set(await this.catalog.get(drinkId));
+    } catch {
+      // A drink that is gone is chosen again by hand.
     }
   }
 

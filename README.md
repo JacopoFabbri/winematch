@@ -54,6 +54,9 @@ dotnet run
 - Eventi: anche le loro foto le riceve il gateway (`event-photos/`); Events salva solo id e misure. L'import da un link
   legge solo l'anteprima Open Graph di Instagram e Facebook, mai indirizzi privati. Il seed crea un evento pubblico di
   `prova` e uno privato di `prova2`, ognuno con l'altro tra gli invitati (in "Inviti ricevuti").
+- Scansione etichette (`/scan`): il testo lo legge il browser con `tesseract.js`; motore e modello inglese sono copiati
+  da `node_modules` in `/ocr/` dalla build (`angular.json`, assets) e scaricati solo alla prima scansione. Al server
+  arriva solo il testo (`POST /api/v1/drinks/label-matches`), mai la foto.
 
 Test: `dotnet test --solution WineMatch.slnx` e, in `web`, `npx ng test --watch=false`.
 

@@ -23,5 +23,11 @@ public interface IDrinkService
     /// <summary>Throws <c>DRINK_NOT_FOUND</c> or <c>DRINK_NOT_PENDING</c>.</summary>
     Task<DrinkView> ReviewAsync(Guid id, ReviewDrinkRequest request, CancellationToken ct);
 
+    /// <summary>
+    /// The drinks a label is about, from the text read on it. Throws <c>VALIDATION_FAILED</c> (<c>text</c>) for an
+    /// empty or too long text; no match is an empty list, not an error.
+    /// </summary>
+    Task<LabelMatchResult> MatchLabelAsync(LabelMatchRequest request, CancellationToken ct);
+
     Task<UserDataDeletion> DeleteUserDataAsync(string userId, CancellationToken ct);
 }

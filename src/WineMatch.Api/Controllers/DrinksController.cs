@@ -41,6 +41,16 @@ public sealed class DrinksController : V1ControllerBase
         return _mapper.ToDrink(drink);
     }
 
+    /// <summary>
+    /// The drinks of the catalog a label is about, from the text the browser read on the photo: the photo itself
+    /// never leaves the device. Recognition on the server (a vision provider) is an open point of phase 7.
+    /// </summary>
+    [HttpPost("label-matches")]
+    public async Task<LabelMatchesResult> MatchLabel(LabelMatchV1Request request, CancellationToken ct)
+    {
+        return _mapper.ToLabelMatches(await _catalog.MatchLabelAsync(_mapper.ToLabelMatchRequest(request), ct));
+    }
+
     [HttpPost("proposals")]
     public async Task<DrinkResult> Propose(ProposeDrinkV1Request request, CancellationToken ct)
     {

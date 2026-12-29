@@ -54,6 +54,21 @@ public sealed class FakeCatalogClient : ICatalogClient
         }
     }
 
+    /// <summary>Every approved drink whose name is in the text, score 100; an empty text is VALIDATION_FAILED.</summary>
+    public Task<CatalogLabelMatchResult> MatchLabelAsync(CatalogLabelMatchRequest request, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.Text))
+        {
+            throw new WineMatchException(ErrorCodes.ValidationFailed, "empty", StatusCodes.Status400BadRequest);
+        }
+
+        lock (_drinks)
+        {
+            var items = _drinks.Values.Where(d => d.IsApproved && request.Text.Contains(d.Name, StringComparison.OrdinalIgnoreCase)).Select(d => new CatalogLabelMatch(d, 100)).ToList();
+            return Task.FromResult(new CatalogLabelMatchResult(items, 2019, 13.5m));
+        }
+    }
+
     public Task<CatalogDrink> ProposeAsync(CatalogProposeRequest request, CancellationToken ct)
     {
         lock (_drinks)

@@ -123,6 +123,21 @@ public sealed class DrinkApiTests : IClassFixture<CatalogFactory>
     }
 
     [Fact]
+    public async Task LabelMatches_EmptyText_IsValidationFailed_AndUnknownLabel_IsAnEmptyList()
+    {
+        var client = _factory.CreateClient();
+
+        var empty = await client.PostAsJsonAsync("internal/drinks/label-matches", new LabelMatchRequest(" ", null), Json, Ct);
+        var unknown = await client.PostAsJsonAsync("internal/drinks/label-matches", new LabelMatchRequest("Qwertyuiop zxcvbnm 2015 12% vol", DrinkCategory.Wine), Json, Ct);
+        var result = await unknown.Content.ReadFromJsonAsync<LabelMatchResult>(Json, Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+        Assert.Contains("VALIDATION_FAILED", await empty.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        Assert.Empty(result!.Items);
+        Assert.Equal((2015, 12m), (result.Vintage, result.Abv));
+    }
+
+    [Fact]
     public async Task DeleteUserData_RemovesPending_AndKeepsApprovedWithoutProposer()
     {
         var client = _factory.CreateClient();

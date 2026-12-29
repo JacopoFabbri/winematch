@@ -50,6 +50,12 @@ export const routes: Routes = [
   },
   { path: 'follows', redirectTo: 'follows/requests' },
   {
+    path: 'scan',
+    loadComponent: () => import('./pages/scan/scan').then((m) => m.Scan),
+    canActivate: [authGuard],
+    title: $localize`:@@title.scan:Scansiona un'etichetta · WineMatch`,
+  },
+  {
     path: 'events',
     loadComponent: () => import('./pages/events/events').then((m) => m.Events),
     canActivate: [authGuard],

@@ -17,6 +17,10 @@ public interface IV1Mapper
 
     DrinkPageResult ToDrinkPage(CatalogDrinkPage page);
 
+    CatalogLabelMatchRequest ToLabelMatchRequest(LabelMatchV1Request request);
+
+    LabelMatchesResult ToLabelMatches(CatalogLabelMatchResult result);
+
     CatalogProposeRequest ToProposal(Guid id, string userId, ProposeDrinkV1Request request);
 
     /// <summary>Other users get the age only; the owner also the birth date, to edit it.</summary>

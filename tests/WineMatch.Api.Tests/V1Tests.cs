@@ -17,6 +17,22 @@ public sealed class V1Tests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task LabelMatches_ReturnsTheDrinksOnTheLabel_AndRejectsAnEmptyText()
+    {
+        var drink = factory.Catalog.Add(DrinkCategory.Wine, "Etichetta " + Guid.NewGuid().ToString("N")[..6]);
+        var cookie = factory.SessionCookie("scanner");
+
+        var found = await SendAsync(HttpMethod.Post, "/api/v1/drinks/label-matches", cookie, new LabelMatchV1Request("Tenuta X\n" + drink.Name.ToUpperInvariant() + "\n2019", DrinkCategory.Wine));
+        var empty = await SendAsync(HttpMethod.Post, "/api/v1/drinks/label-matches", cookie, new LabelMatchV1Request("  ", null));
+        var result = await found.Content.ReadFromJsonAsync<LabelMatchesResult>(Json, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, found.StatusCode);
+        Assert.Equal(drink.Id, Assert.Single(result!.Items).Drink.Id);
+        Assert.Equal(2019, result.Vintage);
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+    }
+
+    [Fact]
     public async Task PendingDrink_IsHiddenFromUsers_AndVisibleToAdmins()
     {
         var drink = factory.Catalog.Add(DrinkCategory.Wine, "In attesa", "Pending");

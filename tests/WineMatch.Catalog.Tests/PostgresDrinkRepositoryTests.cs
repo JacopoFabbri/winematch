@@ -89,6 +89,21 @@ public sealed class PostgresDrinkRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LabelText_FindsTheSeededDrink_EvenWithAnOcrMistake()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var repository = new PostgresDrinkRepository(db);
+        await new CatalogSeedSubService(repository).SeedAsync(Now, Ct);
+        var label = new LabelTextSubService().Parse("TENUTA SAN GUIDO\nSASSICAJA\nBolgheri D.O.C. 2018\n14% vol", Now);
+        var matches = new LabelMatchSubService(repository);
+
+        var ranked = matches.Rank(label, await matches.FindCandidatesAsync(label, null, Ct), 5);
+
+        Assert.Equal("Sassicaia", ranked[0].Drink.Name);
+    }
+
+    [Fact]
     public async Task Review_TwoConcurrentAdmins_OnlyOneWins()
     {
         RequireDocker();

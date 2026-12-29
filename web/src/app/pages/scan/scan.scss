@@ -1,0 +1,26 @@
+.stack {
+  display: grid;
+  gap: var(--ui-space-4);
+}
+
+.results {
+  display: grid;
+  gap: var(--ui-space-2);
+}
+
+.result {
+  justify-content: space-between;
+  text-align: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ui-space-2);
+}
+
+.title,
+.read {
+  margin: 0;
+}

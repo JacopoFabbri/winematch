@@ -26,6 +26,7 @@
     "@primeuix/themes": "^2.0.3",
     "primeng": "^21.1.10",
     "rxjs": "~7.8.0",
+    "tesseract.js": "^7.0.0",
     "ts-mls": "2.0.1",
     "tslib": "^2.3.0"
   },
@@ -34,6 +35,7 @@
     "@angular/cli": "^21.2.30",
     "@angular/compiler-cli": "^21.2.0",
     "@angular/localize": "^21.2.26",
+    "@tesseract.js-data/eng": "^1.0.0",
     "jsdom": "^28.0.0",
     "prettier": "^3.8.1",
     "typescript": "~5.9.2",

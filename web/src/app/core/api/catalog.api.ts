@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Drink, DrinkCategory, Page, ProposeDrinkRequest } from './api.models';
+import { Drink, DrinkCategory, LabelMatches, Page, ProposeDrinkRequest } from './api.models';
 
 const DRINKS = '/api/v1/drinks';
 const ADMIN = '/api/v1/admin/drinks';
@@ -17,6 +17,15 @@ export class CatalogApi {
       params = params.set('category', category);
     }
     return firstValueFrom(this.http.get<Page<Drink>>(DRINKS, { params }));
+  }
+
+  get(id: string): Promise<Drink> {
+    return firstValueFrom(this.http.get<Drink>(`${DRINKS}/${encodeURIComponent(id)}`));
+  }
+
+  /** The approved drinks a label is about, from the text read on its photo. */
+  matchLabel(text: string, category: DrinkCategory | null): Promise<LabelMatches> {
+    return firstValueFrom(this.http.post<LabelMatches>(`${DRINKS}/label-matches`, { text, category }));
   }
 
   propose(request: ProposeDrinkRequest): Promise<Drink> {

@@ -35,6 +35,8 @@ builder.Services.AddSingleton<IDrinkDraftSubService, DrinkDraftSubService>();
 builder.Services.AddScoped<IDrinkQuerySubService, DrinkQuerySubService>();
 builder.Services.AddScoped<IDrinkProposalSubService, DrinkProposalSubService>();
 builder.Services.AddScoped<IDrinkReviewSubService, DrinkReviewSubService>();
+builder.Services.AddSingleton<ILabelTextSubService, LabelTextSubService>();
+builder.Services.AddScoped<ILabelMatchSubService, LabelMatchSubService>();
 builder.Services.AddScoped<ICatalogSeedSubService, CatalogSeedSubService>();
 builder.Services.AddScoped<IDrinkService, DrinkService>();
 builder.Services.AddScoped<ICatalogSeedService, CatalogSeedService>();
