@@ -17,6 +17,9 @@ public static class ErrorCodes
     public const string CsrfHeaderMissing = "CSRF_HEADER_MISSING";
     public const string LoginFailed = "LOGIN_FAILED";
 
+    /// <summary>The login could not start: Keycloak does not answer (e.g. it is restarting).</summary>
+    public const string LoginUnavailable = "LOGIN_UNAVAILABLE";
+
     /// <summary>Authenticated account without the WineMatch role: the age check (18+) is not done yet.</summary>
     public const string AccountNoAccess = "ACCOUNT_NO_ACCESS";
 

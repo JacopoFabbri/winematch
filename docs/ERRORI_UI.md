@@ -18,6 +18,7 @@ Sorgente dei codici: `src/WineMatch.ServiceDefaults/Errors/ErrorCodes.cs`.
 | `SERVICE_UNAVAILABLE` | 503 | Un servizio interno non risponde |
 | `CSRF_HEADER_MISSING` | 403 | Richiesta non GET senza l'header `X-CSRF: 1` |
 | `LOGIN_FAILED` | — | Navigazione: il gateway torna a `/login?error=LOGIN_FAILED` se Keycloak segnala un errore |
+| `LOGIN_UNAVAILABLE` | — | Navigazione: il gateway torna a `/login?error=LOGIN_UNAVAILABLE` se Keycloak non risponde (es. si sta riavviando) |
 | `ACCOUNT_NO_ACCESS` | 403 | Account senza il ruolo `winematch-user`: manca la verifica dell'età |
 | `ACCOUNT_SUSPENDED` | 403 | Account sospeso da un admin: nessun accesso, nemmeno rifacendo la dichiarazione 18+; restano logout, esportazione e cancellazione dell'account |
 | `SUSPEND_SELF` | 400 | Un admin prova a sospendere sé stesso |

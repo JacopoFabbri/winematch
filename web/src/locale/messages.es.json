@@ -128,6 +128,7 @@
     "error.SERVICE_UNAVAILABLE": "El servicio no está disponible. Inténtalo más tarde.",
     "error.CSRF_HEADER_MISSING": "Solicitud no válida. Recarga la página.",
     "error.LOGIN_FAILED": "No se ha podido iniciar sesión. Inténtalo de nuevo.",
+    "error.LOGIN_UNAVAILABLE": "El servicio de acceso no responde. Inténtalo de nuevo en unos instantes.",
     "error.ACCOUNT_NO_ACCESS": "Para usar WineMatch hace falta verificar la mayoría de edad.",
     "error.DRINK_NOT_FOUND": "Bebida no encontrada.",
     "error.DRINK_NOT_PENDING": "Esta propuesta ya ha sido evaluada.",

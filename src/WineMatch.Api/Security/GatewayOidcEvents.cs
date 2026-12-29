@@ -11,6 +11,9 @@ internal sealed class GatewayOidcEvents : OpenIdConnectEvents
     /// <summary>Where the browser lands when Keycloak reports an error or the user cancels the login.</summary>
     internal const string LoginFailedRedirect = "/login?error=" + ErrorCodes.LoginFailed;
 
+    /// <summary>Where the browser lands when the login cannot start because Keycloak does not answer.</summary>
+    internal const string LoginUnavailableRedirect = "/login?error=" + ErrorCodes.LoginUnavailable;
+
     /// <summary>Where the browser lands after the logout on Keycloak.</summary>
     internal const string SignedOutRedirect = "/login";
 

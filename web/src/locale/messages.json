@@ -144,6 +144,7 @@
     "error.SERVICE_UNAVAILABLE": "Il servizio non è raggiungibile. Riprova più tardi.",
     "error.CSRF_HEADER_MISSING": "Richiesta non valida. Ricarica la pagina.",
     "error.LOGIN_FAILED": "Accesso non riuscito. Riprova.",
+    "error.LOGIN_UNAVAILABLE": "Il servizio di accesso non risponde. Riprova tra qualche istante.",
     "error.ACCOUNT_NO_ACCESS": "Per usare WineMatch serve la verifica della maggiore età.",
     "error.ACCOUNT_SUSPENDED": "Il tuo account è sospeso.",
     "error.SUSPEND_SELF": "Non puoi sospendere il tuo account.",

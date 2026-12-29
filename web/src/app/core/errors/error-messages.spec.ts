@@ -4,6 +4,7 @@ import { errorMessage, errorMessageOf, fieldErrorsOf } from './error-messages';
 describe('error messages', () => {
   it('translates a known code', () => {
     expect(errorMessage('LOGIN_FAILED')).toBe('Accesso non riuscito. Riprova.');
+    expect(errorMessage('LOGIN_UNAVAILABLE')).toBe('Il servizio di accesso non risponde. Riprova tra qualche istante.');
   });
 
   it('falls back to the generic message for unknown or missing codes', () => {

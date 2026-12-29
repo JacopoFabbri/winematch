@@ -307,6 +307,8 @@ Default scelti, reversibili; da confermare con l'utente:
 - RabbitMQ: un broker nel namespace dell'app, come fa già `cityfy` (`broker-0`), aggiunto in fase 9.
 - Dati non recuperabili senza backup: foto su volume locale e database `winematch` (scelta dell'utente, 29/12/2026: niente su R2).
 
+- **Login con Keycloak che non risponde** (29/12/2026): durante un riavvio di Keycloak `GET api/v1/auth/login` rispondeva 500 con un ProblemDetails, che Safari su iPhone scaricava come file. Ora la navigazione torna a `/login?error=LOGIN_UNAVAILABLE` con un messaggio; test di regressione in `LoginUnavailableTests`.
+
 ## Verifica
 
 - Ogni fase: `dotnet build` + `dotnet test` (unit, test di architettura, test del gateway con auth finta), `ng test`, `ng build`.

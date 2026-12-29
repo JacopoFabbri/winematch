@@ -15,7 +15,7 @@ export class Login {
   private readonly auth = inject(AuthService);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
 
-  /** Set by the gateway when Keycloak reports an error (`?error=LOGIN_FAILED`). */
+  /** Set by the gateway when the login fails or cannot start (`?error=LOGIN_FAILED`, `LOGIN_UNAVAILABLE`, `RATE_LIMITED`). */
   protected readonly error = computed(() => {
     const code = this.query()?.get('error');
     return code ? errorMessage(code) : null;

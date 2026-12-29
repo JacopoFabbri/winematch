@@ -15,6 +15,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   SERVICE_UNAVAILABLE: $localize`:@@error.SERVICE_UNAVAILABLE:Il servizio non è raggiungibile. Riprova più tardi.`,
   CSRF_HEADER_MISSING: $localize`:@@error.CSRF_HEADER_MISSING:Richiesta non valida. Ricarica la pagina.`,
   LOGIN_FAILED: $localize`:@@error.LOGIN_FAILED:Accesso non riuscito. Riprova.`,
+  LOGIN_UNAVAILABLE: $localize`:@@error.LOGIN_UNAVAILABLE:Il servizio di accesso non risponde. Riprova tra qualche istante.`,
   ACCOUNT_NO_ACCESS: $localize`:@@error.ACCOUNT_NO_ACCESS:Per usare WineMatch serve la verifica della maggiore età.`,
   ACCOUNT_SUSPENDED: $localize`:@@error.ACCOUNT_SUSPENDED:Il tuo account è sospeso.`,
   SUSPEND_SELF: $localize`:@@error.SUSPEND_SELF:Non puoi sospendere il tuo account.`,

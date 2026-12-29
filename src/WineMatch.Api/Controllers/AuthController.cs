@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Security;
 using WineMatch.Api.Services.INT;
 
 namespace WineMatch.Api.Controllers;
@@ -12,7 +13,7 @@ namespace WineMatch.Api.Controllers;
 [ApiController]
 [Route("api/v1/auth")]
 [ApiExplorerSettings(GroupName = ApiDocs.V1)]
-public sealed class AuthController : ControllerBase
+public sealed partial class AuthController : ControllerBase
 {
     private const string DefaultReturnUrl = "/";
 
@@ -20,23 +21,35 @@ public sealed class AuthController : ControllerBase
     private const string CreatePrompt = "create";
 
     private readonly ISessionService _session;
+    private readonly ILogger<AuthController> _logger;
 
-    public AuthController(ISessionService session)
+    public AuthController(ISessionService session, ILogger<AuthController> logger)
     {
         _session = session;
+        _logger = logger;
     }
 
     /// <summary>
     /// Browser navigation (not fetch): redirects to Keycloak, then back to <paramref name="returnUrl"/>.
     /// With <paramref name="register"/> Keycloak opens its registration page instead of the login (<c>prompt=create</c>).
+    /// The challenge runs here, not in a <see cref="ChallengeResult"/>, to catch an unreachable Keycloak: on a page
+    /// navigation a ProblemDetails answer is not shown as an error, and Safari on iPhone downloads it as a file.
     /// </summary>
     [HttpGet("login")]
     [AllowAnonymous]
-    public IActionResult Login([FromQuery] string? returnUrl, [FromQuery] bool register = false)
+    public async Task<IActionResult> Login([FromQuery] string? returnUrl, [FromQuery] bool register = false)
     {
-        return Challenge(
-            new OpenIdConnectChallengeProperties { RedirectUri = SafeReturnUrl(returnUrl), Prompt = register ? CreatePrompt : null },
-            OpenIdConnectDefaults.AuthenticationScheme);
+        var properties = new OpenIdConnectChallengeProperties { RedirectUri = SafeReturnUrl(returnUrl), Prompt = register ? CreatePrompt : null };
+        try
+        {
+            await HttpContext.ChallengeAsync(OpenIdConnectDefaults.AuthenticationScheme, properties);
+            return new EmptyResult();
+        }
+        catch (Exception ex) when (!HttpContext.RequestAborted.IsCancellationRequested && !Response.HasStarted)
+        {
+            LogLoginUnavailable(ex);
+            return Redirect(GatewayOidcEvents.LoginUnavailableRedirect);
+        }
     }
 
     /// <summary>
@@ -66,4 +79,7 @@ public sealed class AuthController : ControllerBase
     {
         return Url.IsLocalUrl(returnUrl) ? returnUrl : DefaultReturnUrl;
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The login could not start: the identity provider does not answer")]
+    private partial void LogLoginUnavailable(Exception exception);
 }

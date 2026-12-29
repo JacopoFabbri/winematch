@@ -128,6 +128,7 @@
     "error.SERVICE_UNAVAILABLE": "Le service n'est pas joignable. Réessayez plus tard.",
     "error.CSRF_HEADER_MISSING": "Requête non valide. Rechargez la page.",
     "error.LOGIN_FAILED": "La connexion a échoué. Réessayez.",
+    "error.LOGIN_UNAVAILABLE": "Le service de connexion ne répond pas. Réessayez dans un instant.",
     "error.ACCOUNT_NO_ACCESS": "Pour utiliser WineMatch, la vérification de la majorité est nécessaire.",
     "error.DRINK_NOT_FOUND": "Boisson introuvable.",
     "error.DRINK_NOT_PENDING": "Cette proposition a déjà été évaluée.",
