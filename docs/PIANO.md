@@ -184,7 +184,7 @@ Comandi (come da skill `k3s-cluster` li esegue l'utente, uno alla volta con il c
    - **Privacy policy** su `/privacy` (aperta senza account, link nel piè di pagina) in 5 lingue: dati trattati, finalità, chi vede cosa, fornitori, cookie, conservazione, diritti.
 9. 🟡 **Produzione**: `apps/winematch/` nel repo `k8s-lab-01` (Flux, SOPS, Ingress su `winematch.app.pacoaccess.com`), RabbitMQ nel cluster, database nel backup notturno su R2.
    - **Preparato** nel repository `k8s-lab-01` (locale, non pushato): realm `WineMatch` (`infrastructure/keycloak/realms/WineMatch-realm.json`, senza persone, con il service account di `winematch-web`) e i percorsi `/realms/WineMatch` (con il limite sulle `login-actions`); `apps/winematch/` con namespace (`prune: disabled`), ConfigMap, volumi `api-keys` (64 Mi) e `api-files` (10 Gi, `local-path-retain`), RabbitMQ (`broker`, StatefulSet 2 Gi), 8 servizi .NET (una replica, probe `/alive` e `/health`), sito Caddy, Ingress con redirect HTTPS e intestazioni di sicurezza, `ImageRepository`/`ImagePolicy` delle 9 immagini e `ImageUpdateAutomation`; database `winematch` nel ciclo di `postgres-backup`.
-   - **Da eseguire** (amministratore, `docs/DEPLOY.md`): record DNS, ruolo e database nel PostgreSQL, primo push (realm), client secret e SMTP dalla console, segreti SOPS, release `v1.0.0`, secondo push (app), account di prova.
+   - **Da eseguire** (amministratore, `docs/DEPLOY.md`): record DNS, ruolo e database nel PostgreSQL, primo push (realm), client secret e SMTP dalla console, segreti SOPS, release `v1.0.1` (fatta), secondo push (app), account di prova.
 
 Dopo l'approvazione si parte dalla **fase 1** e si salva questo piano in `docs/PIANO.md` del repo, con lo stato in cima.
 
