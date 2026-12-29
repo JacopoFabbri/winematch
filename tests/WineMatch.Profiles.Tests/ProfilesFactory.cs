@@ -36,6 +36,8 @@ public sealed class ProfilesFactory : WebApplicationFactory<Program>
             services.AddSingleton<IProfileRepository>(Profiles);
             services.AddSingleton<ITasteCardRepository>(Card);
             services.AddSingleton<IFollowRepository>(new InMemoryFollowRepository(Profiles));
+            services.AddSingleton<IBlockRepository>(new InMemoryBlockRepository(Profiles));
+            services.AddSingleton<IReportRepository>(new InMemoryReportRepository());
             services.AddSingleton<IProfilePhotoRepository>(Photos);
             services.AddSingleton<ICatalogClient>(Catalog);
             services.AddSingleton<IMessagePublisher>(Publisher);

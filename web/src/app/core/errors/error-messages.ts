@@ -50,6 +50,15 @@ const MESSAGES: Readonly<Record<string, string>> = {
   EVENT_GUESTS_PRIVATE: $localize`:@@error.EVENT_GUESTS_PRIVATE:La lista degli invitati è visibile solo all'organizzatore.`,
   EVENT_IMPORT_HOST_NOT_ALLOWED: $localize`:@@error.EVENT_IMPORT_HOST_NOT_ALLOWED:Si possono importare solo link di Instagram o Facebook.`,
   COMMENT_NOT_FOUND: $localize`:@@error.COMMENT_NOT_FOUND:Commento non trovato.`,
+  BLOCK_SELF: $localize`:@@error.BLOCK_SELF:Non puoi bloccare te stesso.`,
+  REPORT_SELF: $localize`:@@error.REPORT_SELF:Non puoi segnalare un tuo contenuto.`,
+  REPORT_NOT_FOUND: $localize`:@@error.REPORT_NOT_FOUND:Segnalazione non trovata.`,
+  REPORT_ALREADY_REVIEWED: $localize`:@@error.REPORT_ALREADY_REVIEWED:Questa segnalazione è già stata gestita.`,
+  REPORT_REMOVAL_UNSUPPORTED: $localize`:@@error.REPORT_REMOVAL_UNSUPPORTED:Questo contenuto non si può rimuovere da qui: gestiscilo dalla console di Keycloak o archivia la segnalazione.`,
+  IDENTITY_UNAVAILABLE: $localize`:@@error.IDENTITY_UNAVAILABLE:Il servizio degli account non risponde. Riprova più tardi.`,
+  AGE_VERIFICATION_UNAVAILABLE: $localize`:@@error.AGE_VERIFICATION_UNAVAILABLE:La verifica dell'età non è ancora disponibile. Riprova più avanti.`,
+  AGE_VERIFICATION_STATE_INVALID: $localize`:@@error.AGE_VERIFICATION_STATE_INVALID:La verifica è scaduta o non è valida. Ricominciala.`,
+  AGE_VERIFICATION_REFUSED: $localize`:@@error.AGE_VERIFICATION_REFUSED:La verifica non ha confermato la maggiore età: WineMatch è riservato ai maggiorenni.`,
 };
 
 /** Texts of the per-field codes of a VALIDATION_FAILED (`problems: [{ key, code }]`). */

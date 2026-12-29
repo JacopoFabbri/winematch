@@ -1,9 +1,12 @@
 import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UiAlert, UiButton, UiCard, UiEmptyState, UiIcon, UiInput, UiPage, UiPageHeader, UiSkeleton } from '@jacopofabbri/ui-kit';
 import { filter } from 'rxjs';
 import { EventCard } from '../../components/event-card/event-card';
+import { ReportDialog } from '../../components/report-dialog/report-dialog';
+import { ModerationApi } from '../../core/api/moderation.api';
+import { ReportSubject } from '../../core/api/moderation.models';
 import { ChatApi } from '../../core/api/chat.api';
 import { EventsApi } from '../../core/api/events.api';
 import { WineEvent } from '../../core/api/events.models';
@@ -22,13 +25,17 @@ import { UnreadCounts } from '../../core/live/unread-counts';
 const TYPING_SEND_MS = 3000;
 const TYPING_SHOWN_MS = 6000;
 
+/** The last messages sent with a report of the chat, within the size the server keeps. */
+const EVIDENCE_MESSAGES = 30;
+const MAX_EVIDENCE = 20000;
+
 /**
  * One chat. Messages are decrypted in this browser (MLS); the server sees only ciphertext. Read receipts and
  * "sta scrivendo…" are not encrypted: the server needs them to notify the other side.
  */
 @Component({
   selector: 'app-chat',
-  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiIcon, UiInput, UiAlert, UiEmptyState, UiSkeleton, EventCard],
+  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiIcon, UiInput, UiAlert, UiEmptyState, UiSkeleton, EventCard, ReportDialog],
   templateUrl: './chat.html',
   styleUrl: './chat.scss',
 })
@@ -57,6 +64,11 @@ export class Chat implements OnInit, OnDestroy {
   protected readonly draft = signal('');
   protected readonly typing = signal(false);
   protected readonly photos = signal<ReadonlyMap<string, string>>(new Map());
+  protected readonly notice = signal<string | null>(null);
+  protected readonly reportOpen = signal(false);
+  protected readonly reportSubject = signal<ReportSubject | null>(null);
+  private readonly moderation = inject(ModerationApi);
+  private readonly router = inject(Router);
 
   protected readonly other = computed(() => this.chat()?.participants.find((p) => p.userId !== this.me) ?? null);
   protected readonly title = computed(() => this.other()?.displayName ?? $localize`:@@chat.deletedProfile:Profilo eliminato`);
@@ -289,5 +301,47 @@ export class Chat implements OnInit, OnDestroy {
     }
 
     return seq;
+  }
+
+  /**
+   * The server cannot read the chat (end-to-end encrypted): the report carries the last messages as this browser
+   * decrypted them, so the moderators can judge.
+   */
+  protected reportChat(): void {
+    const other = this.other();
+    if (!other) {
+      return;
+    }
+    this.reportSubject.set({ targetType: 'Chat', targetId: this.chatId(), ownerId: other.userId, evidence: this.evidence() });
+    this.reportOpen.set(true);
+  }
+
+  protected onReported(): void {
+    this.notice.set($localize`:@@report.sent:Segnalazione inviata: la vedranno i moderatori.`);
+  }
+
+  protected async block(): Promise<void> {
+    const other = this.other();
+    const question = $localize`:@@chat.blockConfirm:Bloccare ${this.title()}:name:? La chat sparisce per entrambi e non potrete più scrivervi.`;
+    if (!other || !confirm(question)) {
+      return;
+    }
+    try {
+      await this.moderation.block(other.userId);
+      await this.router.navigate(['/chats']);
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+    }
+  }
+
+  private evidence(): string {
+    const lines: string[] = [];
+    for (const message of this.messages().slice(-EVIDENCE_MESSAGES)) {
+      const who = message.senderUserId === this.me ? 'me' : message.senderUserId;
+      const content = message.content;
+      const text = content?.t === 'text' ? content.body : content?.t === 'photo' ? '[photo]' : '[unreadable]';
+      lines.push(`[${message.sentAt}] ${who}: ${text}`);
+    }
+    return lines.join('\n').slice(-MAX_EVIDENCE);
   }
 }

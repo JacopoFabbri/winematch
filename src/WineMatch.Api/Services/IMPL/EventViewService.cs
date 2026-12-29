@@ -25,6 +25,7 @@ public sealed class EventViewService : IEventViewService
     private readonly IPhotoSubService _photos;
     private readonly IPhotoAccessSubService _access;
     private readonly IDisplayNameSubService _names;
+    private readonly IBlockCheckSubService _blocks;
     private readonly IEventsV1Mapper _mapper;
     private readonly TimeProvider _time;
 
@@ -37,6 +38,7 @@ public sealed class EventViewService : IEventViewService
         IPhotoSubService photos,
         IPhotoAccessSubService access,
         IDisplayNameSubService names,
+        IBlockCheckSubService blocks,
         IEventsV1Mapper mapper,
         TimeProvider time)
     {
@@ -48,6 +50,7 @@ public sealed class EventViewService : IEventViewService
         _photos = photos;
         _access = access;
         _names = names;
+        _blocks = blocks;
         _mapper = mapper;
         _time = time;
     }
@@ -198,6 +201,7 @@ public sealed class EventViewService : IEventViewService
         }
 
         await _profiles.GetAsync(inviteeId, ct);
+        await _blocks.EnsureNotBlockedAsync(userId, inviteeId, ct);
         var invited = await _events.InviteAsync(eventId, userId, new InviteDto(inviteeId, request.Via), ct);
         if (request.Via != ViaPool)
         {

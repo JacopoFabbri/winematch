@@ -1,5 +1,6 @@
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Mappers.INT;
+using WineMatch.Api.Models.Blocks;
 using WineMatch.Api.Models.Catalog;
 using WineMatch.Api.Models.Discovery;
 using WineMatch.Api.Models.Events;
@@ -28,6 +29,7 @@ public sealed class PoolViewService : IPoolViewService
     private readonly ICatalogClient _catalog;
     private readonly IEventsClient _events;
     private readonly IDisplayNameSubService _names;
+    private readonly IBlockCheckSubService _blocks;
     private readonly IV1Mapper _mapper;
     private readonly IEventsV1Mapper _eventMapper;
     private readonly TimeProvider _time;
@@ -38,6 +40,7 @@ public sealed class PoolViewService : IPoolViewService
         ICatalogClient catalog,
         IEventsClient events,
         IDisplayNameSubService names,
+        IBlockCheckSubService blocks,
         IV1Mapper mapper,
         IEventsV1Mapper eventMapper,
         TimeProvider time)
@@ -47,6 +50,7 @@ public sealed class PoolViewService : IPoolViewService
         _catalog = catalog;
         _events = events;
         _names = names;
+        _blocks = blocks;
         _mapper = mapper;
         _eventMapper = eventMapper;
         _time = time;
@@ -55,6 +59,7 @@ public sealed class PoolViewService : IPoolViewService
     public async Task<PoolPageResult> GetPoolAsync(string userId, int? limit, CancellationToken ct)
     {
         var picks = await _discovery.GetPoolAsync(userId, limit, ct);
+        var blocked = await _blocks.GetAsync(userId, ct);
         var cards = await CardsAsync(picks.Items.Select(PickUserIdOf).ToList(), ct);
         var drinks = await DrinksAsync(cards.Values, ct);
         var today = Today();
@@ -62,15 +67,21 @@ public sealed class PoolViewService : IPoolViewService
         List<PoolCardResult> items = [];
         foreach (var pick in picks.Items)
         {
-            // A profile deleted after Discovery picked it: the card is skipped, the next page goes on.
-            if (cards.TryGetValue(pick.UserId, out var card))
+            // A profile deleted after Discovery picked it, or blocked: the card is skipped, the next page goes on.
+            if (cards.TryGetValue(pick.UserId, out var card) && !blocked.Contains(pick.UserId))
             {
                 items.Add(new PoolCardResult(Profile(card, today), _mapper.ToTop(card.Top, drinks), pick.Affinity, pick.Kind));
             }
         }
 
-        await AddEventsAsync(userId, items, ct);
+        await AddEventsAsync(userId, items, blocked, ct);
         return new PoolPageResult(items);
+    }
+
+    public async Task LikeAsync(string userId, string likedId, CancellationToken ct)
+    {
+        await _blocks.EnsureNotBlockedAsync(userId, likedId, ct);
+        await _discovery.LikeAsync(userId, likedId, ct);
     }
 
     public async Task MarkSeenAsync(string userId, MarkSeenV1Request request, CancellationToken ct)
@@ -89,6 +100,7 @@ public sealed class PoolViewService : IPoolViewService
     public async Task<ReceivedLikePageResult> ListReceivedLikesAsync(string userId, int? page, int? pageSize, CancellationToken ct)
     {
         var likes = await _discovery.ListReceivedLikesAsync(userId, page, pageSize, ct);
+        var blocked = await _blocks.GetAsync(userId, ct);
         var cards = await CardsAsync(likes.Items.Select(LikeUserIdOf).ToList(), ct);
         var drinks = await DrinksAsync(cards.Values, ct);
         var today = Today();
@@ -96,7 +108,7 @@ public sealed class PoolViewService : IPoolViewService
         List<ReceivedLikeResult> items = [];
         foreach (var like in likes.Items)
         {
-            if (cards.TryGetValue(like.UserId, out var card))
+            if (cards.TryGetValue(like.UserId, out var card) && !blocked.Contains(like.UserId))
             {
                 items.Add(new ReceivedLikeResult(Profile(card, today), _mapper.ToTop(card.Top, drinks), like.LikedAt));
             }
@@ -109,10 +121,18 @@ public sealed class PoolViewService : IPoolViewService
     /// Upcoming public events of the pool's city or country, the ones whose organizer's taste is closest first, one
     /// every <see cref="CardsPerEvent"/> cards (at least one when there are events), spread through the page.
     /// </summary>
-    private async Task AddEventsAsync(string userId, List<PoolCardResult> items, CancellationToken ct)
+    private async Task AddEventsAsync(string userId, List<PoolCardResult> items, BlockSet blocked, CancellationToken ct)
     {
         var settings = await _discovery.GetSettingsAsync(userId, ct);
-        var candidates = await _events.ListForPoolAsync(userId, settings.CountryCode, settings.CityOsmId, EventCandidates, ct);
+        var candidates = new List<EventDto>();
+        foreach (var candidate in await _events.ListForPoolAsync(userId, settings.CountryCode, settings.CityOsmId, EventCandidates, ct))
+        {
+            if (!blocked.Contains(candidate.OrganizerId))
+            {
+                candidates.Add(candidate);
+            }
+        }
+
         if (candidates.Count == 0)
         {
             return;

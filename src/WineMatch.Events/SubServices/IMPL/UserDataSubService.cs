@@ -19,6 +19,6 @@ public sealed class UserDataSubService : IUserDataSubService
     {
         var comments = await _comments.DeleteUserAsync(userId, ct);
         var deleted = await _events.DeleteUserAsync(userId, ct);
-        return new UserDataDeletion(deleted.Events, deleted.Invitations, deleted.Answers, comments, deleted.PoolSeen, deleted.PhotoIds);
+        return new UserDataDeletion(deleted.Events, deleted.Invitations, deleted.Answers, comments, deleted.PoolSeen, deleted.Photos);
     }
 }

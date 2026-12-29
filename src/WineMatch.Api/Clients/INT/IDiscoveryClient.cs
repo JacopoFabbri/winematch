@@ -26,4 +26,7 @@ public interface IDiscoveryClient
     Task<LikeStateDto> GetLikeStateAsync(string userId, string targetId, CancellationToken ct);
 
     Task<ReceivedLikePageDto> ListReceivedLikesAsync(string userId, int? page, int? pageSize, CancellationToken ct);
+
+    /// <summary>Deletes every datum of the user (idempotent): the account deletion of the gateway.</summary>
+    Task DeleteUserDataAsync(string userId, CancellationToken ct);
 }

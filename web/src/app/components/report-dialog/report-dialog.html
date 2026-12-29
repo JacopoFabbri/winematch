@@ -1,0 +1,14 @@
+<ui-dialog i18n-label label="Segnala" [(open)]="open" width="32rem">
+  <div class="stack">
+    @if (error(); as message) {
+      <ui-alert tone="error">{{ message }}</ui-alert>
+    }
+    <ui-choice-cards i18n-legend legend="Motivo" [options]="reasonOptions" [value]="reason()" (valueChange)="setReason($event)" />
+    <ui-field i18n-label label="Nota per i moderatori" i18n-hint hint="Facoltativa">
+      <textarea uiInput rows="3" [maxlength]="maxNote" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
+    </ui-field>
+    <div class="actions">
+      <button uiButton type="button" variant="danger" [disabled]="sending()" (click)="send()" i18n>Invia la segnalazione</button>
+    </div>
+  </div>
+</ui-dialog>

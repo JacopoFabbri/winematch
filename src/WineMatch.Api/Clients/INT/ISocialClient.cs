@@ -29,4 +29,7 @@ public interface ISocialClient
 
     /// <summary>Throws COMMENT_NOT_FOUND.</summary>
     Task DeleteCommentAsync(Guid postId, Guid commentId, string userId, CancellationToken ct);
+
+    /// <summary>Deletes every datum of the user (idempotent): the account deletion of the gateway.</summary>
+    Task<SocialUserDataDto> DeleteUserDataAsync(string userId, CancellationToken ct);
 }

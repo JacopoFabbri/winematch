@@ -1,0 +1,11 @@
+// Layout only: the look comes from the ui-kit components.
+.policy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+
+ul {
+  margin: 0;
+  padding-inline-start: var(--ui-space-5);
+}

@@ -2,6 +2,9 @@
   @if (error(); as message) {
     <ui-alert tone="error">{{ message }}</ui-alert>
   }
+  @if (notice(); as message) {
+    <ui-alert tone="success">{{ message }}</ui-alert>
+  }
 
   @if (loading()) {
     <ui-skeleton height="20rem" />
@@ -49,6 +52,8 @@
         @if (e.isOrganizer) {
           <a uiButton variant="ghost" size="sm" [routerLink]="['/events', e.id, 'edit']" i18n>Modifica</a>
           <button uiButton type="button" variant="danger" size="sm" [disabled]="busy()" (click)="deleteEvent()" i18n>Elimina evento</button>
+        } @else {
+          <button uiButton type="button" variant="ghost" size="sm" (click)="reportEvent(e)" i18n>Segnala</button>
         }
       </div>
     </app-event-card>
@@ -82,6 +87,8 @@
             </div>
             @if (c.canDelete) {
               <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="deleteComment(c)" i18n>Elimina</button>
+            } @else {
+              <button uiButton type="button" variant="ghost" size="sm" (click)="reportComment(c)" i18n>Segnala</button>
             }
           </div>
         } @empty {
@@ -101,5 +108,8 @@
     </ui-card>
 
     <app-forward-dialog [(open)]="forwarding" [eventId]="e.id" (forwarded)="onForwarded()" />
+  }
+  @if (reportSubject(); as subject) {
+    <app-report-dialog [(open)]="reportOpen" [subject]="subject" (reported)="onReported()" />
   }
 </ui-page>

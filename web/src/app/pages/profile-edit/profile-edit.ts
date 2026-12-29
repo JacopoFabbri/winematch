@@ -16,6 +16,7 @@ import {
   UiPageHeader,
   UiSearchField,
 } from '@jacopofabbri/ui-kit';
+import { DeleteAccountDialog } from '../../components/delete-account-dialog/delete-account-dialog';
 import { City, Gender, GENDERS, Place } from '../../core/api/api.models';
 import { ProfilesApi } from '../../core/api/profiles.api';
 import { AuthService } from '../../core/auth/auth.service';
@@ -32,11 +33,12 @@ const NO_GENDER = 'none';
  */
 @Component({
   selector: 'app-profile-edit',
-  imports: [FormsModule, UiPage, UiPageHeader, UiCard, UiField, UiInput, UiButton, UiAlert, UiChoiceCards, UiSearchField, UiChip, UiEmptyState],
+  imports: [FormsModule, UiPage, UiPageHeader, UiCard, UiField, UiInput, UiButton, UiAlert, UiChoiceCards, UiSearchField, UiChip, UiEmptyState, DeleteAccountDialog],
   templateUrl: './profile-edit.html',
   styleUrl: './profile-edit.scss',
 })
 export class ProfileEdit implements OnInit {
+  protected readonly deleting = signal(false);
   private readonly profiles = inject(ProfilesApi);
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);

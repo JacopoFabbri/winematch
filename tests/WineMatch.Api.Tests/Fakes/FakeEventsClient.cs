@@ -315,4 +315,14 @@ public sealed class FakeEventsClient : IEventsClient
         var inviter = _invitations.Where(i => i.EventId == item.Id && i.InviteeId == viewerId).Select(i => i.InviterId).FirstOrDefault();
         return item with { ViewerInvitedBy = inviter, ViewerCanInvite = CanInvite(item, viewerId), ViewerCanSeeGuests = item.OrganizerId == viewerId };
     }
+
+    public List<string> DeletedUsers { get; } = [];
+
+    public List<DeletedEventPhotoDto> DeletedPhotos { get; } = [];
+
+    public Task<EventsUserDataDto> DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        DeletedUsers.Add(userId);
+        return Task.FromResult(new EventsUserDataDto([.. DeletedPhotos]));
+    }
 }

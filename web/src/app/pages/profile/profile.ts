@@ -17,6 +17,9 @@ import {
 import { AddDrinkDialog } from '../../components/add-drink-dialog/add-drink-dialog';
 import { EntryEditorDialog } from '../../components/entry-editor-dialog/entry-editor-dialog';
 import { EventCard } from '../../components/event-card/event-card';
+import { ReportDialog } from '../../components/report-dialog/report-dialog';
+import { ModerationApi } from '../../core/api/moderation.api';
+import { ReportSubject } from '../../core/api/moderation.models';
 import { PostCard } from '../../components/post-card/post-card';
 import { TasteEntryItem } from '../../components/taste-entry-item/taste-entry-item';
 import { DRINK_CATEGORIES, DrinkCategory, Profile as ProfileModel, TasteEntry } from '../../core/api/api.models';
@@ -57,6 +60,7 @@ const ME = 'me';
     EntryEditorDialog,
     PostCard,
     EventCard,
+    ReportDialog,
   ],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
@@ -69,6 +73,7 @@ export class Profile {
   private readonly social = inject(SocialApi);
   private readonly postLikes = inject(PostLikes);
   private readonly eventsApi = inject(EventsApi);
+  private readonly moderation = inject(ModerationApi);
 
   /** Route parameter; the home page shows the own profile. */
   readonly userId = input<string>(ME);
@@ -93,6 +98,8 @@ export class Profile {
   protected readonly eventsPage = signal(0);
   protected readonly postBusy = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
+  protected readonly reportOpen = signal(false);
+  protected readonly reportSubject = signal<ReportSubject | null>(null);
   protected readonly maxPhotos = MAX_PROFILE_PHOTOS;
   protected readonly maxPhotoBytes = MAX_PHOTO_BYTES;
   protected readonly photoTypes = PHOTO_TYPES;
@@ -149,6 +156,43 @@ export class Profile {
         await this.social.unfollow(p.userId);
       }
     });
+  }
+
+  /** Reports the profile itself (name, bio) or one of its photos. */
+  protected reportProfile(photo?: ProfilePhoto): void {
+    const p = this.profile();
+    if (!p) {
+      return;
+    }
+    this.reportSubject.set(
+      photo
+        ? { targetType: 'ProfilePhoto', targetId: photo.id, ownerId: p.userId }
+        : { targetType: 'Profile', targetId: p.userId, ownerId: p.userId, excerpt: [p.displayName, p.bio].filter(Boolean).join('\n') },
+    );
+    this.reportOpen.set(true);
+  }
+
+  protected onReported(): void {
+    this.notice.set($localize`:@@report.sent:Segnalazione inviata: la vedranno i moderatori.`);
+  }
+
+  /** After a block the profile disappears for both: back to the home. */
+  protected async block(): Promise<void> {
+    const p = this.profile();
+    const question = $localize`:@@profile.blockConfirm:Bloccare ${p?.displayName}:name:? Non vi vedrete più nella pool, nelle chat e nei profili, e i follow tra voi vengono tolti.`;
+    if (!p || p.isMe || !confirm(question)) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.moderation.block(p.userId);
+      await this.router.navigate(['/blocked']);
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   /** The link to share with friends: the profile page of this user. */

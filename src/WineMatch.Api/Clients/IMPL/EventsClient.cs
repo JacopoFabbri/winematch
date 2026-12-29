@@ -120,6 +120,11 @@ public sealed class EventsClient : DownstreamClient, IEventsClient
         return DeleteAsync(Event(eventId) + "/comments/" + commentId.ToString("D") + "?userId=" + Uri.EscapeDataString(userId), ct);
     }
 
+    public Task<EventsUserDataDto> DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        return DeleteAsync<EventsUserDataDto>(User(userId) + "/data", ct);
+    }
+
     private static string User(string userId)
     {
         return Base + "users/" + Uri.EscapeDataString(userId);

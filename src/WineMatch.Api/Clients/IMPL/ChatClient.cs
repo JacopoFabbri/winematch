@@ -110,6 +110,11 @@ public sealed class ChatClient : DownstreamClient, IChatClient
         return GetAsync<ChatFileDto>(Conversation(userId, conversationId) + "/files/" + fileId, ct);
     }
 
+    public Task DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        return DeleteAsync(Base + Uri.EscapeDataString(userId) + "/data", ct);
+    }
+
     private static string Devices(string userId)
     {
         return Base + Uri.EscapeDataString(userId) + "/devices";

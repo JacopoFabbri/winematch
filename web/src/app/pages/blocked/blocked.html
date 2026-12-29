@@ -1,0 +1,38 @@
+<ui-page width="narrow">
+  <ui-page-header
+    i18n-title
+    title="Utenti bloccati"
+    i18n-subtitle
+    subtitle="Non vi vedete nella pool, nei profili e nelle chat. Sbloccare non ripristina i follow."
+  />
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  @if (users(); as list) {
+    @if (list.length) {
+      <ul class="list">
+        @for (user of list; track user.userId) {
+          <li>
+            <ui-card padding="sm">
+              <div class="row">
+                <div class="main">
+                  <strong>{{ user.displayName }}</strong>
+                </div>
+                <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="unblock(user)" i18n>Sblocca</button>
+              </div>
+            </ui-card>
+          </li>
+        }
+      </ul>
+      @if (hasMore()) {
+        <button uiButton type="button" variant="ghost" (click)="loadMore()" i18n>Carica altri</button>
+      }
+    } @else {
+      <ui-card>
+        <ui-empty-state i18n-message message="Non hai bloccato nessuno." />
+      </ui-card>
+    }
+  }
+</ui-page>

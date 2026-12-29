@@ -128,6 +128,24 @@ export const routes: Routes = [
     title: $localize`:@@title.adminDrinks:Bevande da approvare · WineMatch`,
   },
   {
+    path: 'admin/reports',
+    loadComponent: () => import('./pages/admin-reports/admin-reports').then((m) => m.AdminReports),
+    canActivate: [authGuard, adminGuard],
+    title: $localize`:@@title.adminReports:Segnalazioni · WineMatch`,
+  },
+  {
+    path: 'blocked',
+    loadComponent: () => import('./pages/blocked/blocked').then((m) => m.Blocked),
+    canActivate: [authGuard],
+    title: $localize`:@@title.blocked:Utenti bloccati · WineMatch`,
+  },
+  {
+    // Open without an account: it must be readable before signing up.
+    path: 'privacy',
+    loadComponent: () => import('./pages/privacy/privacy').then((m) => m.Privacy),
+    title: $localize`:@@title.privacy:Privacy · WineMatch`,
+  },
+  {
     // The gateway sends the browser here after a failed login (?error=LOGIN_FAILED) and after the logout.
     path: 'login',
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),

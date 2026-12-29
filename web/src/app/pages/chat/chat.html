@@ -3,11 +3,19 @@
     <a uiButton variant="ghost" size="sm" routerLink="/chats" i18n>Tutte le chat</a>
     @if (other(); as o) {
       <a uiButton variant="secondary" size="sm" [routerLink]="['/profile', o.userId]" i18n>Vedi la scheda</a>
+      <button uiButton type="button" variant="ghost" size="sm" (click)="reportChat()" i18n>Segnala</button>
+      <button uiButton type="button" variant="ghost" size="sm" (click)="block()" i18n>Blocca</button>
     }
   </ui-page-header>
 
   @if (error(); as message) {
     <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+  @if (notice(); as message) {
+    <ui-alert tone="success">{{ message }}</ui-alert>
+  }
+  @if (reportSubject(); as subject) {
+    <app-report-dialog [(open)]="reportOpen" [subject]="subject" (reported)="onReported()" />
   }
 
   @if (readiness() === 'waiting') {

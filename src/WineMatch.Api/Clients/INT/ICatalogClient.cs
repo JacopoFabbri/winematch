@@ -25,4 +25,7 @@ public interface ICatalogClient
 
     /// <summary>Throws <c>DRINK_NOT_FOUND</c> or <c>DRINK_NOT_PENDING</c>.</summary>
     Task<CatalogDrink> ReviewAsync(Guid id, CatalogReviewRequest request, CancellationToken ct);
+
+    /// <summary>Deletes every datum of the user (idempotent): the account deletion of the gateway.</summary>
+    Task DeleteUserDataAsync(string userId, CancellationToken ct);
 }

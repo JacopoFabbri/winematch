@@ -1,3 +1,4 @@
+using WineMatch.Api.Clients.IMPL;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -47,6 +48,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public FakeEventsClient Events { get; } = new();
 
+    public FakeIdentityAdminClient Identity { get; } = new();
+
     public FakeOpenGraphClient OpenGraph { get; } = new();
 
     public ApiFactory()
@@ -79,6 +82,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IFileStorage>(Files);
             services.AddSingleton<ISocialClient>(Social);
             services.AddSingleton<IEventsClient>(Events);
+            services.AddSingleton<IIdentityAdminClient>(Identity);
+            services.AddSingleton<IAgeCheckClient, DevelopmentAgeCheckClient>();
             services.AddSingleton<IOpenGraphClient>(OpenGraph);
             foreach (var consumer in services.Where(IsConsumer).ToList())
             {

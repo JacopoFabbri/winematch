@@ -12,6 +12,8 @@ public sealed class FakeProfilesClient : IProfilesClient
     private readonly Dictionary<string, List<TasteEntryDto>> _cards = new(StringComparer.Ordinal);
     private readonly HashSet<(string Follower, string Followee)> _accepted = [];
     private readonly Dictionary<string, List<ProfilePhotoDto>> _photos = new(StringComparer.Ordinal);
+    private readonly HashSet<(string Blocker, string Blocked)> _blocks = [];
+    private readonly Dictionary<Guid, ReportDto> _reports = [];
 
     /// <summary>An accepted follow: <paramref name="follower"/> sees the photos and posts of <paramref name="followee"/>.</summary>
     public void Follow(string follower, string followee)
@@ -242,6 +244,115 @@ public sealed class FakeProfilesClient : IProfilesClient
         }
     }
 
+    /// <summary>Like Profiles: one open report per reporter and target, own content is REPORT_SELF.</summary>
+    public Task<ReportDto> OpenReportAsync(CreateReportDto request, CancellationToken ct)
+    {
+        if (request.ReporterId == request.OwnerId)
+        {
+            throw new WineMatchException(ErrorCodes.ReportSelf, "self", StatusCodes.Status400BadRequest);
+        }
+
+        lock (_reports)
+        {
+            var open = _reports.Values.FirstOrDefault(r => r.ReporterId == request.ReporterId && r.TargetType == request.TargetType && r.TargetId == request.TargetId && r.Status == "Open");
+            if (open is not null)
+            {
+                return Task.FromResult(open);
+            }
+
+            var report = new ReportDto(request.Id, request.ReporterId, request.TargetType, request.TargetId!, request.ParentId, request.OwnerId!, request.Reason, request.Note, request.Excerpt, request.Evidence, "Open", DateTimeOffset.UtcNow, null, null);
+            _reports[report.Id] = report;
+            return Task.FromResult(report);
+        }
+    }
+
+    public Task<ReportPageDto> ListReportsAsync(string status, int? page, int? pageSize, CancellationToken ct)
+    {
+        lock (_reports)
+        {
+            var items = _reports.Values.Where(r => r.Status == status).OrderBy(r => r.CreatedAt).ToList();
+            return Task.FromResult(new ReportPageDto(items, page ?? 1, pageSize ?? 20, items.Count));
+        }
+    }
+
+    public Task<ReportDto> GetReportAsync(Guid id, CancellationToken ct)
+    {
+        lock (_reports)
+        {
+            return _reports.TryGetValue(id, out var report)
+                ? Task.FromResult(report)
+                : throw new WineMatchException(ErrorCodes.ReportNotFound, "missing", StatusCodes.Status404NotFound);
+        }
+    }
+
+    public Task<ReportDto> ReviewReportAsync(Guid id, ReviewReportDto request, CancellationToken ct)
+    {
+        lock (_reports)
+        {
+            if (!_reports.TryGetValue(id, out var report))
+            {
+                throw new WineMatchException(ErrorCodes.ReportNotFound, "missing", StatusCodes.Status404NotFound);
+            }
+
+            if (report.Status != "Open")
+            {
+                throw new WineMatchException(ErrorCodes.ReportAlreadyReviewed, "reviewed", StatusCodes.Status409Conflict);
+            }
+
+            var status = request.Decision == "Dismiss" ? "Dismissed" : "ActionTaken";
+            var reviewed = report with { Status = status, ReviewedBy = request.ReviewerId, ReviewedAt = DateTimeOffset.UtcNow };
+            _reports[id] = reviewed;
+            return Task.FromResult(reviewed);
+        }
+    }
+
+    /// <summary>Like Profiles: the follows between the two go away; blocking yourself is BLOCK_SELF.</summary>
+    public Task BlockAsync(string blockerId, string blockedId, CancellationToken ct)
+    {
+        if (blockerId == blockedId)
+        {
+            throw new WineMatchException(ErrorCodes.BlockSelf, "self", StatusCodes.Status400BadRequest);
+        }
+
+        lock (_profiles)
+        {
+            _blocks.Add((blockerId, blockedId));
+            _accepted.Remove((blockerId, blockedId));
+            _accepted.Remove((blockedId, blockerId));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task UnblockAsync(string blockerId, string blockedId, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            _blocks.Remove((blockerId, blockedId));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<FollowPageDto> ListBlockedAsync(string blockerId, int? page, int? pageSize, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            var items = _blocks.Where(b => b.Blocker == blockerId).Select(b => new FollowUserDto(b.Blocked, _profiles.GetValueOrDefault(b.Blocked)?.DisplayName ?? string.Empty, DateTimeOffset.UtcNow)).ToList();
+            return Task.FromResult(new FollowPageDto(items, page ?? 1, pageSize ?? 20, items.Count));
+        }
+    }
+
+    public Task<BlockedIdsDto> GetBlockedIdsAsync(string userId, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            var blocked = _blocks.Where(b => b.Blocker == userId).Select(b => b.Blocked).ToList();
+            var blockedBy = _blocks.Where(b => b.Blocked == userId).Select(b => b.Blocker).ToList();
+            return Task.FromResult(new BlockedIdsDto(blocked, blockedBy));
+        }
+    }
+
     public Task<IReadOnlyList<ProfilePhotoDto>> ListPhotosAsync(string userId, CancellationToken ct)
     {
         lock (_profiles)
@@ -309,5 +420,16 @@ public sealed class FakeProfilesClient : IProfilesClient
         }
 
         return card;
+    }
+
+    public List<string> DeletedUsers { get; } = [];
+
+    public Task DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        DeletedUsers.Add(userId);
+        _profiles.Remove(userId);
+        _cards.Remove(userId);
+        _photos.Remove(userId);
+        return Task.CompletedTask;
     }
 }

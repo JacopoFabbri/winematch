@@ -2,6 +2,8 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { UiAlert, UiButton, UiCard, UiChip, UiField, UiImageTile, UiInput, UiPage, UiSkeleton } from '@jacopofabbri/ui-kit';
+import { ReportDialog } from '../../components/report-dialog/report-dialog';
+import { ReportSubject } from '../../core/api/moderation.models';
 import { EventCard } from '../../components/event-card/event-card';
 import { ForwardDialog } from '../../components/forward-dialog/forward-dialog';
 import { EventsApi } from '../../core/api/events.api';
@@ -17,7 +19,7 @@ import { LanguageService } from '../../core/i18n/languages';
  */
 @Component({
   selector: 'app-event',
-  imports: [FormsModule, RouterLink, UiPage, UiCard, UiButton, UiAlert, UiChip, UiField, UiInput, UiImageTile, UiSkeleton, EventCard, ForwardDialog],
+  imports: [FormsModule, RouterLink, UiPage, UiCard, UiButton, UiAlert, UiChip, UiField, UiInput, UiImageTile, UiSkeleton, EventCard, ForwardDialog, ReportDialog],
   templateUrl: './event.html',
   styleUrl: './event.scss',
 })
@@ -40,6 +42,9 @@ export class EventDetail {
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly notice = signal<string | null>(null);
+  protected readonly reportOpen = signal(false);
+  protected readonly reportSubject = signal<ReportSubject | null>(null);
   protected readonly hasMore = computed(() => this.comments().length < this.total());
   protected readonly otherPhotos = computed(() => this.event()?.photos.slice(1) ?? []);
 
@@ -59,6 +64,27 @@ export class EventDetail {
 
   protected guestName(guest: Guest): string {
     return guest.user.displayName ?? $localize`:@@post.deletedUser:Profilo eliminato`;
+  }
+
+  protected reportEvent(event: WineEvent): void {
+    const excerpt = [event.title, event.description].filter(Boolean).join('\n');
+    this.reportSubject.set({ targetType: 'Event', targetId: event.id, ownerId: event.organizer.userId, excerpt });
+    this.reportOpen.set(true);
+  }
+
+  protected reportComment(comment: PostComment): void {
+    this.reportSubject.set({
+      targetType: 'EventComment',
+      targetId: comment.id,
+      parentId: this.eventId(),
+      ownerId: comment.author.userId,
+      excerpt: comment.text,
+    });
+    this.reportOpen.set(true);
+  }
+
+  protected onReported(): void {
+    this.notice.set($localize`:@@report.sent:Segnalazione inviata: la vedranno i moderatori.`);
   }
 
   protected nameOf(comment: PostComment): string {

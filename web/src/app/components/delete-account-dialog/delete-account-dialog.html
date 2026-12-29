@@ -1,0 +1,19 @@
+<ui-dialog i18n-label label="Elimina l'account" [(open)]="open" width="32rem">
+  <div class="stack">
+    <ui-alert tone="warning" i18n>
+      Cancelliamo il profilo, la scheda, le foto, i post, i commenti, gli eventi che organizzi, le chat, i like e le
+      notifiche, poi l'account di accesso. Non si può tornare indietro.
+    </ui-alert>
+    @if (error(); as message) {
+      <ui-alert tone="error">{{ message }}</ui-alert>
+    }
+    <ui-field [label]="confirmLabel">
+      <input uiInput type="text" autocomplete="off" [ngModel]="typed()" (ngModelChange)="typed.set($event)" />
+    </ui-field>
+    <div class="actions">
+      <button uiButton type="button" variant="danger" [disabled]="!confirmed() || deleting()" (click)="delete()" i18n>
+        Elimina definitivamente
+      </button>
+    </div>
+  </div>
+</ui-dialog>

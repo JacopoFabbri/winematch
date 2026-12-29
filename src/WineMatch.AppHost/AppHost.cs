@@ -125,6 +125,10 @@ var api = builder.AddDotnetProject(ResourceNames.Api, "../WineMatch.Api/WineMatc
     .WithEnvironment("Oidc__Authority", keycloakIssuer)
     .WithEnvironment("Oidc__ClientId", WebClientId)
     .WithEnvironment("Oidc__ClientSecret", webClientSecret)
+    // The service account of winematch-web (realm file) deletes accounts and grants the role after the 18+ check.
+    .WithEnvironment("IdentityAdmin__Enabled", "true")
+    // No real 18+ provider yet (PIANO, open point): the development one says "adult" without checking.
+    .WithEnvironment("AgeVerification__Provider", "Development")
     .WithReference(catalog)
     .WithReference(profiles)
     .WithReference(discovery)

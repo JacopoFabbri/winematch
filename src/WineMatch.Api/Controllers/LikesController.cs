@@ -29,7 +29,7 @@ public sealed class LikesController : V1ControllerBase
     [HttpPut("{userId}")]
     public async Task<IActionResult> Like(string userId, CancellationToken ct)
     {
-        await _discovery.LikeAsync(CurrentUserId, userId, ct);
+        await _pool.LikeAsync(CurrentUserId, userId, ct);
         return NoContent();
     }
 

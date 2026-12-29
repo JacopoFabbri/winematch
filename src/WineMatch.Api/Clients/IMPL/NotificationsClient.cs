@@ -54,6 +54,11 @@ public sealed class NotificationsClient : DownstreamClient, INotificationsClient
         return PostAsync(User(userId) + "/push-subscriptions/remove", request, ct);
     }
 
+    public Task DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        return DeleteAsync(User(userId) + "/data", ct);
+    }
+
     private static string User(string userId)
     {
         return Base + "users/" + Uri.EscapeDataString(userId);

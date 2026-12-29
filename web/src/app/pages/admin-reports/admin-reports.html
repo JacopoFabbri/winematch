@@ -1,0 +1,62 @@
+<ui-page>
+  <ui-page-header i18n-title title="Segnalazioni" i18n-subtitle subtitle="Dalla più vecchia. Apri il contenuto prima di decidere." />
+
+  <nav class="actions" i18n-aria-label aria-label="Stato">
+    @for (s of statuses; track s) {
+      <button uiButton type="button" size="sm" [variant]="s === status() ? 'secondary' : 'ghost'" [attr.aria-pressed]="s === status()" (click)="selectStatus(s)">
+        {{ statusLabel(s) }}
+      </button>
+    }
+  </nav>
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  @if (reports(); as list) {
+    @if (list.length) {
+      <ul class="list">
+        @for (report of list; track report.id) {
+          <li>
+            <ui-card padding="sm">
+              <div class="report">
+                <div class="row">
+                  <ui-chip tone="soft">{{ summary(report) }}</ui-chip>
+                  @if (link(report); as target) {
+                    <a uiButton variant="ghost" size="sm" [routerLink]="target" target="_blank" i18n>Apri</a>
+                  }
+                </div>
+                <small>{{ people(report) }}</small>
+                @if (report.note) {
+                  <p><strong i18n>Nota:</strong> {{ report.note }}</p>
+                }
+                @if (report.excerpt) {
+                  <blockquote>{{ report.excerpt }}</blockquote>
+                }
+                @if (report.evidence) {
+                  <pre class="evidence">{{ report.evidence }}</pre>
+                }
+                @if (report.status === 'Open') {
+                  <div class="actions">
+                    @if (canRemove(report)) {
+                      <button uiButton type="button" variant="danger" size="sm" [disabled]="busy()" (click)="review(report, 'Remove')" i18n>Rimuovi il contenuto</button>
+                    }
+                    <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="review(report, 'Resolve')" i18n>Gestita</button>
+                    <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="review(report, 'Dismiss')" i18n>Archivia</button>
+                  </div>
+                }
+              </div>
+            </ui-card>
+          </li>
+        }
+      </ul>
+      @if (hasMore()) {
+        <button uiButton type="button" variant="ghost" (click)="loadMore()" i18n>Carica altre</button>
+      }
+    } @else {
+      <ui-card>
+        <ui-empty-state i18n-message message="Nessuna segnalazione." />
+      </ui-card>
+    }
+  }
+</ui-page>

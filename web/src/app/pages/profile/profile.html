@@ -22,6 +22,7 @@
             <a uiButton variant="ghost" size="sm" routerLink="/follows/requests">{{ requestsLabel() }}</a>
             <a uiButton variant="ghost" size="sm" routerLink="/follows/followers" i18n>Follower e seguiti</a>
             <button uiButton type="button" variant="ghost" size="sm" (click)="share()" i18n>Condividi il profilo</button>
+            <a uiButton variant="ghost" size="sm" routerLink="/blocked" i18n>Utenti bloccati</a>
           </div>
         } @else {
           <div class="actions">
@@ -46,6 +47,8 @@
               </button>
             }
             <button uiButton type="button" variant="secondary" size="sm" (click)="write(p.userId)" i18n>Scrivi</button>
+            <button uiButton type="button" variant="ghost" size="sm" (click)="reportProfile()" i18n>Segnala</button>
+            <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="block()" i18n>Blocca</button>
           </div>
         }
       </div>
@@ -70,6 +73,10 @@
                     <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="makePrimary(photo)" i18n>Usa come avatar</button>
                   }
                   <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="deletePhoto(photo)" i18n>Elimina</button>
+                </figcaption>
+              } @else {
+                <figcaption class="actions">
+                  <button uiButton type="button" variant="ghost" size="sm" (click)="reportProfile(photo)" i18n>Segnala la foto</button>
                 </figcaption>
               }
             </figure>
@@ -206,6 +213,9 @@
       }
     </section>
 
+    @if (reportSubject(); as subject) {
+      <app-report-dialog [(open)]="reportOpen" [subject]="subject" (reported)="onReported()" />
+    }
     @if (isMe()) {
       <app-add-drink-dialog [(open)]="adding" [category]="category()" (added)="onAdded()" />
       @if (editing(); as entry) {

@@ -88,4 +88,12 @@ public sealed class FakeNotificationsClient : INotificationsClient
     {
         return Task.CompletedTask;
     }
+
+    public List<string> DeletedUsers { get; } = [];
+
+    public Task DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        DeletedUsers.Add(userId);
+        return Task.CompletedTask;
+    }
 }

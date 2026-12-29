@@ -214,4 +214,12 @@ public sealed class FakeChatClient : IChatClient
 
         throw new WineMatchException(ErrorCodes.ConversationNotFound, "No chat.", StatusCodes.Status404NotFound);
     }
+
+    public List<string> DeletedUsers { get; } = [];
+
+    public Task DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        DeletedUsers.Add(userId);
+        return Task.CompletedTask;
+    }
 }

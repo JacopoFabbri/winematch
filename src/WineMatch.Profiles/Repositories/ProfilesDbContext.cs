@@ -43,6 +43,22 @@ public sealed class ProfilesDbContext : DbContext
         }
     }
 
+    public DbSet<Block> Blocks
+    {
+        get
+        {
+            return Set<Block>();
+        }
+    }
+
+    public DbSet<Report> Reports
+    {
+        get
+        {
+            return Set<Report>();
+        }
+    }
+
     public DbSet<ProfilePhoto> Photos
     {
         get
@@ -107,6 +123,33 @@ public sealed class ProfilesDbContext : DbContext
         follow.Property(f => f.Status).HasConversion<string>().HasMaxLength(EnumMaxLength);
         // Followers and requests of a user; the key already serves the users a user follows.
         follow.HasIndex(f => new { f.FolloweeId, f.Status });
+
+        var block = modelBuilder.Entity<Block>();
+        block.ToTable("blocks");
+        block.HasKey(b => new { b.BlockerId, b.BlockedId });
+        block.Property(b => b.BlockerId).HasMaxLength(Profile.UserIdMaxLength);
+        block.Property(b => b.BlockedId).HasMaxLength(Profile.UserIdMaxLength);
+        // Who blocked a user; the key already serves the users a user blocked.
+        block.HasIndex(b => b.BlockedId);
+
+        var report = modelBuilder.Entity<Report>();
+        report.ToTable("reports");
+        report.HasKey(r => r.Id);
+        report.Property(r => r.ReporterId).HasMaxLength(Profile.UserIdMaxLength);
+        report.Property(r => r.OwnerId).HasMaxLength(Report.IdMaxLength);
+        report.Property(r => r.TargetId).HasMaxLength(Report.IdMaxLength);
+        report.Property(r => r.ParentId).HasMaxLength(Report.IdMaxLength);
+        report.Property(r => r.ReviewedBy).HasMaxLength(Profile.UserIdMaxLength);
+        report.Property(r => r.Note).HasMaxLength(Report.NoteMaxLength);
+        report.Property(r => r.Excerpt).HasMaxLength(Report.ExcerptMaxLength);
+        report.Property(r => r.Evidence).HasMaxLength(Report.EvidenceMaxLength);
+        report.Property(r => r.TargetType).HasConversion<string>().HasMaxLength(EnumMaxLength);
+        report.Property(r => r.Reason).HasConversion<string>().HasMaxLength(EnumMaxLength);
+        report.Property(r => r.Status).HasConversion<string>().HasMaxLength(EnumMaxLength);
+        // The admins' queue (status, oldest first) and the duplicate check of a reporter.
+        report.HasIndex(r => new { r.Status, r.CreatedAt });
+        report.HasIndex(r => new { r.ReporterId, r.TargetType, r.TargetId });
+        report.HasIndex(r => r.OwnerId);
 
         var photo = modelBuilder.Entity<ProfilePhoto>();
         photo.ToTable("profile_photos");

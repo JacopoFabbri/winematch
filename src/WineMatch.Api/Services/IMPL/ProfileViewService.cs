@@ -2,6 +2,7 @@ using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Mappers.INT;
 using WineMatch.Api.Models.V1;
 using WineMatch.Api.Services.INT;
+using WineMatch.Api.SubServices.INT;
 
 namespace WineMatch.Api.Services.IMPL;
 
@@ -11,10 +12,12 @@ public sealed class ProfileViewService : IProfileViewService
     private readonly IDiscoveryClient _discovery;
     private readonly IV1Mapper _mapper;
     private readonly ISocialV1Mapper _social;
+    private readonly IBlockCheckSubService _blocks;
     private readonly TimeProvider _time;
 
-    public ProfileViewService(IProfilesClient profiles, IDiscoveryClient discovery, IV1Mapper mapper, ISocialV1Mapper social, TimeProvider time)
+    public ProfileViewService(IProfilesClient profiles, IDiscoveryClient discovery, IV1Mapper mapper, ISocialV1Mapper social, IBlockCheckSubService blocks, TimeProvider time)
     {
+        _blocks = blocks;
         _profiles = profiles;
         _discovery = discovery;
         _mapper = mapper;
@@ -24,6 +27,11 @@ public sealed class ProfileViewService : IProfileViewService
 
     public async Task<ProfileResult> GetAsync(string userId, string viewerId, CancellationToken ct)
     {
+        if (!string.Equals(userId, viewerId, StringComparison.Ordinal))
+        {
+            await _blocks.EnsureNotBlockedAsync(viewerId, userId, ct);
+        }
+
         var profile = await _profiles.GetAsync(userId, ct);
         var card = await _profiles.SummaryAsync(userId, ct);
         var isMe = string.Equals(userId, viewerId, StringComparison.Ordinal);

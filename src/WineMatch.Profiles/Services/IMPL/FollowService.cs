@@ -9,13 +9,15 @@ public sealed class FollowService : IFollowService
     private readonly IFollowSubService _follows;
     private readonly IFollowEventsSubService _events;
     private readonly IProfileStoreSubService _profiles;
+    private readonly IBlockSubService _blocks;
     private readonly TimeProvider _time;
 
-    public FollowService(IFollowSubService follows, IFollowEventsSubService events, IProfileStoreSubService profiles, TimeProvider time)
+    public FollowService(IFollowSubService follows, IFollowEventsSubService events, IProfileStoreSubService profiles, IBlockSubService blocks, TimeProvider time)
     {
         _follows = follows;
         _events = events;
         _profiles = profiles;
+        _blocks = blocks;
         _time = time;
     }
 
@@ -26,6 +28,7 @@ public sealed class FollowService : IFollowService
         // is not part of the social network.
         await _profiles.GetAsync(followeeId, ct);
         await _profiles.GetAsync(followerId, ct);
+        await _blocks.EnsureNotBlockedAsync(followerId, followeeId, ct);
         if (await _follows.RequestAsync(followerId, followeeId, now, ct))
         {
             await _events.RequestedAsync(followerId, followeeId, now, ct);

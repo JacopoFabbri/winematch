@@ -54,6 +54,26 @@ public interface IProfilesClient
 
     Task<IReadOnlyList<FollowUserDto>> ListMutualsAsync(string userId, CancellationToken ct);
 
+    /// <summary>Throws VALIDATION_FAILED and REPORT_SELF (400).</summary>
+    Task<ReportDto> OpenReportAsync(CreateReportDto request, CancellationToken ct);
+
+    Task<ReportPageDto> ListReportsAsync(string status, int? page, int? pageSize, CancellationToken ct);
+
+    /// <summary>Throws REPORT_NOT_FOUND (404).</summary>
+    Task<ReportDto> GetReportAsync(Guid id, CancellationToken ct);
+
+    /// <summary>Throws REPORT_NOT_FOUND (404) and REPORT_ALREADY_REVIEWED (409).</summary>
+    Task<ReportDto> ReviewReportAsync(Guid id, ReviewReportDto request, CancellationToken ct);
+
+    /// <summary>Throws BLOCK_SELF (400).</summary>
+    Task BlockAsync(string blockerId, string blockedId, CancellationToken ct);
+
+    Task UnblockAsync(string blockerId, string blockedId, CancellationToken ct);
+
+    Task<FollowPageDto> ListBlockedAsync(string blockerId, int? page, int? pageSize, CancellationToken ct);
+
+    Task<BlockedIdsDto> GetBlockedIdsAsync(string userId, CancellationToken ct);
+
     Task<IReadOnlyList<ProfilePhotoDto>> ListPhotosAsync(string userId, CancellationToken ct);
 
     /// <summary>Throws PROFILE_PHOTO_LIMIT_REACHED or VALIDATION_FAILED.</summary>
@@ -67,4 +87,7 @@ public interface IProfilesClient
 
     /// <summary>The cards in the order of the ids, users without a profile left out.</summary>
     Task<IReadOnlyList<ProfileCardDto>> GetCardsAsync(ProfileCardsDto request, CancellationToken ct);
+
+    /// <summary>Deletes every datum of the user (idempotent): the account deletion of the gateway.</summary>
+    Task DeleteUserDataAsync(string userId, CancellationToken ct);
 }

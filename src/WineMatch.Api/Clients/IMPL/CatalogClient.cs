@@ -61,6 +61,11 @@ public sealed class CatalogClient : DownstreamClient, ICatalogClient
         return PostAsync<CatalogReviewRequest, CatalogDrink>($"{Base}/{id:D}/review", request, ct);
     }
 
+    public Task DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        return DeleteAsync(Base + "/users/" + Uri.EscapeDataString(userId) + "/data", ct);
+    }
+
     private static string? Number(int? value)
     {
         return value?.ToString(CultureInfo.InvariantCulture);

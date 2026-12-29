@@ -103,4 +103,12 @@ public sealed class FakeCatalogClient : ICatalogClient
             return Task.FromResult(drink);
         }
     }
+
+    public List<string> DeletedUsers { get; } = [];
+
+    public Task DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        DeletedUsers.Add(userId);
+        return Task.CompletedTask;
+    }
 }

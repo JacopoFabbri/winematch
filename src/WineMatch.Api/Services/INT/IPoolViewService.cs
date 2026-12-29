@@ -6,6 +6,9 @@ namespace WineMatch.Api.Services.INT;
 public interface IPoolViewService
 {
     /// <summary>Profiles go to Discovery, events to Events: neither comes back in the pool.</summary>
+    /// <summary>Throws PROFILE_NOT_FOUND (404) when either blocked the other.</summary>
+    Task LikeAsync(string userId, string likedId, CancellationToken ct);
+
     Task MarkSeenAsync(string userId, MarkSeenV1Request request, CancellationToken ct);
 
     /// <summary>Throws <c>PROFILE_NOT_FOUND</c> when the viewer has no profile yet.</summary>

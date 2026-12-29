@@ -53,6 +53,15 @@ Sorgente dei codici: `src/WineMatch.ServiceDefaults/Errors/ErrorCodes.cs`.
 | `EVENT_ANSWERS_DISABLED` | 409 | Risposta a un evento in cui l'organizzatore non ha attivato le risposte |
 | `EVENT_GUESTS_PRIVATE` | 403 | Lista degli invitati chiesta da chi non è l'organizzatore, con l'opzione "lista visibile" spenta o senza invito |
 | `EVENT_IMPORT_HOST_NOT_ALLOWED` | 400 | Import da un link che non è di Instagram o Facebook |
+| `BLOCK_SELF` | 400 | Blocco di se stessi |
+| `REPORT_SELF` | 400 | Segnalazione di un proprio contenuto |
+| `REPORT_NOT_FOUND` | 404 | Segnalazione inesistente (coda dei moderatori) |
+| `REPORT_ALREADY_REVIEWED` | 409 | Segnalazione già gestita o archiviata |
+| `REPORT_REMOVAL_UNSUPPORTED` | 409 | "Rimuovi" su un profilo o una chat: si gestiscono dalla console di Keycloak |
+| `IDENTITY_UNAVAILABLE` | 503 | L'API admin di Keycloak è spenta o non risponde (cancellazione account, verifica dell'età) |
+| `AGE_VERIFICATION_UNAVAILABLE` | 503 | Nessun fornitore della verifica 18+ configurato |
+| `AGE_VERIFICATION_STATE_INVALID` | 400 | Ritorno dal fornitore con uno stato falso, scaduto o di un altro account (anche come `?error=` di `/no-access`) |
+| `AGE_VERIFICATION_REFUSED` | — | Solo come `?error=` di `/no-access`: il fornitore non ha confermato la maggiore età |
 | `MESSAGE_PROCESSING_FAILED` | — | Solo nei log: un messaggio RabbitMQ è finito nella coda degli scartati (DLQ) dopo i tentativi |
 
 ## Errori per campo

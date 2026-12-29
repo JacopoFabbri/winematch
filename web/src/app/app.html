@@ -44,6 +44,7 @@
     }
     @if (auth.isAdmin()) {
       <a uiButton variant="ghost" size="sm" routerLink="/admin/drinks" i18n>Approvazioni</a>
+      <a uiButton variant="ghost" size="sm" routerLink="/admin/reports" i18n>Segnalazioni</a>
     }
     <ui-theme-toggle />
     @if (auth.isAuthenticated()) {
@@ -55,3 +56,7 @@
 <main>
   <router-outlet />
 </main>
+
+<footer class="footer">
+  <a uiButton variant="ghost" size="sm" routerLink="/privacy" i18n>Privacy</a>
+</footer>

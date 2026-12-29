@@ -58,6 +58,23 @@ dotnet run
   da `node_modules` in `/ocr/` dalla build (`angular.json`, assets) e scaricati solo alla prima scansione. Al server
   arriva solo il testo (`POST /api/v1/drinks/label-matches`), mai la foto.
 
+- Sicurezza: blocchi e segnalazioni in Profiles, applicati dal gateway; i moderatori (`admin`) gestiscono le
+  segnalazioni da `/admin/reports`. La cancellazione dell'account (*Modifica profilo*) cancella i dati in tutti i
+  servizi, i file e l'utente Keycloak, con il service account del client `winematch-web`.
+- Verifica dell'età: in sviluppo il fornitore è finto (`AgeVerification__Provider=Development`) e dice sempre
+  "maggiorenne": con `ospite` si prova il flusso da *Verifica l'età*.
+- Su un volume Keycloak creato prima della fase 8 il service account va attivato una volta (oppure si cancella il
+  volume `winematch-aspire-keycloak`):
+
+  ```bash
+  docker exec -it <container keycloak> bash
+  cd /opt/keycloak/bin
+  ./kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin   # password: parametro keycloak-admin-password
+  ID=$(./kcadm.sh get clients -r WineMatch -q clientId=winematch-web --fields id --format csv --noquotes)
+  ./kcadm.sh update clients/$ID -r WineMatch -s serviceAccountsEnabled=true
+  ./kcadm.sh add-roles -r WineMatch --uusername service-account-winematch-web --cclientid realm-management --rolename manage-users --rolename view-realm
+  ```
+
 Test: `dotnet test --solution WineMatch.slnx` e, in `web`, `npx ng test --watch=false`.
 
 ## Testi e lingue

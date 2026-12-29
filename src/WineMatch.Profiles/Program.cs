@@ -44,6 +44,8 @@ builder.Services.AddHttpClient<ICatalogClient, CatalogClient>(ConfigureCatalogCl
 builder.Services.AddScoped<IProfileRepository, PostgresProfileRepository>();
 builder.Services.AddScoped<ITasteCardRepository, PostgresTasteCardRepository>();
 builder.Services.AddScoped<IFollowRepository, PostgresFollowRepository>();
+builder.Services.AddScoped<IBlockRepository, PostgresBlockRepository>();
+builder.Services.AddScoped<IReportRepository, PostgresReportRepository>();
 builder.Services.AddScoped<IProfilePhotoRepository, PostgresProfilePhotoRepository>();
 builder.Services.AddSingleton<IProfileDraftSubService, ProfileDraftSubService>();
 builder.Services.AddSingleton<ITasteScoreSubService, TasteScoreSubService>();
@@ -55,10 +57,14 @@ builder.Services.AddScoped<ITestAccountSeedSubService, TestAccountSeedSubService
 builder.Services.AddScoped<IProfileFeedSubService, ProfileFeedSubService>();
 builder.Services.AddScoped<IProfileChangeSubService, ProfileChangeSubService>();
 builder.Services.AddScoped<IFollowSubService, FollowSubService>();
+builder.Services.AddScoped<IBlockSubService, BlockSubService>();
+builder.Services.AddScoped<IReportSubService, ReportSubService>();
 builder.Services.AddScoped<IFollowEventsSubService, FollowEventsSubService>();
 builder.Services.AddScoped<IProfilePhotoSubService, ProfilePhotoSubService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<IFollowService, FollowService>();
+builder.Services.AddScoped<IBlockService, BlockService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
 builder.Services.AddScoped<ITasteCardService, TasteCardService>();
 

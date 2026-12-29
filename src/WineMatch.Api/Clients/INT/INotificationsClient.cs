@@ -23,4 +23,7 @@ public interface INotificationsClient
     Task SubscribeAsync(string userId, PushSubscriptionDto request, CancellationToken ct);
 
     Task UnsubscribeAsync(string userId, PushUnsubscribeDto request, CancellationToken ct);
+
+    /// <summary>Deletes every datum of the user (idempotent): the account deletion of the gateway.</summary>
+    Task DeleteUserDataAsync(string userId, CancellationToken ct);
 }

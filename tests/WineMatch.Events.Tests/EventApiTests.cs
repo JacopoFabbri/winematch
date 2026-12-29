@@ -277,9 +277,9 @@ public sealed class EventApiTests : IClassFixture<EventsFactory>
         var second = await client.DeleteFromJsonAsync<UserDataDeletion>($"internal/events/users/{anna}/data", Json.Options, Ct);
         var after = await client.GetFromJsonAsync<EventView>($"internal/events/events/{other.Id}?viewerId={bruno}", Json.Options, Ct);
 
-        Assert.Equal(new UserDataDeletion(1, 1, 1, 1, 0, first!.PhotoIds), first);
-        Assert.Equal(own.Photos.Select(p => p.PhotoId).ToList(), first.PhotoIds);
-        Assert.Equal(new UserDataDeletion(0, 0, 0, 0, 0, []), second! with { PhotoIds = [] });
+        Assert.Equal(new UserDataDeletion(1, 1, 1, 1, 0, first!.Photos), first);
+        Assert.Equal(own.Photos.Select(p => new DeletedEventPhoto(own.Id, p.PhotoId)).ToList(), first.Photos);
+        Assert.Equal(new UserDataDeletion(0, 0, 0, 0, 0, []), second! with { Photos = [] });
         Assert.Equal(new EventCounts(0, 0, 0, 0, 0), after!.Counts);
     }
 

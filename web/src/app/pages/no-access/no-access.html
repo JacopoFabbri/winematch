@@ -9,12 +9,18 @@
       } @else if (auth.isAuthenticated()) {
         <ui-page-header i18n-title title="Verifica dell'età" />
         <ui-alert tone="info" i18n>
-          WineMatch parla di vino, birra e amari: per entrare serve la verifica della maggiore età. La verifica sarà
-          disponibile a breve.
+          WineMatch parla di vino, birra e amari: per entrare serve la verifica della maggiore età. Un fornitore esterno
+          controlla l'età e ci dice solo se sei maggiorenne: nessun documento arriva a WineMatch.
         </ui-alert>
+        @if (error(); as message) {
+          <ui-alert tone="error">{{ message }}</ui-alert>
+        }
         <div class="actions">
+          <button uiButton type="button" variant="primary" [disabled]="busy()" (click)="verify()" i18n>Verifica l'età</button>
           <button uiButton type="button" variant="secondary" (click)="logout()" i18n>Esci e usa un altro account</button>
+          <button uiButton type="button" variant="ghost" (click)="deleting.set(true)" i18n>Elimina l'account</button>
         </div>
+        <app-delete-account-dialog [(open)]="deleting" />
       } @else {
         <ui-page-header i18n-title title="Accedi per continuare" />
         <div class="actions">

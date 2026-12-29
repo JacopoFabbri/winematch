@@ -124,4 +124,15 @@ public sealed class FakeSocialClient : ISocialClient
 
         return Task.CompletedTask;
     }
+
+    public List<string> DeletedUsers { get; } = [];
+
+    /// <summary>The post ids the next deletion reports, so a test can check that their files go too.</summary>
+    public List<Guid> DeletedPostIds { get; } = [];
+
+    public Task<SocialUserDataDto> DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        DeletedUsers.Add(userId);
+        return Task.FromResult(new SocialUserDataDto([.. DeletedPostIds]));
+    }
 }

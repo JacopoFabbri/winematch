@@ -118,4 +118,12 @@ public sealed class FakeDiscoveryClient : IDiscoveryClient
             return Task.FromResult(new ReceivedLikePageDto(items, 1, 20, items.Count));
         }
     }
+
+    public List<string> DeletedUsers { get; } = [];
+
+    public Task DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        DeletedUsers.Add(userId);
+        return Task.CompletedTask;
+    }
 }

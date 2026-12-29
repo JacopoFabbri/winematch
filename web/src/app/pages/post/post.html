@@ -14,6 +14,7 @@
         <button uiButton type="button" variant="danger" size="sm" [disabled]="busy()" (click)="deletePost()" i18n>Elimina post</button>
       } @else {
         <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="addToCard()" i18n>Aggiungi alla mia scheda</button>
+        <button uiButton type="button" variant="ghost" size="sm" (click)="reportPost(p)" i18n>Segnala</button>
       }
     </app-post-card>
 
@@ -29,6 +30,8 @@
             </div>
             @if (c.canDelete) {
               <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="deleteComment(c)" i18n>Elimina</button>
+            } @else {
+              <button uiButton type="button" variant="ghost" size="sm" (click)="reportComment(c)" i18n>Segnala</button>
             }
           </div>
         } @empty {
@@ -46,5 +49,8 @@
         </form>
       </section>
     </ui-card>
+  }
+  @if (reportSubject(); as subject) {
+    <app-report-dialog [(open)]="reportOpen" [subject]="subject" (reported)="onReported()" />
   }
 </ui-page>

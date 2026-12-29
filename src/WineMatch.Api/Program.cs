@@ -1,3 +1,4 @@
+using WineMatch.Api.Models.AgeVerification;
 using Microsoft.OpenApi;
 using Microsoft.Extensions.Options;
 using WineMatch.Api;
@@ -50,6 +51,11 @@ builder.Services.AddOptions<EventImportOptions>()
     .BindConfiguration(EventImportOptions.SectionName)
     .ValidateDataAnnotations()
     .ValidateOnStart();
+builder.Services.AddOptions<IdentityAdminOptions>().BindConfiguration(IdentityAdminOptions.SectionName);
+builder.Services.AddOptions<AgeVerificationOptions>()
+    .BindConfiguration(AgeVerificationOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 builder.Services.AddOptions<PlaceSearchOptions>()
     .BindConfiguration(PlaceSearchOptions.SectionName)
     .ValidateDataAnnotations()
@@ -83,6 +89,27 @@ builder.Services.AddHttpClient<ISocialClient, SocialClient>(ConfigureSocialClien
 builder.Services.AddHttpClient<IEventsClient, EventsClient>(ConfigureEventsClient);
 builder.Services.AddHttpClient<IPlaceSearchClient, PhotonPlaceSearchClient>(ConfigurePlaceSearchClient);
 
+// Identity admin API (account deletion, user role after the age check): only where the service account is set up.
+if (builder.Configuration.GetValue<bool>(IdentityAdminOptions.SectionName + ":" + nameof(IdentityAdminOptions.Enabled)))
+{
+    builder.Services.AddHttpClient<IIdentityAdminClient, KeycloakAdminClient>();
+}
+else
+{
+    builder.Services.AddSingleton<IIdentityAdminClient, DisabledIdentityAdminClient>();
+}
+
+// 18+ check provider: the development one (no check at all) only in the Development environment.
+var ageProvider = builder.Configuration.GetValue<AgeCheckProvider>(AgeVerificationOptions.SectionName + ":" + nameof(AgeVerificationOptions.Provider));
+if (ageProvider == AgeCheckProvider.Development && builder.Environment.IsDevelopment())
+{
+    builder.Services.AddSingleton<IAgeCheckClient, DevelopmentAgeCheckClient>();
+}
+else
+{
+    builder.Services.AddSingleton<IAgeCheckClient, UnavailableAgeCheckClient>();
+}
+
 // Link previews (event import): public addresses only, redirects checked by hand, no service discovery.
 builder.Services.AddSingleton<PublicAddressConnector>();
 builder.Services.AddHttpClient<IOpenGraphClient, OpenGraphClient>(ConfigureOpenGraphClient)
@@ -103,11 +130,17 @@ builder.Services.AddScoped<IChatFileService, ChatFileService>();
 builder.Services.AddScoped<INotificationViewService, NotificationViewService>();
 builder.Services.AddScoped<ILiveEventService, LiveEventService>();
 builder.Services.AddSingleton<ISocialV1Mapper, SocialV1Mapper>();
+builder.Services.AddSingleton<IModerationV1Mapper, ModerationV1Mapper>();
 builder.Services.AddSingleton<IPhotoSubService, PhotoSubService>();
 builder.Services.AddSingleton<IPostUploadReaderSubService, PostUploadReaderSubService>();
 builder.Services.AddScoped<IPhotoAccessSubService, PhotoAccessSubService>();
+builder.Services.AddScoped<IBlockCheckSubService, BlockCheckSubService>();
 builder.Services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
 builder.Services.AddScoped<IPostViewService, PostViewService>();
+builder.Services.AddScoped<IModerationService, ModerationService>();
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddSingleton<IAgeVerificationStateSubService, AgeVerificationStateSubService>();
+builder.Services.AddScoped<IAgeVerificationService, AgeVerificationService>();
 builder.Services.AddScoped<ITestAccountSocialSeedSubService, TestAccountSocialSeedSubService>();
 builder.Services.AddScoped<ITestAccountEventSeedSubService, TestAccountEventSeedSubService>();
 builder.Services.AddSingleton<IEventsV1Mapper, EventsV1Mapper>();

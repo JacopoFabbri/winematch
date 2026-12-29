@@ -53,4 +53,7 @@ public interface IEventsClient
 
     /// <summary>Throws COMMENT_NOT_FOUND.</summary>
     Task DeleteCommentAsync(Guid eventId, Guid commentId, string userId, CancellationToken ct);
+
+    /// <summary>Deletes every datum of the user (idempotent): the account deletion of the gateway.</summary>
+    Task<EventsUserDataDto> DeleteUserDataAsync(string userId, CancellationToken ct);
 }

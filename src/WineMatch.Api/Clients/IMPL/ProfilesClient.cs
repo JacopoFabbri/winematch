@@ -8,6 +8,8 @@ namespace WineMatch.Api.Clients.IMPL;
 
 public sealed class ProfilesClient : DownstreamClient, IProfilesClient
 {
+    private const string Reports = "internal/reports";
+
     private const string Base = "internal/profiles/";
 
     public ProfilesClient(HttpClient http) : base(http)
@@ -141,6 +143,58 @@ public sealed class ProfilesClient : DownstreamClient, IProfilesClient
         return await GetAsync<List<FollowUserDto>>(Follows(userId) + "/mutuals", ct);
     }
 
+    public Task<ReportDto> OpenReportAsync(CreateReportDto request, CancellationToken ct)
+    {
+        return PostAsync<CreateReportDto, ReportDto>(Reports, request, ct);
+    }
+
+    public Task<ReportPageDto> ListReportsAsync(string status, int? page, int? pageSize, CancellationToken ct)
+    {
+        var query = "?status=" + Uri.EscapeDataString(status) + "&page=" + (page ?? 1).ToString(CultureInfo.InvariantCulture);
+        if (pageSize is { } size)
+        {
+            query += "&pageSize=" + size.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return GetAsync<ReportPageDto>(Reports + query, ct);
+    }
+
+    public Task<ReportDto> GetReportAsync(Guid id, CancellationToken ct)
+    {
+        return GetAsync<ReportDto>(Reports + "/" + id.ToString("D"), ct);
+    }
+
+    public Task<ReportDto> ReviewReportAsync(Guid id, ReviewReportDto request, CancellationToken ct)
+    {
+        return PostAsync<ReviewReportDto, ReportDto>(Reports + "/" + id.ToString("D") + "/review", request, ct);
+    }
+
+    public Task BlockAsync(string blockerId, string blockedId, CancellationToken ct)
+    {
+        return PutAsync<object?>(Blocks(blockerId) + "/blocked/" + Uri.EscapeDataString(blockedId), null, ct);
+    }
+
+    public Task UnblockAsync(string blockerId, string blockedId, CancellationToken ct)
+    {
+        return DeleteAsync(Blocks(blockerId) + "/blocked/" + Uri.EscapeDataString(blockedId), ct);
+    }
+
+    public Task<FollowPageDto> ListBlockedAsync(string blockerId, int? page, int? pageSize, CancellationToken ct)
+    {
+        var query = "?page=" + (page ?? 1).ToString(CultureInfo.InvariantCulture);
+        if (pageSize is { } size)
+        {
+            query += "&pageSize=" + size.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return GetAsync<FollowPageDto>(Blocks(blockerId) + "/blocked" + query, ct);
+    }
+
+    public Task<BlockedIdsDto> GetBlockedIdsAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<BlockedIdsDto>(Blocks(userId) + "/ids", ct);
+    }
+
     public async Task<IReadOnlyList<ProfilePhotoDto>> ListPhotosAsync(string userId, CancellationToken ct)
     {
         return await GetAsync<List<ProfilePhotoDto>>(Photos(userId), ct);
@@ -159,6 +213,16 @@ public sealed class ProfilesClient : DownstreamClient, IProfilesClient
     public async Task<IReadOnlyList<ProfilePhotoDto>> MakePrimaryPhotoAsync(string userId, Guid photoId, CancellationToken ct)
     {
         return await PostAsync<object?, List<ProfilePhotoDto>>(Photos(userId) + "/" + photoId.ToString("D") + "/primary", null, ct);
+    }
+
+    public Task DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        return DeleteAsync(Base + "users/" + Uri.EscapeDataString(userId) + "/data", ct);
+    }
+
+    private static string Blocks(string userId)
+    {
+        return "internal/blocks/users/" + Uri.EscapeDataString(userId);
     }
 
     private static string Follows(string userId)

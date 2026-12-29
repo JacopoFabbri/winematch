@@ -80,6 +80,33 @@ public static class ErrorCodes
     /// <summary>A user cannot follow themselves.</summary>
     public const string FollowSelf = "FOLLOW_SELF";
 
+    /// <summary>The admin API of the identity provider is disabled or unreachable (account deletion, age check).</summary>
+    public const string IdentityUnavailable = "IDENTITY_UNAVAILABLE";
+
+    /// <summary>No 18+ check provider is configured (or the identity admin API is missing).</summary>
+    public const string AgeVerificationUnavailable = "AGE_VERIFICATION_UNAVAILABLE";
+
+    /// <summary>The state of an 18+ check came back forged, expired or for another account.</summary>
+    public const string AgeVerificationStateInvalid = "AGE_VERIFICATION_STATE_INVALID";
+
+    /// <summary>The provider said the person is not an adult (only as <c>?error=</c> of the no-access page).</summary>
+    public const string AgeVerificationRefused = "AGE_VERIFICATION_REFUSED";
+
+    /// <summary>A user cannot report their own content.</summary>
+    public const string ReportSelf = "REPORT_SELF";
+
+    /// <summary>No report with that id.</summary>
+    public const string ReportNotFound = "REPORT_NOT_FOUND";
+
+    /// <summary>Another admin reviewed the report first.</summary>
+    public const string ReportAlreadyReviewed = "REPORT_ALREADY_REVIEWED";
+
+    /// <summary>The content of a report cannot be removed automatically (a profile or a chat): the admin acts by hand.</summary>
+    public const string ReportRemovalUnsupported = "REPORT_REMOVAL_UNSUPPORTED";
+
+    /// <summary>A user cannot block themselves.</summary>
+    public const string BlockSelf = "BLOCK_SELF";
+
     /// <summary>No pending follow request from that user.</summary>
     public const string FollowRequestNotFound = "FOLLOW_REQUEST_NOT_FOUND";
 

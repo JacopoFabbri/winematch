@@ -159,12 +159,12 @@ public sealed class PostgresEventRepository : IEventRepository
 
     public async Task<DeletedUserEvents> DeleteUserAsync(string userId, CancellationToken ct)
     {
-        var photoIds = await _db.Photos.Where(p => _db.Events.Any(e => e.Id == p.EventId && e.OrganizerId == userId)).Select(p => p.PhotoId).ToListAsync(ct);
+        var photos = await _db.Photos.Where(p => _db.Events.Any(e => e.Id == p.EventId && e.OrganizerId == userId)).Select(p => new DeletedEventPhoto(p.EventId, p.PhotoId)).ToListAsync(ct);
         var invitations = await _db.Invitations.Where(i => i.InviteeId == userId).ExecuteDeleteAsync(ct);
         var answers = await _db.Responses.Where(r => r.UserId == userId).ExecuteDeleteAsync(ct);
         var seen = await _db.PoolSeen.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
         var events = await _db.Events.Where(e => e.OrganizerId == userId).ExecuteDeleteAsync(ct);
-        return new DeletedUserEvents(events, invitations, answers, seen, photoIds);
+        return new DeletedUserEvents(events, invitations, answers, seen, photos);
     }
 
     /// <summary>Upcoming public events, soonest first; <c>To</c> is the last day included (UTC days).</summary>

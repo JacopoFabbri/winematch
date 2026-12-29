@@ -61,6 +61,11 @@ public sealed class DiscoveryClient : DownstreamClient, IDiscoveryClient
         return GetAsync<ReceivedLikePageDto>(User(userId) + "/likes/received" + query, ct);
     }
 
+    public Task DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        return DeleteAsync(User(userId) + "/data", ct);
+    }
+
     private static string User(string userId)
     {
         return Base + Uri.EscapeDataString(userId);

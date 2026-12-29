@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { UiAlert, UiAvatar, UiButton, UiCard, UiField, UiInput, UiPage, UiSkeleton } from '@jacopofabbri/ui-kit';
 import { PostCard } from '../../components/post-card/post-card';
+import { ReportDialog } from '../../components/report-dialog/report-dialog';
+import { ReportSubject } from '../../core/api/moderation.models';
 import { ProfilesApi } from '../../core/api/profiles.api';
 import { SocialApi } from '../../core/api/social.api';
 import { COMMENT_TEXT_MAX, Post as PostModel, PostComment } from '../../core/api/social.models';
@@ -15,7 +17,7 @@ const DEFAULT_SCORE = 70;
 /** One post with its comments: like, comment, delete, and "add to my card" for the drink of the post. */
 @Component({
   selector: 'app-post',
-  imports: [FormsModule, RouterLink, UiPage, UiCard, UiButton, UiAlert, UiAvatar, UiField, UiInput, UiSkeleton, PostCard],
+  imports: [FormsModule, RouterLink, UiPage, UiCard, UiButton, UiAlert, UiAvatar, UiField, UiInput, UiSkeleton, PostCard, ReportDialog],
   templateUrl: './post.html',
   styleUrl: './post.scss',
 })
@@ -38,6 +40,26 @@ export class Post {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
+  protected readonly reportOpen = signal(false);
+  protected readonly reportSubject = signal<ReportSubject | null>(null);
+
+  protected reportPost(post: PostModel): void {
+    this.reportSubject.set({ targetType: 'Post', targetId: post.id, ownerId: post.author.userId, excerpt: post.text });
+    this.reportOpen.set(true);
+  }
+
+  protected reportComment(comment: PostComment): void {
+    const post = this.post();
+    if (!post) {
+      return;
+    }
+    this.reportSubject.set({ targetType: 'PostComment', targetId: comment.id, parentId: post.id, ownerId: comment.author.userId, excerpt: comment.text });
+    this.reportOpen.set(true);
+  }
+
+  protected onReported(): void {
+    this.notice.set($localize`:@@report.sent:Segnalazione inviata: la vedranno i moderatori.`);
+  }
   protected readonly hasMore = computed(() => this.comments().length < this.total());
 
   constructor() {

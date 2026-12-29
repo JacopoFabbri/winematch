@@ -74,6 +74,11 @@ public sealed class SocialClient : DownstreamClient, ISocialClient
         return DeleteAsync(Post(postId) + "/comments/" + commentId.ToString("D") + "?userId=" + Uri.EscapeDataString(userId), ct);
     }
 
+    public Task<SocialUserDataDto> DeleteUserDataAsync(string userId, CancellationToken ct)
+    {
+        return DeleteAsync<SocialUserDataDto>(User(userId) + "/data", ct);
+    }
+
     private static string User(string userId)
     {
         return Base + "users/" + Uri.EscapeDataString(userId);
