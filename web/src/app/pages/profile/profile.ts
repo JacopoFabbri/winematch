@@ -208,7 +208,8 @@ export class Profile {
     if (!p) {
       return;
     }
-    const url = new URL(this.router.serializeUrl(this.router.createUrlTree(['/profile', p.userId])), document.baseURI).href;
+    // Without the language prefix: the server opens it in the language of whoever receives the link.
+    const url = new URL(this.router.serializeUrl(this.router.createUrlTree(['/profile', p.userId])), document.location.origin).href;
     try {
       await navigator.clipboard.writeText(url);
       this.notice.set($localize`:@@profile.linkCopied:Link copiato: mandalo ai tuoi amici.`);

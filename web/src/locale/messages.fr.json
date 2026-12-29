@@ -1,16 +1,11 @@
 {
   "locale": "fr",
   "translations": {
-    "1724269317437510873": "Langue",
-    "5017786397627511113": "Sections",
     "642534594356440342": "Fil",
     "7101197021456818771": "Pool",
     "8557939065211986719": "Événements",
-    "2567262435417269634": "Scanner",
     "6520235778021476680": "Likes reçus",
     "2299187798995800780": "Discussions",
-    "2980714745464260629": "Ma fiche",
-    "9217799406755189383": "Validations",
     "1746216448593755668": "Signalements",
     "5885983071514428492": "Se déconnecter",
     "8440128775129354214": "Confidentialité",
@@ -533,6 +528,18 @@
     "scan.vintage": "Millésime {$year}",
     "scan.abv": "{$abv} % vol.",
     "scan.added": "{$drink} est dans ta fiche.",
-    "scan.addedManual": "La boisson est dans ta fiche."
+    "scan.addedManual": "La boisson est dans ta fiche.",
+    "5563613837147062771": "Navigation principale",
+    "5684758787825659628": "Plus",
+    "7862980378151870974": "Autres sections",
+    "nav.myCard": "Ma fiche",
+    "nav.myCardShort": "Fiche",
+    "nav.feed": "Fil",
+    "nav.pool": "Pool",
+    "nav.scan": "Scanner",
+    "nav.events": "Événements",
+    "nav.likes": "Likes reçus",
+    "nav.adminDrinks": "Validations",
+    "nav.adminReports": "Signalements"
   }
 }

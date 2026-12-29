@@ -1,16 +1,11 @@
 {
   "locale": "es",
   "translations": {
-    "1724269317437510873": "Idioma",
-    "5017786397627511113": "Secciones",
     "642534594356440342": "Feed",
     "7101197021456818771": "Pool",
     "8557939065211986719": "Eventos",
-    "2567262435417269634": "Escanear",
     "6520235778021476680": "Likes recibidos",
     "2299187798995800780": "Chats",
-    "2980714745464260629": "Mi ficha",
-    "9217799406755189383": "Aprobaciones",
     "1746216448593755668": "Denuncias",
     "5885983071514428492": "Cerrar sesión",
     "8440128775129354214": "Privacidad",
@@ -533,6 +528,18 @@
     "scan.vintage": "Añada {$year}",
     "scan.abv": "{$abv} % vol",
     "scan.added": "{$drink} está en tu ficha.",
-    "scan.addedManual": "La bebida está en tu ficha."
+    "scan.addedManual": "La bebida está en tu ficha.",
+    "5563613837147062771": "Navegación principal",
+    "5684758787825659628": "Más",
+    "7862980378151870974": "Otras secciones",
+    "nav.myCard": "Mi ficha",
+    "nav.myCardShort": "Ficha",
+    "nav.feed": "Feed",
+    "nav.pool": "Pool",
+    "nav.scan": "Escanear",
+    "nav.events": "Eventos",
+    "nav.likes": "Likes recibidos",
+    "nav.adminDrinks": "Aprobaciones",
+    "nav.adminReports": "Denuncias"
   }
 }

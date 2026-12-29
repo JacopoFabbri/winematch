@@ -88,6 +88,9 @@ npm run i18n   # aggiorna src/locale/messages.json
 
 poi si aggiornano `src/locale/messages.{en,fr,de,es}.json`: la build di produzione fallisce se manca una traduzione.
 
+La lingua la sceglie il browser: un indirizzo senza prefisso (dopo il login, un link condiviso) va alla prima lingua di
+`Accept-Language` che il sito parla, altrimenti all'italiano (`deploy/Caddyfile`). Nella pagina non c'è un selettore.
+
 ## Rilascio
 
 `git tag vX.Y.Z && git push origin vX.Y.Z`: la Release pubblica `winematch-api`, `winematch-catalog`,

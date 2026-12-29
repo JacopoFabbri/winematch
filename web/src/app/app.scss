@@ -1,4 +1,43 @@
-// Layout only: the look comes from the ui-kit components.
+// Layout only: the look comes from the ui-kit components. The rail on the start side next to the page on wide
+// screens; on phones a top bar and the tab bar at the bottom (ui-tab-bar), with the other sections in "Altro".
+.shell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  min-height: 100dvh;
+}
+
+// Always the last track: without the rail the column would otherwise fall into the `auto` track.
+.column {
+  grid-column: -2 / -1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1;
+}
+
+.brand {
+  gap: var(--ui-space-2);
+}
+
+.hidden {
+  display: none;
+}
+
+.rail-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+}
+
+.rail-tools.compact {
+  flex-direction: column;
+}
+
 .topbar {
   display: flex;
   align-items: center;
@@ -7,9 +46,7 @@
   padding: var(--ui-space-2) var(--ui-space-4);
 }
 
-.tools,
-.sections,
-.languages {
+.tools {
   display: flex;
   align-items: center;
   gap: var(--ui-space-1);
@@ -22,4 +59,28 @@
   justify-content: center;
   gap: var(--ui-space-3);
   padding: var(--ui-space-4);
+}
+
+// The page keeps its last lines above the fixed tab bar.
+.footer.with-tab-bar {
+  padding-bottom: calc(var(--ui-tab-bar-height) + env(safe-area-inset-bottom) + var(--ui-space-4));
+}
+
+.more {
+  display: grid;
+  gap: var(--ui-space-1);
+  padding-top: var(--ui-space-5);
+}
+
+.more a {
+  justify-content: flex-start;
+  gap: var(--ui-space-3);
+}
+
+.more-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  padding-top: var(--ui-space-2);
 }

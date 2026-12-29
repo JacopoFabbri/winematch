@@ -3,8 +3,9 @@
 # sees /api.
 #
 # One build per language, each under its own prefix (/it/, /en/, /fr/, /de/, /es/). An address without a prefix (the
-# gateway sends the browser to /login and to the return URL after the login) is redirected to the language of the
-# cookie wm-lang (set by the language switch), else to the first language of the browser, else to Italian.
+# gateway sends the browser to /login and to the return URL after the login, shared links have none) is redirected
+# to the first language of the browser (Accept-Language, in the browser's order) that the site speaks, else to
+# Italian. The page has no language switch.
 {
 	auto_https off
 	admin off
@@ -31,9 +32,9 @@
 	}
 
 	handle {
-		map "{http.request.cookie.wm-lang}|{http.request.header.Accept-Language}" {lang} {
-			~^(it|en|fr|de|es)\| "${1}"
-			~^\|(it|en|fr|de|es) "${1}"
+		# "pt-BR,en-US;q=0.9,it;q=0.8" -> en: the first entry of a supported language, with or without a region.
+		map {http.request.header.Accept-Language} {lang} {
+			~^(?:[^,]*,)*?\s*(it|en|fr|de|es)(?:[-;,]|$) "${1}"
 			default "it"
 		}
 		redir * /{lang}{uri} 302

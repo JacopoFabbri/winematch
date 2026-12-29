@@ -1,6 +1,6 @@
 # WineMatch — piano
 
-> **Stato (29/12/2026):** Passo 0 e fasi 1-10 completati; in produzione la `1.0.2` su https://winematch.app.pacoaccess.com (fase 9). Fase 10 (sul ramo, da rilasciare come `1.1.0`): catalogo arricchito da **Open Food Facts** e **Wikidata** (vini, birre e amari europei, import mensile automatico), le bevande importate entrano **in revisione** e si vedono subito solo se complete (nome, produttore, foto), **foto delle etichette** copiate da noi e mostrate nella ricerca, foto allegabile alla proposta (anche dalla scansione), coda admin divisa tra proposte e importate, attribuzione delle fonti nel piè di pagina e nella privacy. Fase 8: blocchi, segnalazioni, moderazione, cancellazione dell'account, verifica 18+ dietro un'astrazione, privacy policy. Fase 7: scansione delle etichette con OCR nel browser. Fase 6: eventi. Gli open point delle fasi 4-10 sono in fondo.
+> **Stato (29/12/2026):** Passo 0 e fasi 1-10 completati; in produzione la `1.1.1` su https://winematch.app.pacoaccess.com. Sul ramo: navigazione nuova (barra in basso sul telefono, rail a sinistra sul PC, con `ui-kit` 0.17.0 da rilasciare) e lingua scelta solo dal browser. Fase 10 (`1.1.0`, rimessa in coda delle foto fallite in `1.1.1`): catalogo arricchito da **Open Food Facts** e **Wikidata** (vini, birre e amari europei, import mensile automatico), le bevande importate entrano **in revisione** e si vedono subito solo se complete (nome, produttore, foto), **foto delle etichette** copiate da noi e mostrate nella ricerca, foto allegabile alla proposta (anche dalla scansione), coda admin divisa tra proposte e importate, attribuzione delle fonti nel piè di pagina e nella privacy. Fase 8: blocchi, segnalazioni, moderazione, cancellazione dell'account, verifica 18+ dietro un'astrazione, privacy policy. Fase 7: scansione delle etichette con OCR nel browser. Fase 6: eventi. Gli open point delle fasi 4-10 sono in fondo.
 >
 > **Cifratura delle chat (decisa con l'utente):** MLS (RFC 9420) con `ts-mls` (MIT, senza audit indipendente), suite `MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519`. Ogni browser è un dispositivo; la chat è un gruppo MLS dei dispositivi dei due partecipanti; il server ordina i commit per epoca e conserva solo testo cifrato. Limiti noti:
 > - **directory delle chiavi fidata:** le chiavi pubbliche dei dispositivi vengono dal server; un server disonesto potrebbe aggiungere un proprio dispositivo. Manca ancora la verifica delle chiavi tra persone (codice di sicurezza);
@@ -81,6 +81,11 @@ Si usa lo stack già in uso dall'utente (skill `aspnet-microservices`, `dotnet-c
 
 **Lingue**
 - Italiano, inglese, francese, tedesco, spagnolo al lancio (i18n fin dalla fase 1).
+- **La lingua la sceglie il browser** (decisione dell'utente, 29/12/2026): niente selettore nella pagina; un indirizzo senza prefisso va alla prima lingua del browser che il sito parla, altrimenti all'italiano. I link condivisi (profilo) non portano il prefisso, così si aprono nella lingua di chi li riceve.
+
+**Navigazione** (decisa con l'utente, 29/12/2026)
+- **Telefono:** barra in basso (`ui-tab-bar` della `ui-kit`) con icona e testo piccolo: Feed, Pool, Scansiona, Chat (con il numero dei non letti), Scheda, più **Altro**, un foglio dal basso con Eventi, Like ricevuti, Notifiche, le pagine admin, il tema e l'uscita. In alto restano il nome e la campanella.
+- **PC:** rail a sinistra (`ui-nav-rail`, come MyWatchList) con tutte le sezioni, richiudibile alle sole icone (scelta ricordata nel browser).
 
 **Monetizzazione**
 - Nessuna per ora: tutto gratuito.
