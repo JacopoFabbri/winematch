@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Drink, DrinkCategory, LabelImageFailures, LabelMatches, Page, ProposeDrinkRequest, ReviewOrigin } from './api.models';
+import { CorrectDrinkRequest, Drink, DrinkCategory, LabelImageFailures, LabelMatches, Page, ProposeDrinkRequest, ReviewOrigin } from './api.models';
 
 const DRINKS = '/api/v1/drinks';
 const ADMIN = '/api/v1/admin/drinks';
@@ -54,6 +54,11 @@ export class CatalogApi {
   /** Puts the given-up label photos back in the download queue. */
   requeueFailedLabels(): Promise<LabelImageFailures> {
     return firstValueFrom(this.http.post<LabelImageFailures>(`${ADMIN}/label-images/failed/requeue`, null));
+  }
+
+  /** Corrects a drink in review, before approving it. */
+  correct(id: string, request: CorrectDrinkRequest): Promise<Drink> {
+    return firstValueFrom(this.http.put<Drink>(`${ADMIN}/${encodeURIComponent(id)}`, request));
   }
 
   review(id: string, decision: 'Approve' | 'Reject'): Promise<Drink> {

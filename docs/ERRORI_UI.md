@@ -22,6 +22,7 @@ Sorgente dei codici: `src/WineMatch.ServiceDefaults/Errors/ErrorCodes.cs`.
 | `DRINK_NOT_FOUND` | 404 | Bevanda inesistente (per un utente, anche una non visibile: né approvata né importata completa, e non proposta da lui) |
 | `DRINK_LABEL_NOT_FOUND` | 404 | Foto dell'etichetta inesistente, sostituita o di una bevanda che l'utente non vede |
 | `DRINK_NOT_PENDING` | 409 | Proposta già approvata o rifiutata da un altro admin; oppure chi l'ha proposta carica la foto dell'etichetta dopo la revisione |
+| `DRINK_CATEGORY_IN_USE` | 409 | L'admin cambia la categoria di una bevanda già in una scheda o in un post |
 | `DRINK_NOT_APPROVED` | 409 | Si aggiunge alla scheda (o a un post) una bevanda non visibile: in attesa e incompleta, o rifiutata |
 | `PROFILE_NOT_FOUND` | 404 | L'utente non ha ancora creato il profilo (il sito apre la creazione) |
 | `TASTE_ENTRY_NOT_FOUND` | 404 | La bevanda non è nella scheda |

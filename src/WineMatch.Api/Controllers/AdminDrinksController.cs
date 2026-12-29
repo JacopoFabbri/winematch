@@ -4,6 +4,7 @@ using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Mappers.INT;
 using WineMatch.Api.Models.Catalog;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Services.INT;
 using WineMatch.ServiceDefaults.Security;
 
 namespace WineMatch.Api.Controllers;
@@ -16,11 +17,13 @@ namespace WineMatch.Api.Controllers;
 public sealed class AdminDrinksController : V1ControllerBase
 {
     private readonly ICatalogClient _catalog;
+    private readonly ISourceRemovalService _sources;
     private readonly IV1Mapper _mapper;
 
-    public AdminDrinksController(ICatalogClient catalog, IV1Mapper mapper)
+    public AdminDrinksController(ICatalogClient catalog, ISourceRemovalService sources, IV1Mapper mapper)
     {
         _catalog = catalog;
+        _sources = sources;
         _mapper = mapper;
     }
 
@@ -43,6 +46,23 @@ public sealed class AdminDrinksController : V1ControllerBase
     public async Task<LabelImageFailuresResult> RequeueFailedLabelImages(CancellationToken ct)
     {
         return new LabelImageFailuresResult((await _catalog.RequeueFailedLabelImagesAsync(ct)).Count);
+    }
+
+    /// <summary>
+    /// End of the licence of an open source ("OpenFoodFacts", "Wikidata"): no more imports, its photos and the drinks
+    /// nobody uses are deleted. The body carries the phrase "REMOVE &lt;source&gt;"; repeat it until it is complete.
+    /// </summary>
+    [HttpPost("sources/{source}/removal")]
+    public Task<SourceRemovalResult> RemoveSource(string source, RemoveSourceV1Request request, CancellationToken ct)
+    {
+        return _sources.RemoveAsync(source, request.Confirmation, ct);
+    }
+
+    /// <summary>Corrects a drink before approving it.</summary>
+    [HttpPut("{id:guid}")]
+    public async Task<DrinkResult> Correct(Guid id, CorrectDrinkV1Request request, CancellationToken ct)
+    {
+        return _mapper.ToDrink(await _catalog.CorrectAsync(id, new CatalogCorrectRequest(request.Category, request.Name, request.Producer, request.Country), ct));
     }
 
     [HttpPost("{id:guid}/review")]

@@ -1,18 +1,19 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { UiAlert, UiAvatar, UiButton, UiCard, UiChip, UiEmptyState, UiPage, UiPageHeader } from '@jacopofabbri/ui-kit';
 import { Drink, ReviewOrigin } from '../../core/api/api.models';
+import { CorrectDrinkDialog } from '../../components/correct-drink-dialog/correct-drink-dialog';
 import { DrinkPhotoCredit } from '../../components/drink-photo-credit/drink-photo-credit';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { errorMessageOf } from '../../core/errors/error-messages';
 import { CATEGORY_SINGULAR, drinkDetails } from '../../core/i18n/drink-labels';
 
 /**
- * Admin: the drinks to approve or reject, oldest first, in two queues: the proposals of users and the drinks imported
+ * Admin: the drinks to correct, approve or reject, oldest first, in two queues: the proposals of users and the drinks imported
  * from Open Food Facts and Wikidata (those already complete are in the search meanwhile, marked as to be verified).
  */
 @Component({
   selector: 'app-admin-drinks',
-  imports: [UiPage, UiPageHeader, UiCard, UiButton, UiChip, UiAlert, UiEmptyState, UiAvatar, DrinkPhotoCredit],
+  imports: [UiPage, UiPageHeader, UiCard, UiButton, UiChip, UiAlert, UiEmptyState, UiAvatar, DrinkPhotoCredit, CorrectDrinkDialog],
   templateUrl: './admin-drinks.html',
   styleUrl: './admin-drinks.scss',
 })
@@ -23,6 +24,7 @@ export class AdminDrinks implements OnInit {
   protected readonly drinks = signal<readonly Drink[] | null>(null);
   protected readonly failedLabels = signal<number | null>(null);
   protected readonly notice = signal<string | null>(null);
+  protected readonly correcting = signal<Drink | null>(null);
   protected readonly total = signal(0);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -46,7 +48,7 @@ export class AdminDrinks implements OnInit {
     this.notice.set(null);
     try {
       const result = await this.catalog.requeueFailedLabels();
-      this.notice.set($localize`:@@adminDrinks.requeued:Foto rimesse in coda: ${result.count}:count:. Il download riparte entro 10 minuti.`);
+      this.notice.set($localize`:@@adminDrinks.requeued:Foto rimesse in coda: ${result.count}:count:. Il download riparte entro pochi minuti.`);
       this.failedLabels.set(0);
     } catch (error) {
       this.error.set(errorMessageOf(error));
@@ -65,6 +67,10 @@ export class AdminDrinks implements OnInit {
 
   protected details(drink: Drink): string {
     return [drinkDetails(drink), drink.region].filter((part) => !!part).join(' · ');
+  }
+
+  protected replace(corrected: Drink): void {
+    this.drinks.update((list) => list?.map((drink) => (drink.id === corrected.id ? corrected : drink)) ?? null);
   }
 
   protected async review(drink: Drink, decision: 'Approve' | 'Reject'): Promise<void> {

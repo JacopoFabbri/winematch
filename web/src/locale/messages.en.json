@@ -228,7 +228,7 @@
     "5282686811240308419": "Approve",
     "4758957063343139635": "Reject",
     "8046501917961343981": "No drinks waiting.",
-    "adminDrinks.requeued": "Photos put back in the queue: {$count}. The download restarts within 10 minutes.",
+    "adminDrinks.requeued": "Photos put back in the queue: {$count}. The download restarts within a few minutes.",
     "7151683150427959893": "Oldest first. Open the content before deciding.",
     "1526321013488080576": "Status",
     "8167274690213408728": "Open",
@@ -562,6 +562,12 @@
     "4080132013753751167": "I declare that I am an adult",
     "7343827108716524082": "To enter you must declare that you are an adult.",
     "5014767493744471965": "Enter WineMatch",
-    "4554398832072076662": "Age is declared on entry: we keep the date of birth given and the date and time of the declaration, which are deleted with the account."
+    "4554398832072076662": "Age is declared on entry: we keep the date of birth given and the date and time of the declaration, which are deleted with the account.",
+    "error.DRINK_CATEGORY_IN_USE": "This drink is already in a card or a post: its category can no longer change.",
+    "adminDrinks.correct": "Correct",
+    "correctDrink.title": "Correct the drink",
+    "correctDrink.category": "Category",
+    "correctDrink.cancel": "Cancel",
+    "correctDrink.save": "Save"
   }
 }

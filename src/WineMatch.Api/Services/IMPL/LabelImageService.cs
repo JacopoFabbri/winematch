@@ -17,6 +17,7 @@ public sealed partial class LabelImageService : ILabelImageService
     private readonly ICatalogClient _catalog;
     private readonly ILabelImageDownloadSubService _download;
     private readonly IPhotoSubService _photos;
+    private readonly IPhotoAccessSubService _access;
     private readonly IV1Mapper _mapper;
     private readonly TimeProvider _time;
     private readonly LabelImagesOptions _options;
@@ -26,6 +27,7 @@ public sealed partial class LabelImageService : ILabelImageService
         ICatalogClient catalog,
         ILabelImageDownloadSubService download,
         IPhotoSubService photos,
+        IPhotoAccessSubService access,
         IV1Mapper mapper,
         TimeProvider time,
         IOptions<LabelImagesOptions> options,
@@ -34,6 +36,7 @@ public sealed partial class LabelImageService : ILabelImageService
         _catalog = catalog;
         _download = download;
         _photos = photos;
+        _access = access;
         _mapper = mapper;
         _time = time;
         _options = options.Value;
@@ -91,12 +94,7 @@ public sealed partial class LabelImageService : ILabelImageService
             throw LabelNotFound(drinkId);
         }
 
-        var drink = await _catalog.GetAsync(drinkId, ct);
-        if (!drink.IsVisibleTo(userId, isAdmin) || drink.ImageId != imageId)
-        {
-            throw LabelNotFound(drinkId);
-        }
-
+        await _access.RequireLabelAsync(userId, isAdmin, drinkId, imageId, ct);
         return await _photos.OpenAsync(PhotoLimits.LabelKey(drinkId, imageId, variant), ct) ?? throw LabelNotFound(drinkId);
     }
 

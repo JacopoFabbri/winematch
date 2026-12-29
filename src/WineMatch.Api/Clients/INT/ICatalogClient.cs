@@ -38,6 +38,23 @@ public interface ICatalogClient
     /// <summary>The given-up label photos go back in the download queue; returns how many.</summary>
     Task<CatalogLabelImageFailures> RequeueFailedLabelImagesAsync(CancellationToken ct);
 
+    /// <summary>
+    /// Corrects a drink in review. Throws <c>VALIDATION_FAILED</c> with the <c>problems</c>, <c>DRINK_NOT_FOUND</c>,
+    /// <c>DRINK_NOT_PENDING</c> or <c>DRINK_CATEGORY_IN_USE</c>.
+    /// </summary>
+    Task<CatalogDrink> CorrectAsync(Guid id, CatalogCorrectRequest request, CancellationToken ct);
+
+    /// <summary>No more imports of the source, no more downloads of its photos.</summary>
+    Task StopSourceAsync(string source, CancellationToken ct);
+
+    /// <summary>The stored photos to delete with the source.</summary>
+    Task<CatalogSourceImageList> ListSourceImagesAsync(string source, int limit, CancellationToken ct);
+
+    Task ClearSourceImagesAsync(string source, CatalogClearSourceImagesRequest request, CancellationToken ct);
+
+    /// <summary>Deletes the drinks of the source nobody uses, once their photo is cleared.</summary>
+    Task<CatalogSourceRemoval> DeleteUnusedDrinksAsync(string source, CancellationToken ct);
+
     /// <summary>Throws <c>DRINK_NOT_FOUND</c> or <c>DRINK_NOT_PENDING</c>.</summary>
     Task<CatalogDrink> ReviewAsync(Guid id, CatalogReviewRequest request, CancellationToken ct);
 

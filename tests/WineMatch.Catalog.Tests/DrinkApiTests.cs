@@ -229,6 +229,73 @@ public sealed class DrinkApiTests : IClassFixture<CatalogFactory>
         Assert.Contains(imports.Items, d => d.Name == "Amaro " + tag);
     }
 
+    [Fact]
+    public async Task Correct_PendingDrink_ChangesItsFieldsAndTheSearch_AndKeepsTheImportedName()
+    {
+        var client = _factory.CreateClient();
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var drink = await ImportAsync(DrinkSource.OpenFoodFacts, "off:c" + tag, "birra rumorosa " + tag);
+
+        var response = await client.PutAsJsonAsync($"internal/drinks/{drink.Id}", new CorrectDrinkRequest(DrinkCategory.Amaro, " Pulita " + tag, null, "de"), Json, Ct);
+        response.EnsureSuccessStatusCode();
+        await client.PutAsJsonAsync($"internal/drinks/{drink.Id}", new CorrectDrinkRequest(DrinkCategory.Amaro, "Pulitissima " + tag, null, "de"), Json, Ct);
+        await client.PostAsJsonAsync($"internal/drinks/{drink.Id}/review", new ReviewDrinkRequest(ReviewDecision.Approve), Json, Ct);
+
+        var view = await response.Content.ReadFromJsonAsync<DrinkView>(Json, Ct);
+        Assert.Equal((DrinkCategory.Amaro, "Pulita " + tag, null, "DE", DrinkStatus.Pending), (view!.Category, view.Name, view.Producer, view.Country, view.Status));
+        Assert.Equal(drink.Id, Assert.Single((await Search(client, "pulitissima " + tag)).Items).Id);
+        Assert.Equal("birra rumorosa " + tag, (await _factory.Drinks.GetAsync(drink.Id, Ct))!.ImportedName);
+    }
+
+    [Fact]
+    public async Task Correct_InvalidReviewedOrUnknown_IsRefused()
+    {
+        var client = _factory.CreateClient();
+        var id = Guid.NewGuid();
+        await Propose(client, id, "Da correggere");
+        var valid = new CorrectDrinkRequest(DrinkCategory.Wine, "Corretto", null, null);
+
+        var invalid = await client.PutAsJsonAsync($"internal/drinks/{id}", valid with { Name = " " }, Json, Ct);
+        var unknown = await client.PutAsJsonAsync($"internal/drinks/{Guid.NewGuid()}", valid, Json, Ct);
+        await client.PostAsJsonAsync($"internal/drinks/{id}/review", new ReviewDrinkRequest(ReviewDecision.Approve), Json, Ct);
+        var reviewed = await client.PutAsJsonAsync($"internal/drinks/{id}", valid, Json, Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Contains("\"key\":\"name\"", await invalid.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, reviewed.StatusCode);
+        Assert.Contains("DRINK_NOT_PENDING", await reviewed.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Correct_UsedDrink_KeepsItsCategory_ButTheNameChanges()
+    {
+        var client = _factory.CreateClient();
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var drink = await ImportAsync(DrinkSource.OpenFoodFacts, "off:u" + tag, "Usata " + tag);
+        await _factory.Drinks.SetUseCountAsync(drink.Id, posts: false, 1, DateTimeOffset.UtcNow, Ct);
+
+        var category = await client.PutAsJsonAsync($"internal/drinks/{drink.Id}", new CorrectDrinkRequest(DrinkCategory.Wine, "Usata " + tag, null, null), Json, Ct);
+        var name = await client.PutAsJsonAsync($"internal/drinks/{drink.Id}", new CorrectDrinkRequest(DrinkCategory.Beer, "Nuova " + tag, null, null), Json, Ct);
+
+        Assert.Equal(HttpStatusCode.Conflict, category.StatusCode);
+        Assert.Contains("DRINK_CATEGORY_IN_USE", await category.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, name.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Seed", HttpStatusCode.BadRequest)]
+    [InlineData("User", HttpStatusCode.BadRequest)]
+    [InlineData("Wikidata", HttpStatusCode.NoContent)]
+    public async Task StopSource_OnlyForTheImportedOnes(string source, HttpStatusCode expected)
+    {
+        await using var factory = new CatalogFactory();
+
+        var response = await factory.CreateClient().PostAsync($"internal/drink-sources/{source}/stop", null, Ct);
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("IOpenFoodFactsClient")]
     [InlineData("IWikidataClient")]
@@ -252,6 +319,14 @@ public sealed class DrinkApiTests : IClassFixture<CatalogFactory>
         }
 
         return names;
+    }
+
+    private async Task<Drink> ImportAsync(DrinkSource source, string externalId, string name)
+    {
+        var candidate = new ImportCandidate(source, externalId, DrinkCategory.Beer, name, "Birrificio", null, null, null, null, null, null);
+        var drink = Drink.Imported(Guid.NewGuid(), candidate, DateTimeOffset.UtcNow);
+        await _factory.Drinks.AddImportedAsync([drink], Ct);
+        return drink;
     }
 
     private static async Task<DrinkView> Propose(HttpClient client, Guid id, string name, string userId = "user-1")

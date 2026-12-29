@@ -9,7 +9,7 @@ public sealed class DrinkDraftSubService : IDrinkDraftSubService
     private const int NameMinLength = 2;
     private const decimal MaxAbv = 100m;
 
-    public DrinkDraft Validate(ProposeDrinkRequest request)
+    public DrinkDraft Validate(DrinkFields request)
     {
         var problems = new List<FieldProblem>();
         var name = Clean(request.Name);
@@ -49,7 +49,7 @@ public sealed class DrinkDraftSubService : IDrinkDraftSubService
         {
             throw new WineMatchException(
                 ErrorCodes.ValidationFailed,
-                "The proposed drink has invalid fields.",
+                "The drink has invalid fields.",
                 extensions: new Dictionary<string, object?> { [ProblemDetailsExtensionKeys.Problems] = problems });
         }
 

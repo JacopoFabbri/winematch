@@ -60,6 +60,12 @@ public sealed record Drink
     /// <summary>Id in the source of an imported drink ("off:&lt;barcode&gt;", "wd:&lt;Q-id&gt;"); null otherwise.</summary>
     public string? ExternalId { get; init; }
 
+    /// <summary>
+    /// Name the source gave, kept when an admin corrects it: the corrections are the examples to improve the clean-up
+    /// of the imported names. Null when the name was never corrected.
+    /// </summary>
+    public string? ImportedName { get; init; }
+
     public LabelImageState ImageState { get; init; }
 
     /// <summary>Id of the stored files (the gateway builds the keys); a new photo gets a new id.</summary>
@@ -176,6 +182,22 @@ public sealed record Drink
             ImageLicense = candidate.ImageLicense,
             ImagePage = candidate.ImagePage,
             ExternalPopularity = candidate.Popularity,
+        };
+    }
+
+    /// <summary>The same drink with the fields an admin corrected, and the texts of search and dedup that follow them.</summary>
+    public Drink Corrected(DrinkDraft draft)
+    {
+        var renamed = IsImported(Source) && !string.Equals(Name, draft.Name, StringComparison.Ordinal);
+        return this with
+        {
+            Category = draft.Category,
+            Name = draft.Name,
+            Producer = draft.Producer,
+            Country = draft.Country,
+            SearchText = Models.SearchText.From(draft.Name, draft.Producer, draft.Style).Value,
+            DedupKey = DedupKeyOf(draft.Name, draft.Producer),
+            ImportedName = renamed ? ImportedName ?? Name : ImportedName,
         };
     }
 

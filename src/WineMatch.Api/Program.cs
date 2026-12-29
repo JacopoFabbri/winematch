@@ -148,6 +148,7 @@ builder.Services.AddScoped<IEventImportSubService, EventImportSubService>();
 builder.Services.AddScoped<IEventViewService, EventViewService>();
 builder.Services.AddScoped<ILabelImageDownloadSubService, LabelImageDownloadSubService>();
 builder.Services.AddScoped<ILabelImageService, LabelImageService>();
+builder.Services.AddScoped<ISourceRemovalService, SourceRemovalService>();
 
 // Hosted services: in development the photos and posts of the test accounts; the label photos of imported drinks.
 builder.Services.AddHostedService<TestAccountSocialSeedHostedService>();

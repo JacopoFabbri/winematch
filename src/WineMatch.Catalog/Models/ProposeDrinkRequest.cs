@@ -14,4 +14,10 @@ public sealed record ProposeDrinkRequest(
     string? Style,
     string? Country,
     string? Region,
-    decimal? Abv);
+    decimal? Abv)
+{
+    public DrinkFields ToFields()
+    {
+        return new DrinkFields(Category, Name, Producer, Style, Country, Region, Abv);
+    }
+}

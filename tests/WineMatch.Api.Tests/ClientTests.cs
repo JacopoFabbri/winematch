@@ -68,6 +68,38 @@ public sealed class ClientTests
     }
 
     [Fact]
+    public async Task Catalog_CorrectionAndSourceRemoval_UseTheInternalPaths()
+    {
+        var id = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
+        var correct = new StubHandler("""{"id":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","category":"Beer","name":"Peroni","producer":null,"style":null,"country":null,"region":null,"abv":null,"status":"Pending"}""");
+        var stop = new StubHandler(string.Empty, HttpStatusCode.NoContent);
+        var list = new StubHandler("""{"items":[{"drinkId":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","imageId":"01950000-0000-7000-8000-000000000001"}]}""");
+        var clear = new StubHandler(string.Empty, HttpStatusCode.NoContent);
+        var delete = new StubHandler("""{"deleted":3,"kept":1}""");
+
+        var drink = await NewCatalog(correct).CorrectAsync(id, new CatalogCorrectRequest(DrinkCategory.Beer, "Peroni", null, null), Ct);
+        await NewCatalog(stop).StopSourceAsync("Wikidata", Ct);
+        var images = await NewCatalog(list).ListSourceImagesAsync("Wikidata", 200, Ct);
+        await NewCatalog(clear).ClearSourceImagesAsync("Wikidata", new CatalogClearSourceImagesRequest([images.Items[0].ImageId]), Ct);
+        var removal = await NewCatalog(delete).DeleteUnusedDrinksAsync("Wikidata", Ct);
+
+        Assert.Equal((HttpMethod.Put, $"/internal/drinks/{id:D}"), (correct.Last!.Method, correct.Last.RequestUri!.PathAndQuery));
+        Assert.Contains("\"category\":\"Beer\"", correct.LastBody, StringComparison.Ordinal);
+        Assert.Equal("Peroni", drink.Name);
+        Assert.Equal((HttpMethod.Post, "/internal/drink-sources/Wikidata/stop"), (stop.Last!.Method, stop.Last.RequestUri!.PathAndQuery));
+        Assert.Equal("/internal/drink-sources/Wikidata/images?limit=200", list.Last!.RequestUri!.PathAndQuery);
+        Assert.Equal("/internal/drink-sources/Wikidata/images/cleared", clear.Last!.RequestUri!.PathAndQuery);
+        Assert.Contains("\"imageIds\":[\"01950000-0000-7000-8000-000000000001\"]", clear.LastBody, StringComparison.Ordinal);
+        Assert.Equal((HttpMethod.Delete, "/internal/drink-sources/Wikidata/drinks"), (delete.Last!.Method, delete.Last.RequestUri!.PathAndQuery));
+        Assert.Equal(new CatalogSourceRemoval(3, 1), removal);
+    }
+
+    private static CatalogClient NewCatalog(StubHandler stub)
+    {
+        return new CatalogClient(new HttpClient(stub) { BaseAddress = new Uri("http://catalog/") });
+    }
+
+    [Fact]
     public async Task Catalog_LabelMatches_PostsTheText_AndReadsTheMatches()
     {
         var stub = new StubHandler("""{"items":[{"drink":{"id":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","category":"Wine","name":"Único","producer":"Vega Sicilia","style":null,"country":"ES","region":null,"abv":null,"status":"Approved"},"score":88}],"vintage":2012,"abv":14.5}""");

@@ -284,17 +284,17 @@ Default scelti, reversibili; da confermare con l'utente:
 ## Open point (lasciati aperti dopo la fase 10)
 
 Default scelti, reversibili; da confermare con l'utente:
-- **amari scarsi:** nelle due fonti gli amari sono pochi e mal classificati (su Open Food Facts quasi nessuno ha la categoria `it:amari`, si cercano anche i liquori con "amaro" nel nome; su Wikidata molti amari famosi non hanno il tipo). Il seed resta la base per gli amari;
+- **amari scarsi:** nelle due fonti gli amari sono pochi e mal classificati (su Open Food Facts quasi nessuno ha la categoria `it:amari`, si cercano anche i liquori con "amaro" nel nome; su Wikidata molti amari famosi non hanno il tipo). Il seed resta la base per gli amari; il 29/12/2026 aggiunti 38 amari (57 in tutto);
 - **nomi rumorosi:** i nomi di Open Food Facts sono scritti da chiunque ("vino rosso", formati e gradi tolti con regole semplici); il paese di una voce OFF resta vuoto (essere venduta in Italia non vuol dire essere italiana);
 - **resa di Wikidata:** poche voci hanno produttore e foto, quindi poche diventano visibili prima dell'approvazione;
-- **niente modifica prima dell'approvazione:** l'admin approva o rifiuta, non corregge nome o produttore;
-- **rifiuto di una voce già usata:** una bevanda importata e visibile può finire in schede e post prima del rifiuto; rifiutata, resta dove è stata aggiunta (come oggi una bevanda approvata non si ritira);
+- ~~**niente modifica prima dell'approvazione**~~ → ✅ "Correggi" in `/admin/drinks` (29/12/2026): nome, produttore, categoria, paese (`PUT api/v1/admin/drinks/{id}`); la categoria di una bevanda già usata non cambia;
+- ~~**rifiuto di una voce già usata**~~ → ✅ deciso (29/12/2026): resta nelle schede e nei post dove è stata aggiunta;
 - **foto senza backup:** le foto delle etichette stanno sul volume `api-files` come le altre (si possono riscaricare dalle fonti, quelle degli utenti no);
 - **spazio:** il volume `api-files` è dichiarato da 10 Gi ma `local-path-retain` non ha `allowVolumeExpansion` e il limite non è applicato (è una cartella del nodo, ~130 GB liberi): con tutta l'Europa servono circa 1,2-2,4 GB. Nessuna modifica al PVC;
-- **cancellazione per fine licenza:** ogni voce porta la sua fonte, ma manca l'endpoint admin che toglie tutto ciò che viene da una fonte;
+- ~~**cancellazione per fine licenza**~~ → ✅ `POST api/v1/admin/drinks/sources/{fonte}/removal` (29/12/2026, `DEPLOY.md` sezione 10): ferma gli import, toglie le foto copiate e le voci non usate;
 - ~~**download falliti:** dopo 3 tentativi una foto non si riprova più~~ → ✅ in `/admin/drinks`, scheda "Importate", il conteggio delle foto non scaricate e "Riprova a scaricarle" (`POST api/v1/admin/drinks/label-images/failed/requeue`) le rimette in coda con zero tentativi;
 - **API sperimentale:** `RemoveAllResilienceHandlers` (EXTEXP0001, sopprimibile solo nel punto in cui si usa) toglie la resilienza standard ai client esterni del Catalog e al client dell'anteprima link del gateway; quando diventa stabile si toglie la soppressione;
-- **controllo di visibilità delle foto:** ogni miniatura chiede la bevanda al Catalog (nessuna cache nel gateway): con molte miniature per pagina conviene una cache breve degli esiti positivi.
+- ~~**controllo di visibilità delle foto**~~ → ✅ cache di un minuto nel gateway per le bevande visibili a tutti (29/12/2026).
 
 ## Note da tenere presenti
 

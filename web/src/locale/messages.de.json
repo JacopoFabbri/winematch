@@ -228,7 +228,7 @@
     "5282686811240308419": "Freigeben",
     "4758957063343139635": "Ablehnen",
     "8046501917961343981": "Keine wartenden Getränke.",
-    "adminDrinks.requeued": "Fotos wieder in die Warteschlange gestellt: {$count}. Der Download startet innerhalb von 10 Minuten neu.",
+    "adminDrinks.requeued": "Fotos wieder in die Warteschlange gestellt: {$count}. Der Download startet in wenigen Minuten neu.",
     "7151683150427959893": "Älteste zuerst. Öffne den Inhalt, bevor du entscheidest.",
     "1526321013488080576": "Status",
     "8167274690213408728": "Öffnen",
@@ -562,6 +562,12 @@
     "4080132013753751167": "Ich erkläre, volljährig zu sein",
     "7343827108716524082": "Um einzutreten, musst du erklären, dass du volljährig bist.",
     "5014767493744471965": "WineMatch betreten",
-    "4554398832072076662": "Die Volljährigkeit wird beim Eintritt erklärt: Wir speichern das angegebene Geburtsdatum sowie Datum und Uhrzeit der Erklärung, die mit dem Konto gelöscht werden."
+    "4554398832072076662": "Die Volljährigkeit wird beim Eintritt erklärt: Wir speichern das angegebene Geburtsdatum sowie Datum und Uhrzeit der Erklärung, die mit dem Konto gelöscht werden.",
+    "error.DRINK_CATEGORY_IN_USE": "Dieses Getränk ist bereits in einer Karte oder einem Beitrag: Die Kategorie lässt sich nicht mehr ändern.",
+    "adminDrinks.correct": "Korrigieren",
+    "correctDrink.title": "Getränk korrigieren",
+    "correctDrink.category": "Kategorie",
+    "correctDrink.cancel": "Abbrechen",
+    "correctDrink.save": "Speichern"
   }
 }

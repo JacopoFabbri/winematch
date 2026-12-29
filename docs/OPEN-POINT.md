@@ -86,47 +86,45 @@ Schede in elenchi già caricati, eventi pubblici, commenti, tag già fatti.
 
 ## 3. Catalogo
 
-### 3.1 Modifica prima dell'approvazione — P2
-L'admin oggi approva o rifiuta, non corregge.
-- **A ★** Modulo di modifica nella coda admin (nome, produttore, categoria, paese) prima di approvare.
-- **B** Lasciare così: si rifiuta e l'utente ripropone.
+Scelta dell'utente (29/12/2026): opzione A per tutti i punti.
 
-### 3.2 Amari scarsi e nomi rumorosi — P3
-- **A ★** Arricchire il seed degli amari a mano (elenco curato) e migliorare le regole di pulizia dei nomi OFF con quelli che l'admin corregge (dopo 3.1).
-- **B** Lasciare all'approvazione admin.
+### ~~3.1 Modifica prima dell'approvazione~~ → ✅ fatta (29/12/2026, opzione A)
+"Correggi" nella coda `/admin/drinks`: nome, produttore, categoria e paese, solo finché la bevanda è in revisione
+(`PUT api/v1/admin/drinks/{id}`). La categoria di una bevanda già in una scheda o in un post non cambia
+(`DRINK_CATEGORY_IN_USE`): schede e post la salvano. Non c'è un avviso se il nome corretto è uguale a quello di
+un'altra voce: il doppione va rifiutato a mano.
 
-### 3.3 Cancellazione per fine licenza di una fonte — P3
-- **A ★** Endpoint admin con frase di conferma che ferma l'import di una fonte e toglie le sue voci non usate e le sue foto (regola della skill).
-- **B** Rimandare finché una licenza non cambia (ODbL e CC0 sono stabili).
+### 3.2 Amari scarsi e nomi rumorosi — P3 (scelta: A)
+Fatto il 29/12/2026: 38 amari in più nel seed (gradazione vuota, da completare se serve). Il seed salta una bevanda che
+un import ha già portato con lo stesso nome e produttore. Il nome originale di una voce importata e corretta resta in
+`catalog.drinks."ImportedName"`.
+**Da fare:** dopo un po' di correzioni vere, leggere le coppie e ricavarne le regole di pulizia (`OffProduct.CleanName`):
+`select "ImportedName", "Name", "Producer" from catalog.drinks where "ImportedName" is not null;`
 
-### 3.4 Rifiuto di una voce già usata — P3
-- **A ★** Lasciare dove è stata aggiunta (come oggi).
-- **B** Il rifiuto la toglie da schede e post, con notifica agli utenti.
+### ~~3.3 Cancellazione per fine licenza di una fonte~~ → ✅ fatta (29/12/2026, opzione A)
+`POST api/v1/admin/drinks/sources/{OpenFoodFacts|Wikidata}/removal` con `{ "confirmation": "REMOVE <fonte>" }`: solo API,
+nessun pulsante. Istruzioni e limiti in `DEPLOY.md` (sezione 10).
 
-### 3.5 Cache del controllo di visibilità delle foto — P3
-- **A ★** Cache breve (30-60 s) degli esiti positivi nel gateway, come per le foto personali.
+### ~~3.4 Rifiuto di una voce già usata~~ → ✅ resta com'è (29/12/2026, opzione A)
+Una voce rifiutata resta nelle schede e nei post dove è stata aggiunta.
 
-### 3.6 Riconoscimento delle etichette sul server — P3
-L'OCR nel browser legge male etichette artistiche; solo alfabeto latino.
-- **A ★** Lasciare l'OCR nel browser; se le scansioni falliscono spesso, un modello di visione sul server (es. Claude) dietro `POST api/v1/drinks/label-scan`, con costo per scansione e riga nella privacy.
-- **B** Aggiungere modelli OCR per altri alfabeti (più peso degli asset).
+### ~~3.5 Cache del controllo di visibilità delle foto~~ → ✅ fatta (29/12/2026, opzione A)
+Un minuto nel gateway, solo per le bevande visibili a tutti e una volta per tutti gli utenti (il browser di ognuno tiene
+già le proprie copie). Una bevanda rifiutata può mostrare la foto ancora per un minuto.
 
-### 3.8 Velocità di copia delle foto delle etichette — P2
-In produzione (29/12/2026, un'ora dopo l'import) 731 foto copiate, ~20.400 in coda, nessuna fallita. Il gateway ne
-prende 50 ogni 10 minuti (≈300 l'ora): servono circa 3 giorni, non le ~6 ore stimate.
-- **A ★** `LabelImages__FetchEvery` a 1 minuto (stesso lotto, stessa pausa di 1 s tra le richieste): ≈3.000 l'ora,
-  meno di 7 ore. Solo configurazione nel manifest del gateway.
-- **B** Lotto più grande (es. 500 ogni 10 minuti): stesso risultato, giri più lunghi.
-- **C** Lasciare così: le foto arrivano in tre giorni, le voci senza foto restano invisibili fino ad allora.
+### ~~3.6 Riconoscimento delle etichette sul server~~ → ✅ resta nel browser (29/12/2026, opzione A)
+Se le scansioni falliscono spesso, si riapre: modello di visione sul server dietro `POST api/v1/drinks/label-scan`, con
+costo per scansione e riga nella privacy.
 
-### 3.9 Popolarità esterna su due scale diverse — P3
-Le scansioni di Open Food Facts (decine o centinaia) e le voci Wikipedia di Wikidata (di solito meno di 50) non si
-confrontano davvero: contano solo a pari popolarità interna, cioè soprattutto finché WineMatch ha pochi utenti.
-- **A ★** Lasciare così e guardare l'ordine del catalogo dopo i primi mesi.
-- **B** Normalizzare per fonte (percentile dentro la fonte) all'import.
+### 3.8 Velocità di copia delle foto delle etichette — P2 (scelta: A)
+`LabelImages__FetchEvery=00:01:00` nel Deployment `api` di `k8s-lab-01` (`apps/winematch/services.yaml`): al più
+≈3.000 foto l'ora invece di 300. Preparato il 29/12/2026. **Da fare:** push di `k8s-lab-01`.
 
-### 3.7 `RemoveAllResilienceHandlers` sperimentale — P3
-- **A ★** Togliere la soppressione quando l'API diventa stabile (controllo a ogni aggiornamento di .NET).
+### ~~3.9 Popolarità esterna su due scale diverse~~ → ✅ resta com'è (29/12/2026, opzione A)
+Da riguardare con l'ordine del catalogo dopo i primi mesi di uso.
+
+### 3.7 `RemoveAllResilienceHandlers` sperimentale — P3 (scelta: A)
+Si toglie la soppressione quando l'API diventa stabile: controllo a ogni aggiornamento di .NET.
 
 ## 4. Social ed eventi
 
@@ -219,5 +217,5 @@ maniglia; ↑/↓ restano per la tastiera.
 1. **Subito:** ~~1.6~~, ~~6.1~~ fatti; 5.6 da fare a mano (vedi sopra).
 2. **Prima del lancio:** ~~1.3~~ fatto; 1.4 in Report-Only (resta il passaggio a bloccante); ~~1.1~~ fatto; 1.2 aspetta i dati
    del titolare; ~~1.5~~ deciso (file in locale); ~~5.7~~ fatto.
-3. **Dopo il lancio:** 2.1, 2.3, 3.1, 4.4, ~~5.2~~, ~~5.3~~.
+3. **Dopo il lancio:** 2.1, 2.3, ~~3.1~~, 4.4, ~~5.2~~, ~~5.3~~.
 4. **Quando serve:** tutto il resto (P3).

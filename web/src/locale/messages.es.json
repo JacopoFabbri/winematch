@@ -228,7 +228,7 @@
     "5282686811240308419": "Aprobar",
     "4758957063343139635": "Rechazar",
     "8046501917961343981": "Ninguna bebida pendiente.",
-    "adminDrinks.requeued": "Fotos puestas de nuevo en cola: {$count}. La descarga se reanuda en 10 minutos.",
+    "adminDrinks.requeued": "Fotos puestas de nuevo en cola: {$count}. La descarga se reanuda en pocos minutos.",
     "7151683150427959893": "De la más antigua. Abre el contenido antes de decidir.",
     "1526321013488080576": "Estado",
     "8167274690213408728": "Abrir",
@@ -562,6 +562,12 @@
     "4080132013753751167": "Declaro que soy mayor de edad",
     "7343827108716524082": "Para entrar debes declarar que eres mayor de edad.",
     "5014767493744471965": "Entrar en WineMatch",
-    "4554398832072076662": "La mayoría de edad se declara al entrar: guardamos la fecha de nacimiento indicada y la fecha y hora de la declaración, que se eliminan con la cuenta."
+    "4554398832072076662": "La mayoría de edad se declara al entrar: guardamos la fecha de nacimiento indicada y la fecha y hora de la declaración, que se eliminan con la cuenta.",
+    "error.DRINK_CATEGORY_IN_USE": "Esta bebida ya está en una ficha o en una publicación: la categoría ya no se puede cambiar.",
+    "adminDrinks.correct": "Corregir",
+    "correctDrink.title": "Corregir la bebida",
+    "correctDrink.category": "Categoría",
+    "correctDrink.cancel": "Cancelar",
+    "correctDrink.save": "Guardar"
   }
 }

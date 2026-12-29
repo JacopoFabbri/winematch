@@ -1,0 +1,27 @@
+<ui-dialog i18n-label="@@correctDrink.title" label="Correggi la bevanda" [open]="open()" (closed)="close()" width="36rem">
+  <div class="stack">
+    @if (error(); as message) {
+      <ui-alert tone="error">{{ message }}</ui-alert>
+    }
+    <ui-field i18n-label label="Nome" [error]="fieldErrors()['name']">
+      <input uiInput maxlength="120" [ngModel]="name()" (ngModelChange)="name.set($event)" />
+    </ui-field>
+    <ui-field i18n-label label="Produttore" [error]="fieldErrors()['producer']">
+      <input uiInput maxlength="120" [ngModel]="producer()" (ngModelChange)="producer.set($event)" />
+    </ui-field>
+    <ui-field i18n-label="@@correctDrink.category" label="Categoria" [error]="fieldErrors()['category']">
+      <select uiInput [ngModel]="category()" (ngModelChange)="category.set($event)">
+        @for (c of categories; track c.value) {
+          <option [value]="c.value">{{ c.label }}</option>
+        }
+      </select>
+    </ui-field>
+    <ui-field i18n-label label="Paese (codice di due lettere, es. IT)" [error]="fieldErrors()['country']">
+      <input uiInput maxlength="2" [ngModel]="country()" (ngModelChange)="country.set($event)" />
+    </ui-field>
+    <div class="actions">
+      <button uiButton type="button" variant="ghost" (click)="close()" i18n="@@correctDrink.cancel">Annulla</button>
+      <button uiButton type="button" variant="primary" [disabled]="saving()" (click)="save()" i18n="@@correctDrink.save">Salva</button>
+    </div>
+  </div>
+</ui-dialog>

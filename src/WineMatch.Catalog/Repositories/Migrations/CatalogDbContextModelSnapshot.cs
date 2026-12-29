@@ -91,6 +91,10 @@ namespace WineMatch.Catalog.Repositories.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<string>("ImportedName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -183,6 +187,9 @@ namespace WineMatch.Catalog.Repositories.Migrations
                         .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("StoppedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Source");

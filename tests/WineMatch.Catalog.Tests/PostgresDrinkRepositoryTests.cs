@@ -220,6 +220,89 @@ public sealed class PostgresDrinkRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Correct_WritesTheFields_OnlyWhilePending_AndNotTheCategoryOfAUsedDrink()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var repository = new PostgresDrinkRepository(db);
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var drink = Imported("off:cor" + tag, "rumorosa " + tag, "Produttore");
+        await repository.AddImportedAsync([drink], Ct);
+        var other = drink.Category == DrinkCategory.Wine ? DrinkCategory.Beer : DrinkCategory.Wine;
+        var draft = new DrinkDraft(other, "Pulita " + tag, null, null, "IT", null, null);
+
+        Assert.True(await repository.TryCorrectAsync(drink.Corrected(draft), Ct));
+        var stored = (await repository.GetAsync(drink.Id, Ct))!;
+        Assert.Equal((other, "Pulita " + tag, null, "IT", drink.Name), (stored.Category, stored.Name, stored.Producer, stored.Country, stored.ImportedName));
+        Assert.Equal(Drink.DedupKeyOf("Pulita " + tag, null), stored.DedupKey);
+
+        await repository.SetUseCountAsync(drink.Id, posts: true, 1, Now, Ct);
+        Assert.False(await repository.TryCorrectAsync(stored.Corrected(draft with { Category = drink.Category }), Ct));
+        Assert.True(await repository.TryCorrectAsync(stored.Corrected(draft with { Name = "Altra " + tag }), Ct));
+        await repository.TryReviewAsync(drink.Id, DrinkStatus.Approved, Now, Ct);
+        Assert.False(await repository.TryCorrectAsync(stored, Ct));
+    }
+
+    [Fact]
+    public async Task Seed_SkipsADrinkAnImportAlreadyBrought()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var repository = new PostgresDrinkRepository(db);
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var imported = Imported("off:seed" + tag, "AMARO " + tag, "Casa");
+        await repository.AddImportedAsync([imported], Ct);
+        var same = Drink.FromSeed(new SeedDrink(Guid.NewGuid(), imported.Category, "Amaro " + tag, "Casa", "Amaro", "IT", null, null), Now);
+        var fresh = Drink.FromSeed(new SeedDrink(Guid.NewGuid(), imported.Category, "Altro " + tag, "Casa", "Amaro", "IT", null, null), Now);
+
+        Assert.Equal(1, await repository.AddMissingAsync([same, fresh], Ct));
+        Assert.Null(await repository.GetAsync(same.Id, Ct));
+    }
+
+    [Fact]
+    public async Task RemoveSource_StopsIt_AndDeletesOnlyItsUnusedDrinksAndPhotos()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var repository = new PostgresDrinkRepository(db);
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var unused = Imported("off:r1" + tag, "Non usata " + tag, "P");
+        var used = Imported("off:r2" + tag, "Usata " + tag, "P");
+        var ownPhoto = Imported("off:r3" + tag, "Foto propria " + tag, "P");
+        var queued = Imported("off:r4" + tag, "In coda " + tag, "P");
+        var candidate = new ImportCandidate(DrinkSource.Wikidata, "wd:r5" + tag, DrinkCategory.Wine, "Altra fonte " + tag, "P", null, null, null, null, null, null);
+        var otherSource = Drink.Imported(Guid.NewGuid(), candidate, Now);
+        await repository.AddImportedAsync([unused, used, ownPhoto, queued, otherSource], Ct);
+        var images = new[] { unused, used, ownPhoto }.ToDictionary(d => d.Id, _ => Guid.NewGuid());
+        await repository.SetImageAsync(unused.Id, images[unused.Id], false, Ct);
+        await repository.SetImageAsync(used.Id, images[used.Id], false, Ct);
+        await repository.SetImageAsync(ownPhoto.Id, images[ownPhoto.Id], true, Ct);
+        await repository.SetUseCountAsync(used.Id, posts: false, 1, Now, Ct);
+        await repository.SetUseCountAsync(ownPhoto.Id, posts: true, 1, Now, Ct);
+        await repository.SaveImportRunAsync(ImportRun.Started(DrinkSource.OpenFoodFacts, Now), Ct);
+
+        await repository.StopSourceAsync(DrinkSource.OpenFoodFacts, Now, Ct);
+        // A download that was running when the source stopped, and an import that ends later.
+        Assert.Null(await repository.SetImageAsync(queued.Id, Guid.NewGuid(), false, Ct));
+        await repository.SaveImportRunAsync(ImportRun.Started(DrinkSource.OpenFoodFacts, Now).Finished(new ImportResult(1, 1), Now), Ct);
+        Assert.Equal(Now, (await repository.GetImportRunAsync(DrinkSource.OpenFoodFacts, Ct))!.StoppedAt);
+
+        var listed = await repository.ListSourceImagesAsync(DrinkSource.OpenFoodFacts, 200, Ct);
+        Assert.Equal(new[] { images[unused.Id], images[used.Id] }.Order(), listed.Select(i => i.ImageId).Order());
+        await repository.ClearSourceImagesAsync(DrinkSource.OpenFoodFacts, [.. listed.Select(i => i.ImageId)], Ct);
+        var removal = await repository.DeleteUnusedAsync(DrinkSource.OpenFoodFacts, Ct);
+
+        Assert.Equal(new SourceRemoval(2, 2), removal);
+        Assert.Null(await repository.GetAsync(unused.Id, Ct));
+        Assert.Null(await repository.GetAsync(queued.Id, Ct));
+        var kept = (await repository.GetAsync(used.Id, Ct))!;
+        Assert.Equal((LabelImageState.None, null, null), (kept.ImageState, kept.ImageId, kept.ImageCredit));
+        Assert.Equal(images[ownPhoto.Id], (await repository.GetAsync(ownPhoto.Id, Ct))!.ImageId);
+        Assert.NotNull(await repository.GetAsync(otherSource.Id, Ct));
+        Assert.Equal(new SourceRemoval(0, 2), await repository.DeleteUnusedAsync(DrinkSource.OpenFoodFacts, Ct));
+    }
+
+    [Fact]
     public async Task ImportRun_IsSavedAndReplaced()
     {
         RequireDocker();

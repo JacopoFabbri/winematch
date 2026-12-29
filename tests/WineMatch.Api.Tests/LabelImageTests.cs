@@ -146,6 +146,82 @@ public sealed class LabelImageTests
         Assert.Equal(0, factory.Catalog.FailedLabelImages);
     }
 
+    [Fact]
+    public async Task ListedLabel_IsCheckedOnceForEveryone_AndAnUnlistedOneEveryTime()
+    {
+        await using var factory = new ApiFactory();
+        var listed = factory.Catalog.Add(DrinkCategory.Wine, "Listata");
+        var hidden = factory.Catalog.Add(DrinkCategory.Wine, "Nascosta", "Pending", listed: false);
+        var shown = await ReadAsync<DrinkResult>(await SendAsync(factory, HttpMethod.Post, $"/api/v1/drinks/{listed.Id}/label", "admin", Image(Png(600, 900)), WineMatchRoles.Admin));
+        var unseen = await ReadAsync<DrinkResult>(await SendAsync(factory, HttpMethod.Post, $"/api/v1/drinks/{hidden.Id}/label", "admin", Image(Png(600, 900)), WineMatchRoles.Admin));
+
+        var before = factory.Catalog.Gets;
+        var anna = await SendAsync(factory, HttpMethod.Get, shown.Image!.ThumbUrl, "anna");
+        var bruno = await SendAsync(factory, HttpMethod.Get, shown.Image.Url, "bruno");
+        Assert.Equal(before + 1, factory.Catalog.Gets);
+
+        // An admin seeing a hidden photo must not open it to the others.
+        var admin = await SendAsync(factory, HttpMethod.Get, unseen.Image!.Url, "admin", null, WineMatchRoles.Admin);
+        var other = await SendAsync(factory, HttpMethod.Get, unseen.Image.Url, "anna");
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NotFound], new[] { anna, bruno, admin, other }.Select(r => r.StatusCode));
+    }
+
+    [Fact]
+    public async Task Correct_OnlyAnAdmin_AndTheAnswerHasTheNewFields()
+    {
+        await using var factory = new ApiFactory();
+        var drink = factory.Catalog.Add(DrinkCategory.Beer, "rumorosa", "Pending", listed: false);
+        var body = new { category = "Amaro", name = "Pulita", producer = "Casa", country = "IT" };
+
+        var byUser = await SendAsync(factory, HttpMethod.Put, $"/api/v1/admin/drinks/{drink.Id}", "anna", JsonContent.Create(body));
+        var byAdmin = await ReadAsync<DrinkResult>(await SendAsync(factory, HttpMethod.Put, $"/api/v1/admin/drinks/{drink.Id}", "admin", JsonContent.Create(body), WineMatchRoles.Admin));
+
+        Assert.Equal(HttpStatusCode.Forbidden, byUser.StatusCode);
+        Assert.Equal((DrinkCategory.Amaro, "Pulita", "Casa"), (byAdmin.Category, byAdmin.Name, byAdmin.Producer));
+    }
+
+    [Theory]
+    [InlineData("OpenFoodFacts", "REMOVE Wikidata", "confirmation")]
+    [InlineData("OpenFoodFacts", null, "confirmation")]
+    [InlineData("Seed", "REMOVE Seed", "source")]
+    public async Task RemoveSource_WithoutTheExactPhrase_ChangesNothing(string source, string? confirmation, string field)
+    {
+        await using var factory = new ApiFactory();
+
+        var response = await SendAsync(factory, HttpMethod.Post, $"/api/v1/admin/drinks/sources/{source}/removal", "admin", JsonContent.Create(new { confirmation }), WineMatchRoles.Admin);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains($"\"key\":\"{field}\"", await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        Assert.Empty(factory.Catalog.StoppedSources);
+    }
+
+    [Fact]
+    public async Task RemoveSource_DeletesTheFiles_AndGoesOnUntilComplete()
+    {
+        await using var factory = new ApiFactory();
+        var drink = factory.Catalog.Add(DrinkCategory.Wine, "Importata");
+        var stored = await ReadAsync<DrinkResult>(await SendAsync(factory, HttpMethod.Post, $"/api/v1/drinks/{drink.Id}/label", "admin", Image(Png(600, 900)), WineMatchRoles.Admin));
+        Assert.NotNull(stored.Image);
+        factory.Catalog.SourceImages.Add(new CatalogSourceImage(drink.Id, factory.Catalog.LabelImages[0].ImageId));
+        for (var i = 0; i < 2000; i++)
+        {
+            factory.Catalog.SourceImages.Add(new CatalogSourceImage(Guid.NewGuid(), Guid.NewGuid()));
+        }
+
+        const string Path = "/api/v1/admin/drinks/sources/OpenFoodFacts/removal";
+        var byUser = await SendAsync(factory, HttpMethod.Post, Path, "anna", JsonContent.Create(new { confirmation = "REMOVE OpenFoodFacts" }));
+        Assert.Equal(HttpStatusCode.Forbidden, byUser.StatusCode);
+        var first = await ReadAsync<SourceRemovalResult>(await SendAsync(factory, HttpMethod.Post, Path, "admin", JsonContent.Create(new { confirmation = "REMOVE OpenFoodFacts" }), WineMatchRoles.Admin));
+        var second = await ReadAsync<SourceRemovalResult>(await SendAsync(factory, HttpMethod.Post, Path, "admin", JsonContent.Create(new { confirmation = "REMOVE OpenFoodFacts" }), WineMatchRoles.Admin));
+
+        Assert.Equal((2000, false), (first.Photos, first.Complete));
+        Assert.Equal((1, true), (second.Photos, second.Complete));
+        Assert.Equal((5, 1), (second.Deleted, second.Kept));
+        Assert.DoesNotContain(factory.Files.Files.Keys, k => k.StartsWith("label-photos/", StringComparison.Ordinal));
+        Assert.Equal(["OpenFoodFacts", "OpenFoodFacts"], factory.Catalog.StoppedSources);
+    }
+
     private static ByteArrayContent Image(byte[] bytes)
     {
         var content = new ByteArrayContent(bytes);

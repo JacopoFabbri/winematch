@@ -62,6 +62,8 @@ builder.Services.AddScoped<ILabelMatchSubService, LabelMatchSubService>();
 builder.Services.AddScoped<ICatalogSeedSubService, CatalogSeedSubService>();
 builder.Services.AddScoped<IDrinkService, DrinkService>();
 builder.Services.AddScoped<ICatalogSeedService, CatalogSeedService>();
+builder.Services.AddScoped<IDrinkSourceSubService, DrinkSourceSubService>();
+builder.Services.AddScoped<IDrinkSourceService, DrinkSourceService>();
 builder.Services.AddScoped<ILabelImageSubService, LabelImageSubService>();
 builder.Services.AddScoped<IImportRunSubService, ImportRunSubService>();
 builder.Services.AddScoped<IImportStoreSubService, ImportStoreSubService>();
