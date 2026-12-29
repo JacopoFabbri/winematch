@@ -1,24 +1,34 @@
 using Microsoft.AspNetCore.Mvc;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Mappers.INT;
+using WineMatch.Api.Models.Photos;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Services.INT;
 using WineMatch.ServiceDefaults.Errors;
 using WineMatch.ServiceDefaults.Models;
 
 namespace WineMatch.Api.Controllers;
 
-/// <summary>The catalog: search of approved drinks and proposals of new ones.</summary>
+/// <summary>
+/// The catalog: search of the listed drinks (approved, or imported and complete), proposals of new ones and their
+/// label photos.
+/// </summary>
 [ApiController]
 [Route("api/v1/drinks")]
 [ApiExplorerSettings(GroupName = ApiDocs.V1)]
 public sealed class DrinksController : V1ControllerBase
 {
+    private const long UploadRequestLimit = PhotoLimits.MaxBytes + (64 * 1024);
+    private const string ImmutableCache = "private, max-age=31536000, immutable";
+
     private readonly ICatalogClient _catalog;
+    private readonly ILabelImageService _labels;
     private readonly IV1Mapper _mapper;
 
-    public DrinksController(ICatalogClient catalog, IV1Mapper mapper)
+    public DrinksController(ICatalogClient catalog, ILabelImageService labels, IV1Mapper mapper)
     {
         _catalog = catalog;
+        _labels = labels;
         _mapper = mapper;
     }
 
@@ -28,17 +38,36 @@ public sealed class DrinksController : V1ControllerBase
         return _mapper.ToDrinkPage(await _catalog.SearchAsync(q, category, page, pageSize, ct));
     }
 
-    /// <summary>Approved drinks only; admins also see the pending and rejected ones.</summary>
+    /// <summary>Listed drinks; the proposer and the admins also see the others.</summary>
     [HttpGet("{id:guid}")]
     public async Task<DrinkResult> Get(Guid id, CancellationToken ct)
     {
         var drink = await _catalog.GetAsync(id, ct);
-        if (!drink.IsApproved && !IsAdmin)
+        if (!drink.IsVisibleTo(CurrentUserId, IsAdmin))
         {
-            throw new WineMatchException(ErrorCodes.DrinkNotFound, $"Drink {id} is not approved.", StatusCodes.Status404NotFound);
+            throw new WineMatchException(ErrorCodes.DrinkNotFound, $"Drink {id} is not listed.", StatusCodes.Status404NotFound);
         }
 
         return _mapper.ToDrink(drink);
+    }
+
+    /// <summary>
+    /// The label photo, as the request body (JPEG, PNG or WebP): the proposer while the drink is in review, or an
+    /// admin. It replaces the previous one, also one copied from an open source.
+    /// </summary>
+    [HttpPost("{id:guid}/label")]
+    [RequestSizeLimit(UploadRequestLimit)]
+    public Task<DrinkResult> UploadLabel(Guid id, CancellationToken ct)
+    {
+        return _labels.UploadAsync(CurrentUserId, IsAdmin, id, Request.Body, Request.ContentLength, ct);
+    }
+
+    [HttpGet("{id:guid}/labels/{imageId:guid}/{variant}")]
+    public async Task<IActionResult> GetLabel(Guid id, Guid imageId, string variant, CancellationToken ct)
+    {
+        var file = await _labels.OpenAsync(CurrentUserId, IsAdmin, id, imageId, variant, ct);
+        Response.Headers.CacheControl = ImmutableCache;
+        return File(file.Content, file.ContentType);
     }
 
     /// <summary>

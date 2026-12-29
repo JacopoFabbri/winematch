@@ -2,6 +2,7 @@ using WineMatch.ServiceDefaults.Models;
 using Microsoft.AspNetCore.Mvc;
 using WineMatch.Catalog.Models;
 using WineMatch.Catalog.Services.INT;
+using WineMatch.Catalog.SubServices.IMPL;
 
 namespace WineMatch.Catalog.Controllers;
 
@@ -58,9 +59,29 @@ public sealed class InternalDrinksController : ControllerBase
     }
 
     [HttpGet("pending")]
-    public Task<DrinkPage> ListPending([FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken ct)
+    public Task<DrinkPage> ListPending([FromQuery] ReviewOrigin? origin, [FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken ct)
     {
-        return _drinks.ListPendingAsync(page, pageSize, ct);
+        return _drinks.ListPendingAsync(origin, page, pageSize, ct);
+    }
+
+    /// <summary>The label photos the gateway downloads and stores (it owns the files).</summary>
+    [HttpGet("label-images/pending")]
+    public Task<LabelImageTaskList> ListPendingLabelImages([FromQuery] int? limit, CancellationToken ct)
+    {
+        return _drinks.ListPendingLabelImagesAsync(limit ?? LabelImageSubService.MaxBatch, ct);
+    }
+
+    [HttpPut("{id:guid}/label-image")]
+    public Task<LabelImageChange> SetLabelImage(Guid id, SetLabelImageRequest request, CancellationToken ct)
+    {
+        return _drinks.SetLabelImageAsync(id, request, ct);
+    }
+
+    [HttpPost("{id:guid}/label-image/failures")]
+    public async Task<IActionResult> RecordLabelImageFailure(Guid id, CancellationToken ct)
+    {
+        await _drinks.RecordLabelImageFailureAsync(id, ct);
+        return NoContent();
     }
 
     [HttpPost("{id:guid}/review")]

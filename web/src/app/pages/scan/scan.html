@@ -70,7 +70,8 @@
                 [attr.aria-pressed]="chosen()?.drink?.id === match.drink.id"
                 (click)="chosen.set(match)"
               >
-                <span>
+                <ui-avatar [src]="match.drink.image?.thumbUrl" [name]="match.drink.name" size="sm" decorative />
+                <span class="label">
                   <strong>{{ match.drink.name }}</strong><br />
                   <small>{{ details(match) }}</small>
                 </span>
@@ -95,5 +96,5 @@
     </ui-card>
   }
 
-  <app-add-drink-dialog [(open)]="manual" [category]="category()" (added)="onManualAdded()" />
+  <app-add-drink-dialog [(open)]="manual" [category]="category()" [labelPhoto]="photo()" (added)="onManualAdded()" />
 </ui-page>

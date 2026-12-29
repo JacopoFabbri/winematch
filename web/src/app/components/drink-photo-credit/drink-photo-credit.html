@@ -1,0 +1,8 @@
+@if (image(); as photo) {
+  <small>
+    <ng-container i18n>Foto: {{ author() }} ({{ photo.license }})</ng-container>
+    @if (photo.sourceUrl) {
+      · <a [href]="photo.sourceUrl" target="_blank" rel="noopener noreferrer" i18n>fonte</a>
+    }
+  </small>
+}

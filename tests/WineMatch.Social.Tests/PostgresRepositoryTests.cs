@@ -112,7 +112,7 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
     private static Post NewPost(string authorId, DateTimeOffset at)
     {
         var draft = new PostDraft(Guid.NewGuid(), Guid.NewGuid(), 2019, 90, "Testo", new PostPlace("N1", "Bar", null, "IT", 45, 9), [], 100, 100);
-        return Post.Create(authorId, draft, new DrinkRef(draft.DrinkId, DrinkCategory.Wine, "Barolo", null, DrinkRef.ApprovedStatus), at);
+        return Post.Create(authorId, draft, new DrinkRef(draft.DrinkId, DrinkCategory.Wine, "Barolo", null, "Approved", true), at);
     }
 
     private void RequireDocker()

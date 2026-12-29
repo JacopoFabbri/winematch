@@ -1,4 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using WineMatch.Catalog.Clients.IMPL;
+using WineMatch.Catalog.Clients.INT;
+using WineMatch.Catalog.Models;
 using WineMatch.Catalog.HostedServices;
 using WineMatch.Catalog.Options;
 using WineMatch.Catalog.Repositories;
@@ -24,10 +28,26 @@ builder.Services.AddOptions<CatalogOptions>()
     .BindConfiguration(CatalogOptions.SectionName)
     .ValidateDataAnnotations()
     .ValidateOnStart();
+builder.Services.AddOptions<CatalogImportOptions>()
+    .BindConfiguration(CatalogImportOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 // Infrastructure: schema "catalog" of the application database (the Aspire integration adds health check and retries).
 builder.AddNpgsqlDbContext<CatalogDbContext>(ResourceNames.Database, configureDbContextOptions: ConfigureDbContext);
 builder.Services.AddSingleton(TimeProvider.System);
+
+// Clients of the open sources: their own retries (429, 5xx), not the standard resilience of the internal clients.
+// The open sources are slow (a SPARQL query takes tens of seconds) and have their own retry in the client, which
+// honours Retry-After: the standard resilience of the service defaults (10 s per attempt, 30 s in all) is removed.
+// RemoveAllResilienceHandlers is still marked experimental (EXTEXP0001): the only way to undo a default of
+// ConfigureHttpClientDefaults for one client. Open point: drop the suppression when the API becomes stable.
+#pragma warning disable EXTEXP0001
+builder.Services.AddHttpClient<IOpenFoodFactsClient, OpenFoodFactsClient>(ConfigureOpenFoodFacts)
+    .RemoveAllResilienceHandlers();
+builder.Services.AddHttpClient<IWikidataClient, WikidataClient>(ConfigureWikimedia)
+    .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
 
 // Repositories, sub-services and services.
 builder.Services.AddScoped<IDrinkRepository, PostgresDrinkRepository>();
@@ -40,9 +60,16 @@ builder.Services.AddScoped<ILabelMatchSubService, LabelMatchSubService>();
 builder.Services.AddScoped<ICatalogSeedSubService, CatalogSeedSubService>();
 builder.Services.AddScoped<IDrinkService, DrinkService>();
 builder.Services.AddScoped<ICatalogSeedService, CatalogSeedService>();
+builder.Services.AddScoped<ILabelImageSubService, LabelImageSubService>();
+builder.Services.AddScoped<IImportRunSubService, ImportRunSubService>();
+builder.Services.AddScoped<IImportStoreSubService, ImportStoreSubService>();
+builder.Services.AddScoped<IOffImportSubService, OffImportSubService>();
+builder.Services.AddScoped<IWikidataImportSubService, WikidataImportSubService>();
+builder.Services.AddScoped<ICatalogImportService, CatalogImportService>();
 
 // Hosted services: the curated drinks are loaded before the service answers.
 builder.Services.AddHostedService<CatalogSeedHostedService>();
+builder.Services.AddHostedService<CatalogImportScheduler>();
 
 var app = builder.Build();
 
@@ -56,6 +83,21 @@ await app.RunAsync();
 static void ConfigureDbContext(DbContextOptionsBuilder options)
 {
     options.UseNpgsql(CatalogDbContext.ConfigureNpgsql);
+}
+
+static void ConfigureOpenFoodFacts(IServiceProvider services, HttpClient http)
+{
+    var options = services.GetRequiredService<IOptions<CatalogImportOptions>>().Value;
+    http.BaseAddress = new Uri(options.OpenFoodFactsUrl);
+    http.Timeout = ImportHttp.Timeout;
+    http.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
+}
+
+static void ConfigureWikimedia(IServiceProvider services, HttpClient http)
+{
+    var options = services.GetRequiredService<IOptions<CatalogImportOptions>>().Value;
+    http.Timeout = ImportHttp.Timeout;
+    http.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
 }
 
 /// <summary>Entry point, exposed to <c>WebApplicationFactory</c> in the tests.</summary>

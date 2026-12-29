@@ -21,7 +21,16 @@ public interface ICatalogClient
 
     Task<CatalogDrinkPage> ListProposedByAsync(string userId, int? page, int? pageSize, CancellationToken ct);
 
-    Task<CatalogDrinkPage> ListPendingAsync(int? page, int? pageSize, CancellationToken ct);
+    /// <summary><paramref name="origin"/>: "User" (proposals), "Import" (open sources) or null for both.</summary>
+    Task<CatalogDrinkPage> ListPendingAsync(string? origin, int? page, int? pageSize, CancellationToken ct);
+
+    Task<CatalogLabelImageTaskList> ListPendingLabelImagesAsync(int limit, CancellationToken ct);
+
+    /// <summary>Throws <c>DRINK_NOT_FOUND</c>.</summary>
+    Task<CatalogLabelImageChange> SetLabelImageAsync(Guid id, CatalogSetLabelImageRequest request, CancellationToken ct);
+
+    /// <summary>A failed download: after a few the Catalog stops asking for it. Idempotent for an unknown drink.</summary>
+    Task RecordLabelImageFailureAsync(Guid id, CancellationToken ct);
 
     /// <summary>Throws <c>DRINK_NOT_FOUND</c> or <c>DRINK_NOT_PENDING</c>.</summary>
     Task<CatalogDrink> ReviewAsync(Guid id, CatalogReviewRequest request, CancellationToken ct);

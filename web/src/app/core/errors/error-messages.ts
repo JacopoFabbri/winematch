@@ -19,6 +19,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   DRINK_NOT_FOUND: $localize`:@@error.DRINK_NOT_FOUND:Bevanda non trovata.`,
   DRINK_NOT_PENDING: $localize`:@@error.DRINK_NOT_PENDING:Questa proposta è già stata valutata.`,
   DRINK_NOT_APPROVED: $localize`:@@error.DRINK_NOT_APPROVED:La bevanda è ancora in attesa di approvazione.`,
+  DRINK_LABEL_NOT_FOUND: $localize`:@@error.DRINK_LABEL_NOT_FOUND:Foto dell'etichetta non trovata.`,
   PROFILE_NOT_FOUND: $localize`:@@error.PROFILE_NOT_FOUND:Profilo non trovato.`,
   TASTE_ENTRY_NOT_FOUND: $localize`:@@error.TASTE_ENTRY_NOT_FOUND:La bevanda non è nella scheda.`,
   TASTE_ENTRY_EXISTS: $localize`:@@error.TASTE_ENTRY_EXISTS:La bevanda è già nella tua scheda.`,

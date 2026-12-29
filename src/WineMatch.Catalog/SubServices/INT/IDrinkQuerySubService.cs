@@ -6,7 +6,7 @@ namespace WineMatch.Catalog.SubServices.INT;
 /// <summary>Reads of the catalog.</summary>
 public interface IDrinkQuerySubService
 {
-    /// <summary>Approved drinks only; an empty text lists them by name.</summary>
+    /// <summary>Listed drinks only (approved, or imported and complete); an empty text lists them by name.</summary>
     Task<DrinkPage> SearchAsync(string? text, DrinkCategory? category, PageRequest page, CancellationToken ct);
 
     /// <summary>Throws <c>DRINK_NOT_FOUND</c> (404).</summary>

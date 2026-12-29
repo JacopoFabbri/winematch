@@ -18,7 +18,15 @@ public interface IDrinkService
 
     Task<DrinkPage> ListProposedByAsync(string userId, int? page, int? pageSize, CancellationToken ct);
 
-    Task<DrinkPage> ListPendingAsync(int? page, int? pageSize, CancellationToken ct);
+    Task<DrinkPage> ListPendingAsync(ReviewOrigin? origin, int? page, int? pageSize, CancellationToken ct);
+
+    /// <summary>Label photos the gateway still has to download.</summary>
+    Task<LabelImageTaskList> ListPendingLabelImagesAsync(int limit, CancellationToken ct);
+
+    /// <summary>Throws <c>DRINK_NOT_FOUND</c>.</summary>
+    Task<LabelImageChange> SetLabelImageAsync(Guid id, SetLabelImageRequest request, CancellationToken ct);
+
+    Task RecordLabelImageFailureAsync(Guid id, CancellationToken ct);
 
     /// <summary>Throws <c>DRINK_NOT_FOUND</c> or <c>DRINK_NOT_PENDING</c>.</summary>
     Task<DrinkView> ReviewAsync(Guid id, ReviewDrinkRequest request, CancellationToken ct);

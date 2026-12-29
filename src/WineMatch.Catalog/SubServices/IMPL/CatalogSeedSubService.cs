@@ -26,6 +26,17 @@ public sealed class CatalogSeedSubService : ICatalogSeedSubService
         return await _drinks.AddMissingAsync(drinks, ct);
     }
 
+    public async Task<int> BackfillDedupKeysAsync(CancellationToken ct)
+    {
+        var drinks = await _drinks.ListWithoutDedupKeyAsync(ct);
+        foreach (var drink in drinks)
+        {
+            await _drinks.SetDedupKeyAsync(drink.Id, Drink.DedupKeyOf(drink.Name, drink.Producer), ct);
+        }
+
+        return drinks.Count;
+    }
+
     internal static async Task<IReadOnlyList<SeedDrink>> ReadAsync(CancellationToken ct)
     {
         await using var stream = typeof(CatalogSeedSubService).Assembly.GetManifestResourceStream(ResourceName)

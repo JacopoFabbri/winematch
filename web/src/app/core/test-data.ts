@@ -3,7 +3,7 @@ import { Drink, PoolCard, Profile, TopDrink } from './api/api.models';
 
 /** Fixtures shared by the specs. */
 export function testDrink(id: string, category: Drink['category'] = 'Wine'): Drink {
-  return { id, category, name: `Drink ${id}`, producer: null, style: null, country: 'IT', region: null, abv: null, status: 'Approved' };
+  return { id, category, name: `Drink ${id}`, producer: null, style: null, country: 'IT', region: null, abv: null, status: 'Approved', listed: true, source: 'Seed', image: null };
 }
 
 export function testProfile(userId: string, overrides: Partial<Profile> = {}): Profile {

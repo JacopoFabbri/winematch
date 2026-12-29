@@ -41,19 +41,122 @@ public sealed class InMemoryDrinkRepository : IDrinkRepository
         }
     }
 
-    public Task<DrinkPage> SearchApprovedAsync(string text, DrinkCategory? category, PageRequest page, CancellationToken ct)
+    public List<ImportRun> SavedRuns { get; } = [];
+
+    public Task<DrinkPage> SearchListedAsync(string text, DrinkCategory? category, PageRequest page, CancellationToken ct)
     {
-        return Page(d => d.Status == DrinkStatus.Approved && (category is null || d.Category == category) && d.SearchText.Contains(text, StringComparison.Ordinal), page);
+        return Page(d => d.IsListed && (category is null || d.Category == category) && d.SearchText.Contains(text, StringComparison.Ordinal), page);
     }
 
-    public Task<DrinkPage> ListApprovedAsync(DrinkCategory? category, PageRequest page, CancellationToken ct)
+    public Task<DrinkPage> ListListedAsync(DrinkCategory? category, PageRequest page, CancellationToken ct)
     {
-        return Page(d => d.Status == DrinkStatus.Approved && (category is null || d.Category == category), page);
+        return Page(d => d.IsListed && (category is null || d.Category == category), page);
     }
 
-    public Task<DrinkPage> ListByStatusAsync(DrinkStatus status, PageRequest page, CancellationToken ct)
+    public Task<DrinkPage> ListByStatusAsync(DrinkStatus status, ReviewOrigin? origin, PageRequest page, CancellationToken ct)
     {
-        return Page(d => d.Status == status, page);
+        return Page(d => d.Status == status && (origin is null || (origin == ReviewOrigin.User) == (d.Source == DrinkSource.User)), page);
+    }
+
+    public Task<int> AddImportedAsync(IReadOnlyList<Drink> drinks, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var inserted = 0;
+            foreach (var drink in drinks)
+            {
+                if (_drinks.Values.Any(d => d.ExternalId == drink.ExternalId || (d.Category == drink.Category && d.DedupKey == drink.DedupKey)))
+                {
+                    continue;
+                }
+
+                _drinks[drink.Id] = drink;
+                inserted++;
+            }
+
+            return Task.FromResult(inserted);
+        }
+    }
+
+    public Task<IReadOnlyList<Drink>> ListPendingImagesAsync(int limit, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            IReadOnlyList<Drink> found = [.. _drinks.Values
+                .Where(d => d.ImageState == LabelImageState.Pending && d.ImageSourceUrl is not null && d.Status != DrinkStatus.Rejected)
+                .OrderBy(d => d.ImageAttempts).ThenBy(d => d.CreatedAt).Take(limit)];
+            return Task.FromResult(found);
+        }
+    }
+
+    public Task<LabelImageChange?> SetImageAsync(Guid id, Guid imageId, bool fromUser, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            if (!_drinks.TryGetValue(id, out var drink))
+            {
+                return Task.FromResult<LabelImageChange?>(null);
+            }
+
+            var previous = drink.ImageState == LabelImageState.Stored ? drink.ImageId : null;
+            _drinks[id] = fromUser
+                ? drink with { ImageId = imageId, ImageState = LabelImageState.Stored, ImageSourceUrl = null, ImageCredit = null, ImageLicense = null, ImagePage = null }
+                : drink with { ImageId = imageId, ImageState = LabelImageState.Stored };
+            return Task.FromResult<LabelImageChange?>(new LabelImageChange(previous));
+        }
+    }
+
+    public Task RecordImageFailureAsync(Guid id, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            if (_drinks.TryGetValue(id, out var drink) && drink.ImageState == LabelImageState.Pending)
+            {
+                var attempts = drink.ImageAttempts + 1;
+                _drinks[id] = drink with { ImageAttempts = attempts, ImageState = attempts >= Drink.MaxImageAttempts ? LabelImageState.Failed : LabelImageState.Pending };
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+
+    public Task<IReadOnlyList<Drink>> ListWithoutDedupKeyAsync(CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            IReadOnlyList<Drink> found = [.. _drinks.Values.Where(d => d.DedupKey.Length == 0)];
+            return Task.FromResult(found);
+        }
+    }
+
+    public Task SetDedupKeyAsync(Guid id, string dedupKey, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            if (_drinks.TryGetValue(id, out var drink))
+            {
+                _drinks[id] = drink with { DedupKey = dedupKey };
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+
+    public Task<ImportRun?> GetImportRunAsync(DrinkSource source, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(SavedRuns.LastOrDefault(r => r.Source == source));
+        }
+    }
+
+    public Task SaveImportRunAsync(ImportRun run, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            SavedRuns.Add(run);
+            return Task.CompletedTask;
+        }
     }
 
     public Task<DrinkPage> ListProposedByAsync(string userId, PageRequest page, CancellationToken ct)

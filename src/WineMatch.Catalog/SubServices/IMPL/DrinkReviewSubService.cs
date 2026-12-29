@@ -15,9 +15,9 @@ public sealed class DrinkReviewSubService : IDrinkReviewSubService
         _drinks = drinks;
     }
 
-    public Task<DrinkPage> ListPendingAsync(PageRequest page, CancellationToken ct)
+    public Task<DrinkPage> ListPendingAsync(ReviewOrigin? origin, PageRequest page, CancellationToken ct)
     {
-        return _drinks.ListByStatusAsync(DrinkStatus.Pending, page, ct);
+        return _drinks.ListByStatusAsync(DrinkStatus.Pending, origin, page, ct);
     }
 
     public async Task<DrinkView> ReviewAsync(Guid id, ReviewDecision decision, DateTimeOffset now, CancellationToken ct)

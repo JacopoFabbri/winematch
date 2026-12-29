@@ -12,7 +12,18 @@
 
 .result {
   justify-content: flex-start;
+  gap: var(--ui-space-3);
   text-align: start;
+}
+
+.label {
+  flex: 1;
+}
+
+.drink {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
 }
 
 .actions {

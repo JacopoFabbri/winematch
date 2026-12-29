@@ -14,8 +14,9 @@ public sealed class CatalogSeedService : ICatalogSeedService
         _time = time;
     }
 
-    public Task<int> SeedAsync(CancellationToken ct)
+    public async Task<int> SeedAsync(CancellationToken ct)
     {
-        return _seed.SeedAsync(_time.GetUtcNow(), ct);
+        await _seed.BackfillDedupKeysAsync(ct);
+        return await _seed.SeedAsync(_time.GetUtcNow(), ct);
     }
 }

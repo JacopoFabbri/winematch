@@ -56,6 +56,10 @@ builder.Services.AddOptions<AgeVerificationOptions>()
     .BindConfiguration(AgeVerificationOptions.SectionName)
     .ValidateDataAnnotations()
     .ValidateOnStart();
+builder.Services.AddOptions<LabelImagesOptions>()
+    .BindConfiguration(LabelImagesOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 builder.Services.AddOptions<PlaceSearchOptions>()
     .BindConfiguration(PlaceSearchOptions.SectionName)
     .ValidateDataAnnotations()
@@ -110,10 +114,16 @@ else
     builder.Services.AddSingleton<IAgeCheckClient, UnavailableAgeCheckClient>();
 }
 
-// Link previews (event import): public addresses only, redirects checked by hand, no service discovery.
+// Link previews (event import) and label photos of the open sources: public addresses only, redirects checked by hand, no service discovery.
 builder.Services.AddSingleton<PublicAddressConnector>();
+// The resilience of the service defaults is for the internal services: a page or an image of another site is read
+// once, with the client's own timeout (a failure is "no preview" or a failed label download, retried by the next round).
+// RemoveAllResilienceHandlers is still experimental (EXTEXP0001): see the same choice in the Catalog.
+#pragma warning disable EXTEXP0001
 builder.Services.AddHttpClient<IOpenGraphClient, OpenGraphClient>(ConfigureOpenGraphClient)
-    .ConfigurePrimaryHttpMessageHandler(CreateOpenGraphHandler);
+    .ConfigurePrimaryHttpMessageHandler(CreateOpenGraphHandler)
+    .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
 
 // Mappers between internal models and the public v1 DTOs, and the flows over more than one service.
 builder.Services.AddSingleton<IV1Mapper, V1Mapper>();
@@ -147,9 +157,12 @@ builder.Services.AddSingleton<IEventsV1Mapper, EventsV1Mapper>();
 builder.Services.AddSingleton<IEventUploadReaderSubService, EventUploadReaderSubService>();
 builder.Services.AddScoped<IEventImportSubService, EventImportSubService>();
 builder.Services.AddScoped<IEventViewService, EventViewService>();
+builder.Services.AddScoped<ILabelImageDownloadSubService, LabelImageDownloadSubService>();
+builder.Services.AddScoped<ILabelImageService, LabelImageService>();
 
-// Hosted services: in development the photos and posts of the test accounts.
+// Hosted services: in development the photos and posts of the test accounts; the label photos of imported drinks.
 builder.Services.AddHostedService<TestAccountSocialSeedHostedService>();
+builder.Services.AddHostedService<LabelImageFetchHostedService>();
 
 // Messaging: chat and notification events go to the open pages (SSE). One gateway instance: a shared queue is
 // enough; handled ids are kept in memory (a repeat after a restart only re-sends a harmless refresh).
@@ -220,7 +233,8 @@ static void ConfigureEventsClient(IServiceProvider services, HttpClient client)
 static void ConfigureOpenGraphClient(IServiceProvider services, HttpClient client)
 {
     client.Timeout = services.GetRequiredService<IOptions<EventImportOptions>>().Value.Timeout;
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("WineMatch/1.0 (link preview)");
+    // Wikimedia and Open Food Facts ask clients to identify themselves: the product and its public site, no contact data.
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("WineMatch/1.0 (+https://winematch.app.pacoaccess.com)");
     client.DefaultRequestHeaders.Accept.ParseAdd("text/html,image/*;q=0.8");
 }
 

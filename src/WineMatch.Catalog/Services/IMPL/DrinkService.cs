@@ -15,6 +15,7 @@ public sealed class DrinkService : IDrinkService
     private readonly IDrinkReviewSubService _review;
     private readonly ILabelTextSubService _labelText;
     private readonly ILabelMatchSubService _labelMatch;
+    private readonly ILabelImageSubService _labelImages;
     private readonly TimeProvider _time;
 
     public DrinkService(
@@ -24,6 +25,7 @@ public sealed class DrinkService : IDrinkService
         IDrinkReviewSubService review,
         ILabelTextSubService labelText,
         ILabelMatchSubService labelMatch,
+        ILabelImageSubService labelImages,
         TimeProvider time)
     {
         _query = query;
@@ -32,6 +34,7 @@ public sealed class DrinkService : IDrinkService
         _review = review;
         _labelText = labelText;
         _labelMatch = labelMatch;
+        _labelImages = labelImages;
         _time = time;
     }
 
@@ -68,9 +71,24 @@ public sealed class DrinkService : IDrinkService
         return _proposals.ListMineAsync(userId, PageRequest.Create(page, pageSize), ct);
     }
 
-    public Task<DrinkPage> ListPendingAsync(int? page, int? pageSize, CancellationToken ct)
+    public Task<DrinkPage> ListPendingAsync(ReviewOrigin? origin, int? page, int? pageSize, CancellationToken ct)
     {
-        return _review.ListPendingAsync(PageRequest.Create(page, pageSize), ct);
+        return _review.ListPendingAsync(origin, PageRequest.Create(page, pageSize), ct);
+    }
+
+    public Task<LabelImageTaskList> ListPendingLabelImagesAsync(int limit, CancellationToken ct)
+    {
+        return _labelImages.ListPendingAsync(limit, ct);
+    }
+
+    public Task<LabelImageChange> SetLabelImageAsync(Guid id, SetLabelImageRequest request, CancellationToken ct)
+    {
+        return _labelImages.SetAsync(id, request, ct);
+    }
+
+    public Task RecordLabelImageFailureAsync(Guid id, CancellationToken ct)
+    {
+        return _labelImages.RecordFailureAsync(id, ct);
     }
 
     public Task<DrinkView> ReviewAsync(Guid id, ReviewDrinkRequest request, CancellationToken ct)

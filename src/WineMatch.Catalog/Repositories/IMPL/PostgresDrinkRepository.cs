@@ -36,21 +36,143 @@ public sealed class PostgresDrinkRepository : IDrinkRepository
         return await _db.Drinks.AsNoTracking().Where(d => array.Contains(d.Id)).ToListAsync(ct);
     }
 
-    public Task<DrinkPage> SearchApprovedAsync(string text, DrinkCategory? category, PageRequest page, CancellationToken ct)
+    public Task<DrinkPage> SearchListedAsync(string text, DrinkCategory? category, PageRequest page, CancellationToken ct)
     {
         return ToPageAsync(SearchQuery(text, category), page, ct);
     }
 
-    public Task<DrinkPage> ListApprovedAsync(DrinkCategory? category, PageRequest page, CancellationToken ct)
+    public Task<DrinkPage> ListListedAsync(DrinkCategory? category, PageRequest page, CancellationToken ct)
     {
-        var query = Approved(category).OrderBy(d => d.Name).ThenBy(d => d.Id);
+        var query = Listed(category).OrderBy(d => d.Name).ThenBy(d => d.Id);
         return ToPageAsync(query, page, ct);
     }
 
-    public Task<DrinkPage> ListByStatusAsync(DrinkStatus status, PageRequest page, CancellationToken ct)
+    public Task<DrinkPage> ListByStatusAsync(DrinkStatus status, ReviewOrigin? origin, PageRequest page, CancellationToken ct)
     {
-        var query = _db.Drinks.AsNoTracking().Where(d => d.Status == status).OrderBy(d => d.CreatedAt).ThenBy(d => d.Id);
-        return ToPageAsync(query, page, ct);
+        var query = _db.Drinks.AsNoTracking().Where(d => d.Status == status);
+        if (origin == ReviewOrigin.User)
+        {
+            query = query.Where(d => d.Source == DrinkSource.User);
+        }
+        else if (origin == ReviewOrigin.Import)
+        {
+            query = query.Where(d => d.Source == DrinkSource.OpenFoodFacts || d.Source == DrinkSource.Wikidata);
+        }
+
+        return ToPageAsync(query.OrderBy(d => d.CreatedAt).ThenBy(d => d.Id), page, ct);
+    }
+
+    public async Task<int> AddImportedAsync(IReadOnlyList<Drink> drinks, CancellationToken ct)
+    {
+        var externalIds = drinks.Select(ExternalIdOf).ToArray();
+        var keys = drinks.Select(DedupKeyOf).Distinct().ToArray();
+        var knownIds = (await _db.Drinks.AsNoTracking()
+            .Where(d => d.ExternalId != null && externalIds.Contains(d.ExternalId))
+            .Select(d => d.ExternalId!)
+            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        var knownKeys = (await _db.Drinks.AsNoTracking()
+            .Where(d => keys.Contains(d.DedupKey))
+            .Select(d => new DrinkKey(d.Category, d.DedupKey))
+            .ToListAsync(ct)).Select(KeyTextOf).ToHashSet(StringComparer.Ordinal);
+
+        var inserted = 0;
+        foreach (var drink in drinks)
+        {
+            var key = new DrinkKey(drink.Category, drink.DedupKey).Text;
+            if (knownIds.Contains(drink.ExternalId!) || knownKeys.Contains(key))
+            {
+                continue;
+            }
+
+            knownIds.Add(drink.ExternalId!);
+            knownKeys.Add(key);
+            if (await _db.TryInsertAsync(drink, ct))
+            {
+                inserted++;
+            }
+        }
+
+        return inserted;
+    }
+
+    public async Task<IReadOnlyList<Drink>> ListPendingImagesAsync(int limit, CancellationToken ct)
+    {
+        return await _db.Drinks.AsNoTracking()
+            .Where(d => d.ImageState == LabelImageState.Pending && d.ImageSourceUrl != null && d.Status != DrinkStatus.Rejected)
+            .OrderBy(d => d.ImageAttempts)
+            .ThenBy(d => d.CreatedAt)
+            .ThenBy(d => d.Id)
+            .Take(limit)
+            .ToListAsync(ct);
+    }
+
+    public async Task<LabelImageChange?> SetImageAsync(Guid id, Guid imageId, bool fromUser, CancellationToken ct)
+    {
+        var current = await _db.Drinks.AsNoTracking().Where(d => d.Id == id).Select(d => new { d.ImageId, d.ImageState }).FirstOrDefaultAsync(ct);
+        if (current is null)
+        {
+            return null;
+        }
+
+        if (fromUser)
+        {
+            await _db.Drinks.Where(d => d.Id == id).ExecuteUpdateAsync(
+                s => s.SetProperty(d => d.ImageId, imageId)
+                    .SetProperty(d => d.ImageState, LabelImageState.Stored)
+                    .SetProperty(d => d.ImageSourceUrl, (string?)null)
+                    .SetProperty(d => d.ImageCredit, (string?)null)
+                    .SetProperty(d => d.ImageLicense, (string?)null)
+                    .SetProperty(d => d.ImagePage, (string?)null),
+                ct);
+        }
+        else
+        {
+            await _db.Drinks.Where(d => d.Id == id).ExecuteUpdateAsync(
+                s => s.SetProperty(d => d.ImageId, imageId).SetProperty(d => d.ImageState, LabelImageState.Stored),
+                ct);
+        }
+
+        return new LabelImageChange(current.ImageState == LabelImageState.Stored ? current.ImageId : null);
+    }
+
+    public async Task RecordImageFailureAsync(Guid id, CancellationToken ct)
+    {
+        await _db.Drinks
+            .Where(d => d.Id == id && d.ImageState == LabelImageState.Pending)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.ImageAttempts, d => d.ImageAttempts + 1), ct);
+        await _db.Drinks
+            .Where(d => d.Id == id && d.ImageState == LabelImageState.Pending && d.ImageAttempts >= Drink.MaxImageAttempts)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.ImageState, LabelImageState.Failed), ct);
+    }
+
+    public async Task<IReadOnlyList<Drink>> ListWithoutDedupKeyAsync(CancellationToken ct)
+    {
+        return await _db.Drinks.AsNoTracking().Where(d => d.DedupKey == string.Empty).ToListAsync(ct);
+    }
+
+    public Task SetDedupKeyAsync(Guid id, string dedupKey, CancellationToken ct)
+    {
+        return _db.Drinks.Where(d => d.Id == id).ExecuteUpdateAsync(s => s.SetProperty(d => d.DedupKey, dedupKey), ct);
+    }
+
+    public Task<ImportRun?> GetImportRunAsync(DrinkSource source, CancellationToken ct)
+    {
+        return _db.ImportRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Source == source, ct);
+    }
+
+    public async Task SaveImportRunAsync(ImportRun run, CancellationToken ct)
+    {
+        var updated = await _db.ImportRuns.Where(r => r.Source == run.Source).ExecuteUpdateAsync(
+            s => s.SetProperty(r => r.StartedAt, run.StartedAt)
+                .SetProperty(r => r.FinishedAt, run.FinishedAt)
+                .SetProperty(r => r.Seen, run.Seen)
+                .SetProperty(r => r.Inserted, run.Inserted)
+                .SetProperty(r => r.ErrorCode, run.ErrorCode),
+            ct);
+        if (updated == 0 && !await _db.TryInsertAsync(run, ct))
+        {
+            await SaveImportRunAsync(run, ct);
+        }
     }
 
     public Task<DrinkPage> ListProposedByAsync(string userId, PageRequest page, CancellationToken ct)
@@ -108,7 +230,7 @@ public sealed class PostgresDrinkRepository : IDrinkRepository
     internal IQueryable<Drink> SearchQuery(string text, DrinkCategory? category)
     {
         var pattern = "%" + text + "%";
-        return Approved(category)
+        return Listed(category)
             .Where(d => EF.Functions.Like(d.SearchText, pattern) || EF.Functions.TrigramsAreWordSimilar(text, d.SearchText))
             .OrderByDescending(d => EF.Functions.Like(d.SearchText, pattern))
             .ThenByDescending(d => EF.Functions.TrigramsWordSimilarity(text, d.SearchText))
@@ -116,9 +238,15 @@ public sealed class PostgresDrinkRepository : IDrinkRepository
             .ThenBy(d => d.Id);
     }
 
-    private IQueryable<Drink> Approved(DrinkCategory? category)
+    /// <summary>The query form of <see cref="Drink.IsListed"/>: keep the two in step.</summary>
+    private IQueryable<Drink> Listed(DrinkCategory? category)
     {
-        var query = _db.Drinks.AsNoTracking().Where(d => d.Status == DrinkStatus.Approved);
+        var query = _db.Drinks.AsNoTracking().Where(d =>
+            d.Status == DrinkStatus.Approved
+            || (d.Status == DrinkStatus.Pending
+                && (d.Source == DrinkSource.OpenFoodFacts || d.Source == DrinkSource.Wikidata)
+                && d.Producer != null
+                && d.ImageState == LabelImageState.Stored));
         if (category is { } value)
         {
             query = query.Where(d => d.Category == value);
@@ -137,6 +265,21 @@ public sealed class PostgresDrinkRepository : IDrinkRepository
     private static Guid IdOf(Drink drink)
     {
         return drink.Id;
+    }
+
+    private static string? ExternalIdOf(Drink drink)
+    {
+        return drink.ExternalId;
+    }
+
+    private static string DedupKeyOf(Drink drink)
+    {
+        return drink.DedupKey;
+    }
+
+    private static string KeyTextOf(DrinkKey key)
+    {
+        return key.Text;
     }
 
     private static DrinkView ViewOf(Drink drink)

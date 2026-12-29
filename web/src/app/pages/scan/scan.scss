@@ -10,7 +10,12 @@
 
 .result {
   justify-content: space-between;
+  gap: var(--ui-space-3);
   text-align: start;
+}
+
+.label {
+  flex: 1;
 }
 
 .actions {

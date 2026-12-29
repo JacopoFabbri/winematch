@@ -33,7 +33,7 @@ public sealed class PostService : IPostService
     {
         var now = _time.GetUtcNow();
         var draft = await _drafts.ValidateAsync(authorId, request, now, ct);
-        var drink = await _drafts.RequireApprovedDrinkAsync(draft.DrinkId, ct);
+        var drink = await _drafts.RequireListedDrinkAsync(draft.DrinkId, ct);
         var created = await _store.CreateAsync(authorId, draft, drink, now, ct);
         await _events.TaggedAsync(created, now, ct);
         return await _store.ToViewAsync(created.Post, authorId, ct);

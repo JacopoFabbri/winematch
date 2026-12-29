@@ -94,7 +94,7 @@ public sealed class LabelMatchTests
     {
         var label = _text.Parse("Montenegro amaro 23%", Now);
 
-        Assert.Equal(100, LabelMatchSubService.ScoreOf(label, new DrinkView(Guid.NewGuid(), DrinkCategory.Amaro, "Montenegro", null, null, "IT", null, null, DrinkStatus.Approved)));
+        Assert.Equal(100, LabelMatchSubService.ScoreOf(label, new DrinkView(Guid.NewGuid(), DrinkCategory.Amaro, "Montenegro", null, null, "IT", null, null, DrinkStatus.Approved, true, DrinkSource.Seed, null, null, null, null, null)));
     }
 
     [Theory]
@@ -110,6 +110,6 @@ public sealed class LabelMatchTests
 
     private static DrinkView Drink(string name, string producer)
     {
-        return new DrinkView(Guid.NewGuid(), DrinkCategory.Wine, name, producer, null, "IT", null, null, DrinkStatus.Approved);
+        return new DrinkView(Guid.NewGuid(), DrinkCategory.Wine, name, producer, null, "IT", null, null, DrinkStatus.Approved, true, DrinkSource.Seed, null, null, null, null, null);
     }
 }

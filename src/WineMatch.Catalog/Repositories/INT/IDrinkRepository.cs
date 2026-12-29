@@ -12,14 +12,44 @@ public interface IDrinkRepository
 
     Task<IReadOnlyList<Drink>> GetManyAsync(IReadOnlyList<Guid> ids, CancellationToken ct);
 
-    /// <summary>Approved drinks whose search text contains or resembles <paramref name="text"/> (already normalized), best first.</summary>
-    Task<DrinkPage> SearchApprovedAsync(string text, DrinkCategory? category, PageRequest page, CancellationToken ct);
+    /// <summary>
+    /// Listed drinks (<see cref="Drink.IsListed"/>) whose search text contains or resembles <paramref name="text"/>
+    /// (already normalized), best first.
+    /// </summary>
+    Task<DrinkPage> SearchListedAsync(string text, DrinkCategory? category, PageRequest page, CancellationToken ct);
 
-    /// <summary>Approved drinks by name, for an empty search.</summary>
-    Task<DrinkPage> ListApprovedAsync(DrinkCategory? category, PageRequest page, CancellationToken ct);
+    /// <summary>Listed drinks by name, for an empty search.</summary>
+    Task<DrinkPage> ListListedAsync(DrinkCategory? category, PageRequest page, CancellationToken ct);
 
-    /// <summary>Oldest first: the review queue.</summary>
-    Task<DrinkPage> ListByStatusAsync(DrinkStatus status, PageRequest page, CancellationToken ct);
+    /// <summary>Oldest first: the review queue, optionally only proposals of users or only imported drinks.</summary>
+    Task<DrinkPage> ListByStatusAsync(DrinkStatus status, ReviewOrigin? origin, PageRequest page, CancellationToken ct);
+
+    /// <summary>
+    /// Inserts the imported drinks whose external id and whose name and producer (in their category) are not in the
+    /// catalog yet, rejected drinks included, so a rejected drink never comes back. Returns how many were inserted.
+    /// </summary>
+    Task<int> AddImportedAsync(IReadOnlyList<Drink> drinks, CancellationToken ct);
+
+    /// <summary>Label photos to download, fewest attempts and oldest first.</summary>
+    Task<IReadOnlyList<Drink>> ListPendingImagesAsync(int limit, CancellationToken ct);
+
+    /// <summary>
+    /// Stores the photo id (<see cref="LabelImageState.Stored"/>); a photo of a user also clears the credit of the
+    /// imported one. Returns the previous id, or null when the drink is missing.
+    /// </summary>
+    Task<LabelImageChange?> SetImageAsync(Guid id, Guid imageId, bool fromUser, CancellationToken ct);
+
+    /// <summary>One more failed download: after <see cref="Drink.MaxImageAttempts"/> the photo is given up.</summary>
+    Task RecordImageFailureAsync(Guid id, CancellationToken ct);
+
+    /// <summary>Rows written before the dedup key existed (migration of phase 10).</summary>
+    Task<IReadOnlyList<Drink>> ListWithoutDedupKeyAsync(CancellationToken ct);
+
+    Task SetDedupKeyAsync(Guid id, string dedupKey, CancellationToken ct);
+
+    Task<ImportRun?> GetImportRunAsync(DrinkSource source, CancellationToken ct);
+
+    Task SaveImportRunAsync(ImportRun run, CancellationToken ct);
 
     /// <summary>Newest first.</summary>
     Task<DrinkPage> ListProposedByAsync(string userId, PageRequest page, CancellationToken ct);

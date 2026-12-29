@@ -1,5 +1,15 @@
 <ui-page>
-  <ui-page-header i18n-title title="Bevande da approvare" i18n-subtitle subtitle="Le proposte degli utenti restano fuori dalle schede finché non le approvi." />
+  <ui-page-header
+    i18n-title
+    title="Bevande da approvare"
+    i18n-subtitle
+    subtitle="Le proposte degli utenti restano fuori dalle schede finché non le approvi; le importate complete si vedono già, segnate come da verificare."
+  />
+
+  <div class="tabs" role="group" i18n-aria-label aria-label="Coda">
+    <button uiButton type="button" size="sm" [variant]="origin() === 'User' ? 'primary' : 'secondary'" [attr.aria-pressed]="origin() === 'User'" (click)="show('User')" i18n>Proposte degli utenti</button>
+    <button uiButton type="button" size="sm" [variant]="origin() === 'Import' ? 'primary' : 'secondary'" [attr.aria-pressed]="origin() === 'Import'" (click)="show('Import')" i18n>Importate</button>
+  </div>
 
   @if (error(); as message) {
     <ui-alert tone="error">{{ message }}</ui-alert>
@@ -12,10 +22,20 @@
           <li>
             <ui-card padding="sm">
               <div class="row">
+                <ui-avatar [src]="drink.image?.thumbUrl" [name]="drink.name" size="md" decorative />
                 <ui-chip tone="soft">{{ category(drink) }}</ui-chip>
                 <div class="main">
                   <strong>{{ drink.name }}</strong>
                   <small>{{ details(drink) }}</small>
+                  @if (sourceName(drink); as source) {
+                    <small>
+                      <ng-container i18n>Da {{ source }}</ng-container>
+                      @if (drink.listed) {
+                        · <ng-container i18n>già visibile nella ricerca</ng-container>
+                      }
+                    </small>
+                  }
+                  <app-drink-photo-credit [drink]="drink" />
                 </div>
                 <div class="actions">
                   <button uiButton type="button" variant="primary" size="sm" [disabled]="busy()" (click)="review(drink, 'Approve')" i18n>Approva</button>
@@ -28,7 +48,7 @@
       </ul>
     } @else {
       <ui-card>
-        <ui-empty-state i18n-message message="Nessuna proposta in attesa." />
+        <ui-empty-state i18n-message message="Nessuna bevanda in attesa." />
       </ui-card>
     }
   }

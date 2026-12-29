@@ -21,10 +21,10 @@ public sealed class DrinkQuerySubService : IDrinkQuerySubService
         var normalized = SearchText.From(text).Value;
         if (normalized.Length == 0)
         {
-            return _drinks.ListApprovedAsync(category, page, ct);
+            return _drinks.ListListedAsync(category, page, ct);
         }
 
-        return _drinks.SearchApprovedAsync(normalized, category, page, ct);
+        return _drinks.SearchListedAsync(normalized, category, page, ct);
     }
 
     public async Task<DrinkView> GetAsync(Guid id, CancellationToken ct)

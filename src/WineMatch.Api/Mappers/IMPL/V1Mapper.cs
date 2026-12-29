@@ -4,6 +4,7 @@ using WineMatch.Api.Models.Catalog;
 using WineMatch.Api.Models.Discovery;
 using WineMatch.Api.Models.Places;
 using WineMatch.Api.Models.Profiles;
+using WineMatch.Api.Models.Photos;
 using WineMatch.Api.Models.V1;
 using WineMatch.ServiceDefaults.Models;
 using WineMatch.ServiceDefaults.Security;
@@ -31,7 +32,19 @@ public sealed class V1Mapper : IV1Mapper
 
     public DrinkResult ToDrink(CatalogDrink drink)
     {
-        return new DrinkResult(drink.Id, drink.Category, drink.Name, drink.Producer, drink.Style, drink.Country, drink.Region, drink.Abv, drink.Status);
+        return new DrinkResult(drink.Id, drink.Category, drink.Name, drink.Producer, drink.Style, drink.Country, drink.Region, drink.Abv, drink.Status, drink.Listed, drink.Source, ToDrinkImage(drink));
+    }
+
+    /// <summary>The image id is in the URL, so a new photo has a new URL and the files are cached forever.</summary>
+    private static DrinkImageResult? ToDrinkImage(CatalogDrink drink)
+    {
+        if (drink.ImageId is not { } imageId)
+        {
+            return null;
+        }
+
+        var prefix = $"/api/v1/drinks/{drink.Id:D}/labels/{imageId:D}/";
+        return new DrinkImageResult(prefix + PhotoLimits.Full, prefix + PhotoLimits.Thumb, drink.ImageCredit, drink.ImageLicense, drink.ImagePage);
     }
 
     public DrinkPageResult ToDrinkPage(CatalogDrinkPage page)

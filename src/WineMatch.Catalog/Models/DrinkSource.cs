@@ -8,4 +8,10 @@ public enum DrinkSource
 
     /// <summary>Proposed by a user and reviewed by an admin.</summary>
     User,
+
+    /// <summary>Imported from Open Food Facts (database ODbL, photos CC BY-SA).</summary>
+    OpenFoodFacts,
+
+    /// <summary>Imported from Wikidata (CC0), photos from Wikimedia Commons (licence of each file).</summary>
+    Wikidata,
 }

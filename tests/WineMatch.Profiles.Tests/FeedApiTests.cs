@@ -186,7 +186,7 @@ public sealed class FeedApiTests : IClassFixture<ProfilesFactory>
     private Guid NewDrink(DrinkCategory category)
     {
         var id = Guid.NewGuid();
-        _factory.Catalog.Add(new DrinkInfo(id, category, DrinkInfo.ApprovedStatus));
+        _factory.Catalog.Add(new DrinkInfo(id, category, "Approved", true));
         return id;
     }
 

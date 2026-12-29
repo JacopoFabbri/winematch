@@ -35,6 +35,17 @@ public sealed class TasteCardApiTests : IClassFixture<ProfilesFactory>
     }
 
     [Fact]
+    public async Task Add_ImportedDrinkStillInReview_IsAcceptedWhenListed()
+    {
+        var client = _factory.CreateClient();
+        var drink = NewDrink(DrinkCategory.Beer, "Pending", listed: true);
+
+        var response = await client.PostAsJsonAsync($"internal/profiles/{NewUser()}/card", new AddTasteEntryRequest(drink, 80, null, null), Json.Options, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Add_UnknownDrink_IsNotFound()
     {
         var client = _factory.CreateClient();
@@ -153,10 +164,10 @@ public sealed class TasteCardApiTests : IClassFixture<ProfilesFactory>
         Assert.Equal(new TasteCardSummary(0, 0, 0), summary);
     }
 
-    private Guid NewDrink(DrinkCategory category, string status = DrinkInfo.ApprovedStatus)
+    private Guid NewDrink(DrinkCategory category, string status = "Approved", bool? listed = null)
     {
         var id = Guid.NewGuid();
-        _factory.Catalog.Add(new DrinkInfo(id, category, status));
+        _factory.Catalog.Add(new DrinkInfo(id, category, status, listed ?? status == "Approved"));
         return id;
     }
 

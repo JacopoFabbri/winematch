@@ -5,10 +5,17 @@
     }
 
     @if (selected(); as drink) {
-      <p>
-        <strong>{{ drink.name }}</strong><br />
-        <small>{{ details(drink) }}</small>
-      </p>
+      <div class="drink">
+        <ui-avatar [src]="drink.image?.thumbUrl" [name]="drink.name" size="lg" decorative />
+        <p>
+          <strong>{{ drink.name }}</strong><br />
+          <small>{{ details(drink) }}</small><br />
+          <app-drink-photo-credit [drink]="drink" />
+        </p>
+      </div>
+      @if (toVerify(drink)) {
+        <ui-alert tone="info" i18n>Dati presi da una fonte aperta, non ancora verificati da un amministratore.</ui-alert>
+      }
       <ui-field i18n-label label="Voto (1-100)">
         <input uiInput type="number" [min]="minScore" [max]="maxScore" [ngModel]="score()" (ngModelChange)="score.set($event)" />
       </ui-field>
@@ -21,6 +28,9 @@
       </div>
     } @else if (proposing()) {
       <p i18n>La bevanda proposta resta in attesa finché un amministratore non la approva: dopo potrai aggiungerla alla scheda.</p>
+      @if (labelPhoto()) {
+        <p><small i18n>La foto dell'etichetta che hai scansionato verrà allegata alla proposta.</small></p>
+      }
       <ui-field i18n-label label="Nome" [error]="proposalErrors()['name']">
         <input uiInput maxlength="120" [ngModel]="proposal().name" (ngModelChange)="updateProposal('name', $event)" />
       </ui-field>
@@ -43,6 +53,20 @@
     } @else {
       @if (proposed(); as drink) {
         <ui-alert tone="success" i18n>Grazie! «{{ drink.name }}» è in attesa di approvazione.</ui-alert>
+        <ui-image-picker
+          i18n-label
+          label="Foto dell'etichetta"
+          i18n-hint
+          hint="Facoltativa: aiuta chi approva e chi cerca la bevanda."
+          shape="wide"
+          [currentSrc]="drink.image?.url"
+          [accept]="photoTypes"
+          acceptName="JPEG, PNG, WebP"
+          [maxBytes]="maxPhotoBytes"
+          [busy]="uploading()"
+          (picked)="uploadLabel($event)"
+          (rejected)="labelRejected($event)"
+        />
       }
       <ui-search-field
         i18n-label
@@ -58,10 +82,14 @@
           <div class="results" role="list">
             @for (drink of drinks; track drink.id) {
               <button uiButton type="button" variant="secondary" role="listitem" class="result" (click)="choose(drink)">
-                <span>
+                <ui-avatar [src]="drink.image?.thumbUrl" [name]="drink.name" size="sm" decorative />
+                <span class="label">
                   <strong>{{ drink.name }}</strong><br />
                   <small>{{ details(drink) }}</small>
                 </span>
+                @if (toVerify(drink)) {
+                  <ui-chip size="sm" tone="neutral" i18n>Da verificare</ui-chip>
+                }
               </button>
             }
           </div>

@@ -69,6 +69,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("FileStorage:Local:RootPath", Path.Combine(Path.GetTempPath(), "winematch-api-tests"));
         builder.UseSetting("LiveEvents:MaxConnectionsPerUser", "2");
         builder.UseSetting("LiveEvents:PingInterval", "00:00:01");
+        builder.UseSetting("LabelImages:FetchEvery", "00:00:00");
+        builder.UseSetting("LabelImages:RequestSpacing", "00:00:00");
 
         builder.ConfigureTestServices(services =>
         {

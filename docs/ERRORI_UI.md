@@ -19,9 +19,10 @@ Sorgente dei codici: `src/WineMatch.ServiceDefaults/Errors/ErrorCodes.cs`.
 | `CSRF_HEADER_MISSING` | 403 | Richiesta non GET senza l'header `X-CSRF: 1` |
 | `LOGIN_FAILED` | — | Navigazione: il gateway torna a `/login?error=LOGIN_FAILED` se Keycloak segnala un errore |
 | `ACCOUNT_NO_ACCESS` | 403 | Account senza il ruolo `winematch-user`: manca la verifica dell'età |
-| `DRINK_NOT_FOUND` | 404 | Bevanda inesistente (per un utente, anche una non ancora approvata) |
-| `DRINK_NOT_PENDING` | 409 | Proposta già approvata o rifiutata da un altro admin |
-| `DRINK_NOT_APPROVED` | 409 | Si aggiunge alla scheda una bevanda ancora in attesa o rifiutata |
+| `DRINK_NOT_FOUND` | 404 | Bevanda inesistente (per un utente, anche una non visibile: né approvata né importata completa, e non proposta da lui) |
+| `DRINK_LABEL_NOT_FOUND` | 404 | Foto dell'etichetta inesistente, sostituita o di una bevanda che l'utente non vede |
+| `DRINK_NOT_PENDING` | 409 | Proposta già approvata o rifiutata da un altro admin; oppure chi l'ha proposta carica la foto dell'etichetta dopo la revisione |
+| `DRINK_NOT_APPROVED` | 409 | Si aggiunge alla scheda (o a un post) una bevanda non visibile: in attesa e incompleta, o rifiutata |
 | `PROFILE_NOT_FOUND` | 404 | L'utente non ha ancora creato il profilo (il sito apre la creazione) |
 | `TASTE_ENTRY_NOT_FOUND` | 404 | La bevanda non è nella scheda |
 | `TASTE_ENTRY_EXISTS` | 409 | La bevanda è già nella scheda |
@@ -77,3 +78,13 @@ Sorgente: `src/WineMatch.ServiceDefaults/Errors/FieldErrorCodes.cs`.
 | `OUT_OF_RANGE` | Numero o data fuori dall'intervallo (voto 1-100, età 18+, annata dal 1800 a oggi) |
 | `DUPLICATE` | Valore già presente |
 | `NOT_MUTUAL` | Tag di una persona senza follow reciproco (`taggedUserIds`) |
+
+## Codici interni dell'import del catalogo
+
+Non arrivano al browser: restano nella tabella `catalog.import_runs` e nei log del Catalog.
+
+| Codice | Quando |
+|---|---|
+| `IMPORT_SOURCE_UNAVAILABLE` | La fonte (Open Food Facts, Wikidata, Commons) non risponde o risponde con un errore dopo i tentativi |
+| `IMPORT_SOURCE_INVALID` | La risposta della fonte non è il JSON atteso |
+| `IMPORT_FAILED` | Altro errore durante l'import |

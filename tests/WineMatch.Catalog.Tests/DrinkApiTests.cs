@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using WineMatch.ServiceDefaults.Models;
 using System.Net;
 using System.Net.Http.Json;
@@ -154,6 +155,78 @@ public sealed class DrinkApiTests : IClassFixture<CatalogFactory>
         Assert.Equal(new UserDataDeletion(1, 1), result);
         Assert.Null(await _factory.Drinks.GetAsync(pending, Ct));
         Assert.Null((await _factory.Drinks.GetAsync(approved, Ct))!.ProposedBy);
+    }
+
+    [Fact]
+    public async Task ImportedDrink_IsSearchable_OnceItsPhotoIsStored()
+    {
+        var client = _factory.CreateClient();
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var candidate = new ImportCandidate(DrinkSource.OpenFoodFacts, "off:" + tag, DrinkCategory.Beer, "Importata " + tag, "Birrificio", null, "https://images.openfoodfacts.org/" + tag + ".jpg", "Open Food Facts", "CC BY-SA 3.0", "https://world.openfoodfacts.org/product/" + tag);
+        var drink = Drink.Imported(Guid.NewGuid(), candidate, DateTimeOffset.UtcNow);
+        await _factory.Drinks.AddImportedAsync([drink], Ct);
+        Assert.Equal(0, (await Search(client, tag)).Total);
+
+        var pending = await client.GetFromJsonAsync<LabelImageTaskList>("internal/drinks/label-images/pending?limit=50", Json, Ct);
+        Assert.Contains(pending!.Items, t => t.DrinkId == drink.Id && t.SourceUrl == candidate.ImageUrl);
+
+        var imageId = Guid.NewGuid();
+        var set = await client.PutAsJsonAsync($"internal/drinks/{drink.Id}/label-image", new SetLabelImageRequest(imageId, false), Json, Ct);
+        set.EnsureSuccessStatusCode();
+        Assert.Null((await set.Content.ReadFromJsonAsync<LabelImageChange>(Json, Ct))!.PreviousImageId);
+
+        var found = Assert.Single((await Search(client, tag)).Items);
+        Assert.True(found.Listed);
+        Assert.Equal(imageId, found.ImageId);
+        Assert.Equal("CC BY-SA 3.0", found.ImageLicense);
+        Assert.Equal(DrinkStatus.Pending, found.Status);
+
+        var failure = await client.PostAsync($"internal/drinks/{Guid.NewGuid()}/label-image/failures", null, Ct);
+        Assert.Equal(HttpStatusCode.NoContent, failure.StatusCode);
+        var missing = await client.PutAsJsonAsync($"internal/drinks/{Guid.NewGuid()}/label-image", new SetLabelImageRequest(imageId, true), Json, Ct);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task PendingQueue_FiltersByOrigin()
+    {
+        var client = _factory.CreateClient();
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        await Propose(client, Guid.NewGuid(), "Proposta " + tag);
+        var candidate = new ImportCandidate(DrinkSource.Wikidata, "wd:Q" + tag, DrinkCategory.Amaro, "Amaro " + tag, null, "IT", null, null, null, null);
+        await _factory.Drinks.AddImportedAsync([Drink.Imported(Guid.NewGuid(), candidate, DateTimeOffset.UtcNow)], Ct);
+
+        var users = await client.GetFromJsonAsync<DrinkPage>("internal/drinks/pending?origin=User&pageSize=50", Json, Ct);
+        var imports = await client.GetFromJsonAsync<DrinkPage>("internal/drinks/pending?origin=Import&pageSize=50", Json, Ct);
+
+        Assert.All(users!.Items, d => Assert.Equal(DrinkSource.User, d.Source));
+        Assert.All(imports!.Items, d => Assert.True(Drink.IsImported(d.Source)));
+        Assert.Contains(imports.Items, d => d.Name == "Amaro " + tag);
+    }
+
+    [Theory]
+    [InlineData("IOpenFoodFactsClient")]
+    [InlineData("IWikidataClient")]
+    public void OpenSourceClients_HaveNoStandardResilience(string clientName)
+    {
+        // Regression: the 10 s attempt timeout of the service defaults made the Wikidata import fail.
+        var handlers = _factory.Services.GetRequiredService<IHttpMessageHandlerFactory>();
+
+        Assert.DoesNotContain(HandlerNames(handlers, clientName), n => n.Contains("Resilience", StringComparison.Ordinal));
+        Assert.Contains(HandlerNames(handlers, "any-internal-client"), n => n.Contains("Resilience", StringComparison.Ordinal));
+    }
+
+    private static List<string> HandlerNames(IHttpMessageHandlerFactory handlers, string clientName)
+    {
+        HttpMessageHandler? handler = handlers.CreateHandler(clientName);
+        var names = new List<string>();
+        while (handler is DelegatingHandler delegating)
+        {
+            names.Add(delegating.GetType().Name);
+            handler = delegating.InnerHandler;
+        }
+
+        return names;
     }
 
     private static async Task<DrinkView> Propose(HttpClient client, Guid id, string name, string userId = "user-1")

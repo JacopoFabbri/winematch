@@ -126,6 +126,17 @@ Controlli:
 Come in `README.md` ("Account di prova in produzione"): `prova` e `prova2` creati dalla console con il ruolo
 `winematch-user`, poi `POST /api/v1/admin/test-accounts` con i loro id (da un account admin).
 
+## 8. Fase 10: catalogo da fonti aperte (release `1.1.0`)
+
+- Il Catalog importa solo con `Catalog__Import__Enabled=true`, già nel Deployment `catalog` di `apps/winematch/services.yaml`
+  (preparato, da pushare insieme alla release): il primo import parte entro un'ora dall'avvio e poi ogni 30 giorni.
+- Il gateway copia le foto delle etichette con i default (`LabelImages__FetchEvery` 10 min, un download al secondo):
+  con tutta l'Europa ci vogliono alcune ore la prima volta. `LabelImages__FetchEvery=00:00:00` lo spegne.
+- Nessun volume nuovo: le foto vanno in `api-files` (`label-photos/`), circa 60 KB a bevanda (1,2-2,4 GB in tutto).
+  `local-path-retain` non permette di allargare il PVC, ma il limite di 10 Gi non è applicato (cartella del nodo).
+- Controlli: `kubectl -n winematch logs deploy/catalog | Select-String import`; `kubectl -n data exec postgres-0 --
+  psql -U postgres -d winematch -c "select * from catalog.import_runs;"` (visti, inseriti, `ErrorCode` vuoto).
+
 ## Rollback
 
 `flux suspend image update winematch -n winematch`, `newTag` alla versione buona in `apps/winematch/kustomization.yaml`,

@@ -10,7 +10,7 @@ follower ed eventi. Piano e stato: [docs/PIANO.md](docs/PIANO.md). Codici d'erro
 | `src/WineMatch.AppHost` | Aspire: avvia tutto in locale (PostgreSQL, Keycloak, RabbitMQ, Mailpit, servizi, sito) |
 | `src/WineMatch.ServiceDefaults` | Avvio comune dei servizi: log NLog, telemetria, health, errori con codice, messaggi RabbitMQ |
 | `src/WineMatch.Api` | Gateway (BFF): login con Keycloak, cookie di sessione, API `api/v1`, ricerca città (OSM) |
-| `src/WineMatch.Catalog` | Catalogo di vini, birre e amari (schema `catalog`): seed, ricerca, proposte da approvare |
+| `src/WineMatch.Catalog` | Catalogo di vini, birre e amari (schema `catalog`): seed, import mensile da Open Food Facts e Wikidata, ricerca, proposte e importate da approvare |
 | `src/WineMatch.Profiles` | Profili e schede gusti (schema `profiles`): classifiche, voti, note, annate, account di prova |
 | `src/WineMatch.Discovery` | Pool (schema `discovery`): vettore dei gusti, card simili e diverse, filtri, profili già visti, like alle schede |
 | `src/WineMatch.Chat` | Chat (schema `chat`): chat temporanee e definitive, dispositivi e chiavi MLS, messaggi cifrati, scadenza a 30 giorni |

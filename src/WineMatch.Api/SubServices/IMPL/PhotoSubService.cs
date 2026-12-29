@@ -49,6 +49,11 @@ public sealed partial class PhotoSubService : IPhotoSubService
         return StoreAsync(content, PhotoLimits.PostVariants, KeyOfEvent(eventId, photoId), ct);
     }
 
+    public Task<StoredPhoto> StoreLabelPhotoAsync(Guid drinkId, Guid imageId, byte[] content, CancellationToken ct)
+    {
+        return StoreAsync(content, PhotoLimits.LabelVariants, KeyOfLabel(drinkId, imageId), ct);
+    }
+
     public Task<StoredPhoto> StorePostPhotoAsync(Guid postId, byte[] content, CancellationToken ct)
     {
         return StoreAsync(content, PhotoLimits.PostVariants, KeyOfPost(postId), ct);
@@ -116,6 +121,11 @@ public sealed partial class PhotoSubService : IPhotoSubService
     private static Func<string, string> KeyOfProfile(Guid photoId)
     {
         return variant => PhotoLimits.ProfileKey(photoId, variant);
+    }
+
+    private static Func<string, string> KeyOfLabel(Guid drinkId, Guid imageId)
+    {
+        return variant => PhotoLimits.LabelKey(drinkId, imageId, variant);
     }
 
     private static Func<string, string> KeyOfPost(Guid postId)

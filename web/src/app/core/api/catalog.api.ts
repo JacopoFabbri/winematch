@@ -1,12 +1,12 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Drink, DrinkCategory, LabelMatches, Page, ProposeDrinkRequest } from './api.models';
+import { Drink, DrinkCategory, LabelMatches, Page, ProposeDrinkRequest, ReviewOrigin } from './api.models';
 
 const DRINKS = '/api/v1/drinks';
 const ADMIN = '/api/v1/admin/drinks';
 
-/** The catalog: search of approved drinks, proposals, admin review. */
+/** The catalog: search of the listed drinks, proposals and their label photos, admin review. */
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
   private readonly http = inject(HttpClient);
@@ -36,8 +36,15 @@ export class CatalogApi {
     return firstValueFrom(this.http.get<Page<Drink>>(`${DRINKS}/proposals/mine`, { params: { page } }));
   }
 
-  pending(page = 1): Promise<Page<Drink>> {
-    return firstValueFrom(this.http.get<Page<Drink>>(`${ADMIN}/pending`, { params: { page } }));
+  /** The label photo (the proposer while the drink is in review, or an admin): replaces the previous one. */
+  uploadLabel(id: string, file: Blob): Promise<Drink> {
+    return firstValueFrom(
+      this.http.post<Drink>(`${DRINKS}/${encodeURIComponent(id)}/label`, file, { headers: { 'Content-Type': file.type || 'application/octet-stream' } }),
+    );
+  }
+
+  pending(origin: ReviewOrigin, page = 1): Promise<Page<Drink>> {
+    return firstValueFrom(this.http.get<Page<Drink>>(`${ADMIN}/pending`, { params: { origin, page } }));
   }
 
   review(id: string, decision: 'Approve' | 'Reject'): Promise<Drink> {

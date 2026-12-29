@@ -11,5 +11,5 @@ public interface IPostDraftSubService
     Task<PostDraft> ValidateAsync(string authorId, CreatePostRequest request, DateTimeOffset now, CancellationToken ct);
 
     /// <summary>Throws DRINK_NOT_FOUND (404) or DRINK_NOT_APPROVED (409).</summary>
-    Task<DrinkRef> RequireApprovedDrinkAsync(Guid drinkId, CancellationToken ct);
+    Task<DrinkRef> RequireListedDrinkAsync(Guid drinkId, CancellationToken ct);
 }

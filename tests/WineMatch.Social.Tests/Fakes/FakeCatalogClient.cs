@@ -10,9 +10,9 @@ public sealed class FakeCatalogClient : ICatalogClient
 {
     private readonly ConcurrentDictionary<Guid, DrinkRef> _drinks = new();
 
-    public Guid Add(string name, string status = DrinkRef.ApprovedStatus)
+    public Guid Add(string name, string status = "Approved", bool? listed = null)
     {
-        var drink = new DrinkRef(Guid.NewGuid(), DrinkCategory.Wine, name, "Cantina", status);
+        var drink = new DrinkRef(Guid.NewGuid(), DrinkCategory.Wine, name, "Cantina", status, listed ?? status == "Approved");
         _drinks[drink.Id] = drink;
         return drink.Id;
     }

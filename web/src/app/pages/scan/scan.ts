@@ -5,6 +5,7 @@ import {
   UiAlert,
   UiButton,
   UiCard,
+  UiAvatar,
   UiChip,
   UiChoice,
   UiChoiceCards,
@@ -35,7 +36,7 @@ const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
  */
 @Component({
   selector: 'app-scan',
-  imports: [FormsModule, UiPage, UiPageHeader, UiCard, UiButton, UiAlert, UiChip, UiChoiceCards, UiEmptyState, UiField, UiImagePicker, UiInput, AddDrinkDialog],
+  imports: [FormsModule, UiPage, UiPageHeader, UiCard, UiButton, UiAlert, UiAvatar, UiChip, UiChoiceCards, UiEmptyState, UiField, UiImagePicker, UiInput, AddDrinkDialog],
   templateUrl: './scan.html',
   styleUrl: './scan.scss',
 })
@@ -46,6 +47,8 @@ export class Scan {
   private readonly router = inject(Router);
 
   protected readonly photoTypes = PHOTO_TYPES;
+  /** The photo of the label: it goes with a proposal made from here. */
+  protected readonly photo = signal<File | null>(null);
   protected readonly maxBytes = MAX_PHOTO_BYTES;
   protected readonly maxText = LABEL_TEXT_MAX;
   protected readonly categoryOptions: readonly UiChoice[] = DRINK_CATEGORIES.map((id) => ({ id, label: CATEGORY_SINGULAR[id] }));
@@ -91,6 +94,7 @@ export class Scan {
 
   protected async picked(photo: File): Promise<void> {
     this.reset();
+    this.photo.set(photo);
     this.reading.set(true);
     this.progress.set(0);
     try {
@@ -110,6 +114,7 @@ export class Scan {
 
   protected removed(): void {
     this.reset();
+    this.photo.set(null);
     this.text.set('');
   }
 

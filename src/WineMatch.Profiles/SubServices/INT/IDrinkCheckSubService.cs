@@ -8,5 +8,5 @@ public interface IDrinkCheckSubService
     /// The drink as the Catalog knows it. Throws <c>DRINK_NOT_FOUND</c> (404), or <c>DRINK_NOT_APPROVED</c> (409) for a
     /// proposal still waiting for the admin or rejected.
     /// </summary>
-    Task<DrinkInfo> RequireApprovedAsync(Guid drinkId, CancellationToken ct);
+    Task<DrinkInfo> RequireListedAsync(Guid drinkId, CancellationToken ct);
 }

@@ -76,10 +76,10 @@ public sealed class PostDraftSubService : IPostDraftSubService
         return new PostDraft(request.Id, request.DrinkId, request.Vintage, request.Score, text, place, tags, request.PhotoWidth, request.PhotoHeight);
     }
 
-    public async Task<DrinkRef> RequireApprovedDrinkAsync(Guid drinkId, CancellationToken ct)
+    public async Task<DrinkRef> RequireListedDrinkAsync(Guid drinkId, CancellationToken ct)
     {
         var drink = await _catalog.GetDrinkAsync(drinkId, ct);
-        if (!drink.IsApproved)
+        if (!drink.Listed)
         {
             throw new WineMatchException(ErrorCodes.DrinkNotApproved, $"Drink {drinkId} is {drink.Status}.", StatusCodes.Status409Conflict);
         }

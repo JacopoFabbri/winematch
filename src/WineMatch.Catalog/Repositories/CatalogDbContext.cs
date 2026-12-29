@@ -21,6 +21,14 @@ public sealed class CatalogDbContext : DbContext
         }
     }
 
+    public DbSet<ImportRun> ImportRuns
+    {
+        get
+        {
+            return Set<ImportRun>();
+        }
+    }
+
     public CatalogDbContext(DbContextOptions<CatalogDbContext> options) : base(options)
     {
     }
@@ -50,10 +58,31 @@ public sealed class CatalogDbContext : DbContext
         drink.Property(d => d.Abv).HasPrecision(4, 1);
         drink.Property(d => d.ProposedBy).HasMaxLength(Drink.UserIdMaxLength);
         drink.Property(d => d.SearchText).HasMaxLength(Drink.SearchTextMaxLength);
+        drink.Property(d => d.DedupKey).HasMaxLength(Drink.DedupKeyMaxLength);
+        drink.Property(d => d.ExternalId).HasMaxLength(Drink.ExternalIdMaxLength);
+        drink.Property(d => d.ImageState).HasConversion<string>().HasMaxLength(EnumMaxLength);
+        drink.Property(d => d.ImageSourceUrl).HasMaxLength(Drink.ImageUrlMaxLength);
+        drink.Property(d => d.ImageCredit).HasMaxLength(Drink.ImageCreditMaxLength);
+        drink.Property(d => d.ImageLicense).HasMaxLength(Drink.ImageLicenseMaxLength);
+        drink.Property(d => d.ImagePage).HasMaxLength(Drink.ImagePageMaxLength);
+        drink.Ignore(d => d.IsListed);
 
         // Search: LIKE '%text%' and similarity on the normalized text, answered by the trigram index.
         drink.HasIndex(d => d.SearchText, "IX_drinks_SearchText_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
         drink.HasIndex(d => new { d.Status, d.Category, d.Name });
         drink.HasIndex(d => new { d.ProposedBy, d.CreatedAt });
+
+        // Imports: one row per source id, and the duplicates under another source are skipped by name and producer.
+        drink.HasIndex(d => d.ExternalId).IsUnique().HasFilter("\"ExternalId\" IS NOT NULL");
+        drink.HasIndex(d => new { d.Category, d.DedupKey });
+
+        // The gateway's download queue of label photos.
+        drink.HasIndex(d => new { d.ImageState, d.ImageAttempts, d.CreatedAt });
+
+        var run = modelBuilder.Entity<ImportRun>();
+        run.ToTable("import_runs");
+        run.HasKey(r => r.Source);
+        run.Property(r => r.Source).HasConversion<string>().HasMaxLength(EnumMaxLength);
+        run.Property(r => r.ErrorCode).HasMaxLength(ImportRun.ErrorCodeMaxLength);
     }
 }

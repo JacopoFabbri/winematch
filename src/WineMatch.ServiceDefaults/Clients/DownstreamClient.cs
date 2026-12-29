@@ -62,6 +62,12 @@ public abstract class DownstreamClient
         using var response = await SendAsync(() => _http.PostAsJsonAsync(path, body, JsonOptions, ct), ct);
     }
 
+    /// <summary>A post without a body (a command on the resource of the path).</summary>
+    protected async Task PostAsync(string path, CancellationToken ct)
+    {
+        using var response = await SendAsync(() => _http.PostAsync(path, null, ct), ct);
+    }
+
     /// <summary>Posts a body that is not JSON (e.g. an uploaded file as <c>application/octet-stream</c>).</summary>
     protected async Task<TResult> PostContentAsync<TResult>(string path, HttpContent content, CancellationToken ct)
     {

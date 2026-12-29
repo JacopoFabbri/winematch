@@ -3,7 +3,7 @@ using WineMatch.Infra.Storage;
 
 namespace WineMatch.Api.SubServices.INT;
 
-/// <summary>Personal and post photos: read with a size limit, reduced to WebP, stored, served and deleted.</summary>
+/// <summary>Personal, post and label photos: read with a size limit, reduced to WebP, stored, served and deleted.</summary>
 public interface IPhotoSubService
 {
     /// <summary>Throws PHOTO_TOO_LARGE (413) or PHOTO_INVALID (400, empty body).</summary>
@@ -14,6 +14,9 @@ public interface IPhotoSubService
 
     /// <summary>Full only. Throws PHOTO_INVALID (400) or STORAGE_UNAVAILABLE (503).</summary>
     Task<StoredPhoto> StoreEventPhotoAsync(Guid eventId, Guid photoId, byte[] content, CancellationToken ct);
+
+    /// <summary>Full and square thumbnail. Throws PHOTO_INVALID (400) or STORAGE_UNAVAILABLE (503).</summary>
+    Task<StoredPhoto> StoreLabelPhotoAsync(Guid drinkId, Guid imageId, byte[] content, CancellationToken ct);
 
     Task<StoredPhoto> StorePostPhotoAsync(Guid postId, byte[] content, CancellationToken ct);
 

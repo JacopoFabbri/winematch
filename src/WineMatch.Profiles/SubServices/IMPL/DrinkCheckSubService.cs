@@ -15,10 +15,10 @@ public sealed class DrinkCheckSubService : IDrinkCheckSubService
         _catalog = catalog;
     }
 
-    public async Task<DrinkInfo> RequireApprovedAsync(Guid drinkId, CancellationToken ct)
+    public async Task<DrinkInfo> RequireListedAsync(Guid drinkId, CancellationToken ct)
     {
         var drink = await _catalog.GetDrinkAsync(drinkId, ct);
-        if (!drink.IsApproved)
+        if (!drink.Listed)
         {
             throw new WineMatchException(ErrorCodes.DrinkNotApproved, $"Drink {drinkId} is {drink.Status}.", StatusCodes.Status409Conflict);
         }

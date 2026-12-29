@@ -26,8 +26,23 @@ public static class ErrorCodes
     /// <summary>The drink was already approved or rejected by another admin.</summary>
     public const string DrinkNotPending = "DRINK_NOT_PENDING";
 
-    /// <summary>Only approved drinks enter a taste card: a proposed drink waits for the admin review.</summary>
+    /// <summary>
+    /// Only listed drinks enter a taste card or a post: approved, or imported and complete. A drink proposed by a
+    /// user waits for the admin review.
+    /// </summary>
     public const string DrinkNotApproved = "DRINK_NOT_APPROVED";
+
+    /// <summary>The drink has no stored label photo with that id (replaced, or never stored).</summary>
+    public const string DrinkLabelNotFound = "DRINK_LABEL_NOT_FOUND";
+
+    /// <summary>Import of an open source (run record and log only): the source did not answer.</summary>
+    public const string ImportSourceUnavailable = "IMPORT_SOURCE_UNAVAILABLE";
+
+    /// <summary>Import of an open source: its answer could not be read.</summary>
+    public const string ImportSourceInvalid = "IMPORT_SOURCE_INVALID";
+
+    /// <summary>Import of an open source: any other failure.</summary>
+    public const string ImportFailed = "IMPORT_FAILED";
 
     /// <summary>The user has not created the profile yet (name, birth date, city).</summary>
     public const string ProfileNotFound = "PROFILE_NOT_FOUND";

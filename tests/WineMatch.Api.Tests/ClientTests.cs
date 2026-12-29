@@ -25,14 +25,40 @@ public sealed class ClientTests
     [Fact]
     public async Task Catalog_Search_EscapesTheQuery_AndReadsEnumsAsStrings()
     {
-        var stub = new StubHandler("""{"items":[{"id":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","category":"Wine","name":"Único","producer":"Vega Sicilia","style":null,"country":"ES","region":null,"abv":null,"status":"Approved"}],"page":1,"pageSize":20,"total":1}""");
+        var stub = new StubHandler("""{"items":[{"id":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","category":"Wine","name":"Único","producer":"Vega Sicilia","style":null,"country":"ES","region":null,"abv":null,"status":"Approved","listed":true,"source":"Seed","proposedBy":null,"imageId":null,"imageCredit":null,"imageLicense":null,"imagePage":null}],"page":1,"pageSize":20,"total":1}""");
         var client = new CatalogClient(new HttpClient(stub) { BaseAddress = new Uri("http://catalog/") });
 
         var page = await client.SearchAsync("ca' del bosco & co", DrinkCategory.Wine, 2, null, Ct);
 
         Assert.Equal("/internal/drinks?q=ca%27%20del%20bosco%20%26%20co&category=Wine&page=2", stub.Last!.RequestUri!.PathAndQuery);
         Assert.Equal(DrinkCategory.Wine, page.Items[0].Category);
-        Assert.True(page.Items[0].IsApproved);
+        Assert.True(page.Items[0].Listed);
+    }
+
+    [Fact]
+    public async Task Catalog_LabelImages_UseTheInternalPaths()
+    {
+        var drinkId = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
+        var imageId = Guid.Parse("01950000-0000-7000-8000-000000000001");
+        var pending = new StubHandler("""{"items":[{"drinkId":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","sourceUrl":"https://images.openfoodfacts.org/1.jpg","attempts":2}]}""");
+        var set = new StubHandler("""{"previousImageId":"01950000-0000-7000-8000-000000000001"}""");
+        var failure = new StubHandler(string.Empty, HttpStatusCode.NoContent);
+        var origin = new StubHandler("""{"items":[],"page":1,"pageSize":20,"total":0}""");
+
+        var tasks = await new CatalogClient(new HttpClient(pending) { BaseAddress = new Uri("http://catalog/") }).ListPendingLabelImagesAsync(50, Ct);
+        var change = await new CatalogClient(new HttpClient(set) { BaseAddress = new Uri("http://catalog/") }).SetLabelImageAsync(drinkId, new CatalogSetLabelImageRequest(imageId, true), Ct);
+        await new CatalogClient(new HttpClient(failure) { BaseAddress = new Uri("http://catalog/") }).RecordLabelImageFailureAsync(drinkId, Ct);
+        await new CatalogClient(new HttpClient(origin) { BaseAddress = new Uri("http://catalog/") }).ListPendingAsync("Import", null, 50, Ct);
+
+        Assert.Equal("/internal/drinks/label-images/pending?limit=50", pending.Last!.RequestUri!.PathAndQuery);
+        Assert.Equal(2, Assert.Single(tasks.Items).Attempts);
+        Assert.Equal(HttpMethod.Put, set.Last!.Method);
+        Assert.Equal($"/internal/drinks/{drinkId:D}/label-image", set.Last.RequestUri!.PathAndQuery);
+        Assert.Contains("\"fromUser\":true", set.LastBody, StringComparison.Ordinal);
+        Assert.Equal(imageId, change.PreviousImageId);
+        Assert.Equal(HttpMethod.Post, failure.Last!.Method);
+        Assert.Equal($"/internal/drinks/{drinkId:D}/label-image/failures", failure.Last.RequestUri!.PathAndQuery);
+        Assert.Equal("/internal/drinks/pending?origin=Import&pageSize=50", origin.Last!.RequestUri!.PathAndQuery);
     }
 
     [Fact]

@@ -82,8 +82,8 @@ public sealed class PostgresDrinkRepositoryTests : IAsyncLifetime
         Assert.Equal(0, second);
 
         var repository = new PostgresDrinkRepository(db);
-        var accents = await repository.SearchApprovedAsync(SearchText.From("Chateau margaux").Value, null, PageRequest.Create(1, 5), Ct);
-        var typo = await repository.SearchApprovedAsync(SearchText.From("Sasicaia").Value, DrinkCategory.Wine, PageRequest.Create(1, 5), Ct);
+        var accents = await repository.SearchListedAsync(SearchText.From("Chateau margaux").Value, null, PageRequest.Create(1, 5), Ct);
+        var typo = await repository.SearchListedAsync(SearchText.From("Sasicaia").Value, DrinkCategory.Wine, PageRequest.Create(1, 5), Ct);
         Assert.Equal("Château Margaux", accents.Items[0].Name);
         Assert.Equal("Sassicaia", typo.Items[0].Name);
     }
@@ -133,6 +133,105 @@ public sealed class PostgresDrinkRepositoryTests : IAsyncLifetime
         var again = await new PostgresDrinkRepository(NewContext()).AddAsync(Drink.Proposed(id, draft with { Name = "Amaro due" }, "user-1", Now), Ct);
 
         Assert.Equal("Amaro uno", again.Name);
+    }
+
+    [Fact]
+    public async Task ListedQuery_AgreesWithIsListed()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var repository = new PostgresDrinkRepository(db);
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var complete = Imported("off:a" + tag, "Listata " + tag, "Produttore");
+        var drinks = new List<Drink>
+        {
+            complete with { ImageState = LabelImageState.Stored, ImageId = Guid.NewGuid() },
+            Imported("off:b" + tag, "Senza foto " + tag, "Produttore"),
+            Imported("off:c" + tag, "Senza produttore " + tag, null) with { ImageState = LabelImageState.Stored, ImageId = Guid.NewGuid() },
+            Drink.Proposed(Guid.NewGuid(), new DrinkDraft(DrinkCategory.Beer, "Proposta " + tag, "Produttore", null, null, null, null), "user-1", Now) with { ImageState = LabelImageState.Stored, ImageId = Guid.NewGuid() },
+        };
+        foreach (var drink in drinks)
+        {
+            await repository.AddAsync(drink, Ct);
+        }
+
+        var found = await repository.SearchListedAsync(tag, null, PageRequest.Create(1, 50), Ct);
+
+        Assert.Equal(drinks.Where(d => d.IsListed).Select(d => d.Id).Order(), found.Items.Select(d => d.Id).Order());
+        Assert.True(Assert.Single(found.Items).Listed);
+    }
+
+    [Fact]
+    public async Task AddImported_SkipsKnownIdsAndNames_RejectedIncluded()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var repository = new PostgresDrinkRepository(db);
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var first = Imported("off:1" + tag, "Birra " + tag, "Birrificio");
+        Assert.Equal(1, await repository.AddImportedAsync([first], Ct));
+        await repository.TryReviewAsync(first.Id, DrinkStatus.Rejected, Now, Ct);
+
+        var inserted = await repository.AddImportedAsync(
+        [
+            Imported("off:1" + tag, "Altro nome " + tag, "Altro"),
+            Imported("wd:Q" + tag, "BIRRA " + tag, "Birrificio"),
+            Imported("off:2" + tag, "Nuova " + tag, "Birrificio"),
+            Imported("off:3" + tag, "Nuova " + tag, "Birrificio"),
+        ], Ct);
+
+        Assert.Equal(1, inserted);
+    }
+
+    [Fact]
+    public async Task LabelImage_QueueFailuresAndReplacement()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var repository = new PostgresDrinkRepository(db);
+        var drink = Imported("off:img" + Guid.NewGuid().ToString("N")[..8], "Foto " + Guid.NewGuid().ToString("N")[..8], "Produttore");
+        await repository.AddImportedAsync([drink], Ct);
+
+        Assert.Contains(await repository.ListPendingImagesAsync(50, Ct), d => d.Id == drink.Id);
+        for (var i = 0; i < Drink.MaxImageAttempts; i++)
+        {
+            await repository.RecordImageFailureAsync(drink.Id, Ct);
+        }
+
+        Assert.Equal(LabelImageState.Failed, (await repository.GetAsync(drink.Id, Ct))!.ImageState);
+        Assert.DoesNotContain(await repository.ListPendingImagesAsync(50, Ct), d => d.Id == drink.Id);
+
+        var first = Guid.NewGuid();
+        Assert.Null((await repository.SetImageAsync(drink.Id, first, false, Ct))!.PreviousImageId);
+        var change = await repository.SetImageAsync(drink.Id, Guid.NewGuid(), true, Ct);
+        var stored = await repository.GetAsync(drink.Id, Ct);
+
+        Assert.Equal(first, change!.PreviousImageId);
+        Assert.Equal(LabelImageState.Stored, stored!.ImageState);
+        Assert.Null(stored.ImageCredit);
+        Assert.Null(await repository.SetImageAsync(Guid.NewGuid(), Guid.NewGuid(), false, Ct));
+    }
+
+    [Fact]
+    public async Task ImportRun_IsSavedAndReplaced()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var repository = new PostgresDrinkRepository(db);
+        var run = ImportRun.Started(DrinkSource.Wikidata, Now);
+
+        await repository.SaveImportRunAsync(run, Ct);
+        await repository.SaveImportRunAsync(run.Finished(new ImportResult(12, 7), Now.AddMinutes(5)), Ct);
+        var saved = await new PostgresDrinkRepository(NewContext()).GetImportRunAsync(DrinkSource.Wikidata, Ct);
+
+        Assert.Equal(7, saved!.Inserted);
+        Assert.Equal(Now.AddMinutes(5), saved.FinishedAt);
+    }
+
+    private static Drink Imported(string externalId, string name, string? producer)
+    {
+        var candidate = new ImportCandidate(DrinkSource.OpenFoodFacts, externalId, DrinkCategory.Beer, name, producer, null, "https://images.openfoodfacts.org/x.jpg", "Open Food Facts", "CC BY-SA 3.0", null);
+        return Drink.Imported(Guid.NewGuid(), candidate, Now);
     }
 
     private void RequireDocker()

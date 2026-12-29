@@ -8,7 +8,7 @@ using WineMatch.ServiceDefaults.Security;
 
 namespace WineMatch.Api.Controllers;
 
-/// <summary>Review queue of the drinks proposed by users.</summary>
+/// <summary>Review queue: the drinks proposed by users and those imported from the open sources.</summary>
 [ApiController]
 [Route("api/v1/admin/drinks")]
 [Authorize(Policy = WineMatchPolicies.Admin)]
@@ -25,9 +25,10 @@ public sealed class AdminDrinksController : V1ControllerBase
     }
 
     [HttpGet("pending")]
-    public async Task<DrinkPageResult> ListPending([FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken ct)
+    /// <summary><paramref name="origin"/>: "User", "Import" or nothing for both; another value is VALIDATION_FAILED.</summary>
+    public async Task<DrinkPageResult> ListPending([FromQuery] string? origin, [FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken ct)
     {
-        return _mapper.ToDrinkPage(await _catalog.ListPendingAsync(page, pageSize, ct));
+        return _mapper.ToDrinkPage(await _catalog.ListPendingAsync(origin, page, pageSize, ct));
     }
 
     [HttpPost("{id:guid}/review")]

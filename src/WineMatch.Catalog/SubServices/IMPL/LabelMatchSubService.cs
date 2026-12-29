@@ -38,7 +38,7 @@ public sealed class LabelMatchSubService : ILabelMatchSubService
         var found = new Dictionary<Guid, DrinkView>();
         foreach (var word in label.SearchWords)
         {
-            var result = await _drinks.SearchApprovedAsync(word, category, page, ct);
+            var result = await _drinks.SearchListedAsync(word, category, page, ct);
             foreach (var drink in result.Items)
             {
                 found.TryAdd(drink.Id, drink);

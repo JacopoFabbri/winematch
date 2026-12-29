@@ -1,21 +1,25 @@
 import { Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { UiAlert, UiButton, UiDialog, UiEmptyState, UiField, UiInput, UiSearchField } from '@jacopofabbri/ui-kit';
+import { UiAlert, UiAvatar, UiButton, UiChip, UiDialog, UiEmptyState, UiField, UiFileRejection, UiImagePicker, UiInput, UiSearchField } from '@jacopofabbri/ui-kit';
 import { Drink, DrinkCategory, MAX_SCORE, MIN_SCORE, TasteEntry } from '../../core/api/api.models';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { ProfilesApi } from '../../core/api/profiles.api';
-import { errorMessageOf, fieldErrorsOf } from '../../core/errors/error-messages';
+import { errorMessage, errorMessageOf, fieldErrorsOf } from '../../core/errors/error-messages';
+import { DrinkPhotoCredit } from '../drink-photo-credit/drink-photo-credit';
 import { CATEGORY_SINGULAR, drinkDetails } from '../../core/i18n/drink-labels';
 
 const DEFAULT_SCORE = 70;
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 
 /**
- * Adds a drink of the catalog to the own card: search, choice, score and note. A drink that is missing can be
- * proposed: it stays out of the card until an admin approves it.
+ * Adds a drink of the catalog to the own card: search, choice, score and note. The search shows the listed drinks:
+ * approved, or imported from an open source and still to be verified. A drink that is missing can be proposed, with
+ * a photo of its label (the one of the scan, or picked here): it stays out of the cards until an admin approves it.
  */
 @Component({
   selector: 'app-add-drink-dialog',
-  imports: [FormsModule, UiDialog, UiSearchField, UiButton, UiField, UiInput, UiAlert, UiEmptyState],
+  imports: [FormsModule, UiDialog, UiSearchField, UiButton, UiField, UiInput, UiAlert, UiEmptyState, UiAvatar, UiChip, UiImagePicker, DrinkPhotoCredit],
   templateUrl: './add-drink-dialog.html',
   styleUrl: './add-drink-dialog.scss',
 })
@@ -25,8 +29,12 @@ export class AddDrinkDialog {
 
   readonly open = model(false);
   readonly category = input.required<DrinkCategory>();
+  /** The photo of the label taken in the scan: it goes with the proposal. */
+  readonly labelPhoto = input<File | null>(null);
   readonly added = output<TasteEntry>();
 
+  protected readonly photoTypes = PHOTO_TYPES;
+  protected readonly maxPhotoBytes = MAX_PHOTO_BYTES;
   protected readonly minScore = MIN_SCORE;
   protected readonly maxScore = MAX_SCORE;
   protected readonly title = computed(() => $localize`:@@addDrink.title:Aggiungi: ${CATEGORY_SINGULAR[this.category()]}:category:`);
@@ -44,9 +52,14 @@ export class AddDrinkDialog {
   protected readonly proposal = signal({ name: '', producer: '', style: '', country: '', region: '' });
   protected readonly proposalErrors = signal<Readonly<Record<string, string>>>({});
   protected readonly proposed = signal<Drink | null>(null);
+  protected readonly uploading = signal(false);
 
   protected details(drink: Drink): string {
     return drinkDetails(drink);
+  }
+
+  protected toVerify(drink: Drink): boolean {
+    return drink.status !== 'Approved';
   }
 
   protected async search(text: string): Promise<void> {
@@ -107,12 +120,36 @@ export class AddDrinkDialog {
       });
       this.proposed.set(drink);
       this.proposing.set(false);
+      const photo = this.labelPhoto();
+      if (photo) {
+        await this.uploadLabel(photo);
+      }
     } catch (error) {
       this.proposalErrors.set(fieldErrorsOf(error));
       this.error.set(errorMessageOf(error));
     } finally {
       this.saving.set(false);
     }
+  }
+
+  protected async uploadLabel(file: File): Promise<void> {
+    const drink = this.proposed();
+    if (!drink) {
+      return;
+    }
+    this.uploading.set(true);
+    this.error.set(null);
+    try {
+      this.proposed.set(await this.catalog.uploadLabel(drink.id, file));
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+    } finally {
+      this.uploading.set(false);
+    }
+  }
+
+  protected labelRejected(rejection: UiFileRejection): void {
+    this.error.set(errorMessage(rejection.reason === 'size' ? 'PHOTO_TOO_LARGE' : 'PHOTO_INVALID'));
   }
 
   protected reset(): void {

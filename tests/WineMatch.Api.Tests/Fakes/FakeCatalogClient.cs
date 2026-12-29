@@ -12,9 +12,20 @@ public sealed class FakeCatalogClient : ICatalogClient
 
     public List<CatalogProposeRequest> Proposals { get; } = [];
 
-    public CatalogDrink Add(DrinkCategory category, string name, string status = CatalogDrink.ApprovedStatus)
+    public List<CatalogSetLabelImageRequest> LabelImages { get; } = [];
+
+    public List<Guid> LabelImageFailures { get; } = [];
+
+    /// <summary>The drink of each image id set.</summary>
+    public Dictionary<Guid, Guid> LabelImageDrinks { get; } = [];
+
+    public List<CatalogLabelImageTask> PendingLabelImages { get; } = [];
+
+    public string? LastPendingOrigin { get; private set; }
+
+    public CatalogDrink Add(DrinkCategory category, string name, string status = CatalogDrink.ApprovedStatus, bool? listed = null, string? proposedBy = null)
     {
-        var drink = new CatalogDrink(Guid.NewGuid(), category, name, "Producer", null, "IT", null, null, status);
+        var drink = new CatalogDrink(Guid.NewGuid(), category, name, "Producer", null, "IT", null, null, status, listed ?? status == CatalogDrink.ApprovedStatus, ProposedBy: proposedBy);
         lock (_drinks)
         {
             _drinks[drink.Id] = drink;
@@ -27,7 +38,7 @@ public sealed class FakeCatalogClient : ICatalogClient
     {
         lock (_drinks)
         {
-            var items = _drinks.Values.Where(d => d.IsApproved && (text is null || d.Name.Contains(text, StringComparison.OrdinalIgnoreCase))).ToList();
+            var items = _drinks.Values.Where(d => d.Listed && (text is null || d.Name.Contains(text, StringComparison.OrdinalIgnoreCase))).ToList();
             return Task.FromResult(new CatalogDrinkPage(items, page ?? 1, pageSize ?? 20, items.Count));
         }
     }
@@ -64,7 +75,7 @@ public sealed class FakeCatalogClient : ICatalogClient
 
         lock (_drinks)
         {
-            var items = _drinks.Values.Where(d => d.IsApproved && request.Text.Contains(d.Name, StringComparison.OrdinalIgnoreCase)).Select(d => new CatalogLabelMatch(d, 100)).ToList();
+            var items = _drinks.Values.Where(d => d.Listed && request.Text.Contains(d.Name, StringComparison.OrdinalIgnoreCase)).Select(d => new CatalogLabelMatch(d, 100)).ToList();
             return Task.FromResult(new CatalogLabelMatchResult(items, 2019, 13.5m));
         }
     }
@@ -74,7 +85,7 @@ public sealed class FakeCatalogClient : ICatalogClient
         lock (_drinks)
         {
             Proposals.Add(request);
-            var drink = new CatalogDrink(request.Id, request.Category, request.Name ?? string.Empty, request.Producer, request.Style, request.Country, request.Region, request.Abv, "Pending");
+            var drink = new CatalogDrink(request.Id, request.Category, request.Name ?? string.Empty, request.Producer, request.Style, request.Country, request.Region, request.Abv, "Pending", ProposedBy: request.UserId);
             _drinks[drink.Id] = drink;
             return Task.FromResult(drink);
         }
@@ -85,11 +96,12 @@ public sealed class FakeCatalogClient : ICatalogClient
         return Task.FromResult(new CatalogDrinkPage([], 1, 20, 0));
     }
 
-    public Task<CatalogDrinkPage> ListPendingAsync(int? page, int? pageSize, CancellationToken ct)
+    public Task<CatalogDrinkPage> ListPendingAsync(string? origin, int? page, int? pageSize, CancellationToken ct)
     {
         lock (_drinks)
         {
-            var items = _drinks.Values.Where(d => !d.IsApproved).ToList();
+            LastPendingOrigin = origin;
+            var items = _drinks.Values.Where(d => d.Status == CatalogDrink.PendingStatus).ToList();
             return Task.FromResult(new CatalogDrinkPage(items, 1, 20, items.Count));
         }
     }
@@ -98,9 +110,53 @@ public sealed class FakeCatalogClient : ICatalogClient
     {
         lock (_drinks)
         {
-            var drink = _drinks[id] with { Status = request.Decision == "Approve" ? "Approved" : "Rejected" };
+            var approved = request.Decision == "Approve";
+            var drink = _drinks[id] with { Status = approved ? "Approved" : "Rejected", Listed = approved };
             _drinks[id] = drink;
             return Task.FromResult(drink);
+        }
+    }
+
+    public Task<CatalogLabelImageTaskList> ListPendingLabelImagesAsync(int limit, CancellationToken ct)
+    {
+        lock (_drinks)
+        {
+            return Task.FromResult(new CatalogLabelImageTaskList([.. PendingLabelImages.Take(limit)]));
+        }
+    }
+
+    public Task<CatalogLabelImageChange> SetLabelImageAsync(Guid id, CatalogSetLabelImageRequest request, CancellationToken ct)
+    {
+        lock (_drinks)
+        {
+            if (!_drinks.TryGetValue(id, out var drink))
+            {
+                throw new WineMatchException(ErrorCodes.DrinkNotFound, "missing", StatusCodes.Status404NotFound);
+            }
+
+            LabelImages.Add(request);
+            LabelImageDrinks[request.ImageId] = id;
+            PendingLabelImages.RemoveAll(t => t.DrinkId == id);
+            _drinks[id] = drink with { ImageId = request.ImageId, ImageCredit = request.FromUser ? null : drink.ImageCredit };
+            return Task.FromResult(new CatalogLabelImageChange(drink.ImageId));
+        }
+    }
+
+    public Task RecordLabelImageFailureAsync(Guid id, CancellationToken ct)
+    {
+        lock (_drinks)
+        {
+            LabelImageFailures.Add(id);
+            PendingLabelImages.RemoveAll(t => t.DrinkId == id);
+            return Task.CompletedTask;
+        }
+    }
+
+    public void Replace(CatalogDrink drink)
+    {
+        lock (_drinks)
+        {
+            _drinks[drink.Id] = drink;
         }
     }
 

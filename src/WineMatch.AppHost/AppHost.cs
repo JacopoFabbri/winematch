@@ -53,8 +53,12 @@ var rabbitmq = builder.AddRabbitMQ(ResourceNames.RabbitMq)
     .WithDataVolume("winematch-aspire-rabbitmq")
     .WithManagementPlugin();
 
+// The catalog imports a small sample of the open sources (Open Food Facts, Wikidata) once a month per database:
+// enough to see imported drinks and their label photos without downloading the whole of Europe in development.
 var catalog = builder.AddDotnetProject(ResourceNames.Catalog, "../WineMatch.Catalog/WineMatch.Catalog.csproj")
     .WithReference(database)
+    .WithEnvironment("Catalog__Import__Enabled", "true")
+    .WithEnvironment("Catalog__Import__MaxPerCategory", "60")
     .WaitFor(database);
 
 var profiles = builder.AddDotnetProject(ResourceNames.Profiles, "../WineMatch.Profiles/WineMatch.Profiles.csproj")

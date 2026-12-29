@@ -45,7 +45,7 @@ public sealed class TasteCardService : ITasteCardService
     public async Task<TasteEntryView> AddAsync(string userId, AddTasteEntryRequest request, CancellationToken ct)
     {
         var score = _scores.Validate(request.Score, request.Note);
-        var drink = await _drinks.RequireApprovedAsync(request.DrinkId, ct);
+        var drink = await _drinks.RequireListedAsync(request.DrinkId, ct);
         var now = _time.GetUtcNow();
         var entry = await _card.AddAsync(userId, drink, score, request.Position, now, ct);
         await _changes.TouchAsync(userId, now, ct);

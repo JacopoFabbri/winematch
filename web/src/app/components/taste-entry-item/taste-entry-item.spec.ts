@@ -3,7 +3,7 @@ import { TasteEntry } from '../../core/api/api.models';
 import { TasteEntryItem } from './taste-entry-item';
 
 const ENTRY: TasteEntry = {
-  drink: { id: 'd1', category: 'Wine', name: 'Sassicaia', producer: 'Tenuta San Guido', style: null, country: 'IT', region: null, abv: null, status: 'Approved' },
+  drink: { id: 'd1', category: 'Wine', name: 'Sassicaia', producer: 'Tenuta San Guido', style: null, country: 'IT', region: null, abv: null, status: 'Approved', listed: true, source: 'Seed', image: null },
   position: 2,
   score: 96,
   note: 'Il mio vino della vita.',

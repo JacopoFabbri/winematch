@@ -51,9 +51,24 @@ public sealed class CatalogClient : DownstreamClient, ICatalogClient
         return GetAsync<CatalogDrinkPage>(Base + "/proposals" + query, ct);
     }
 
-    public Task<CatalogDrinkPage> ListPendingAsync(int? page, int? pageSize, CancellationToken ct)
+    public Task<CatalogDrinkPage> ListPendingAsync(string? origin, int? page, int? pageSize, CancellationToken ct)
     {
-        return GetAsync<CatalogDrinkPage>(Base + "/pending" + Query(("page", Number(page)), ("pageSize", Number(pageSize))), ct);
+        return GetAsync<CatalogDrinkPage>(Base + "/pending" + Query(("origin", origin), ("page", Number(page)), ("pageSize", Number(pageSize))), ct);
+    }
+
+    public Task<CatalogLabelImageTaskList> ListPendingLabelImagesAsync(int limit, CancellationToken ct)
+    {
+        return GetAsync<CatalogLabelImageTaskList>(Base + "/label-images/pending" + Query(("limit", Number(limit))), ct);
+    }
+
+    public Task<CatalogLabelImageChange> SetLabelImageAsync(Guid id, CatalogSetLabelImageRequest request, CancellationToken ct)
+    {
+        return PutAsync<CatalogSetLabelImageRequest, CatalogLabelImageChange>($"{Base}/{id:D}/label-image", request, ct);
+    }
+
+    public Task RecordLabelImageFailureAsync(Guid id, CancellationToken ct)
+    {
+        return PostAsync($"{Base}/{id:D}/label-image/failures", ct);
     }
 
     public Task<CatalogDrink> ReviewAsync(Guid id, CatalogReviewRequest request, CancellationToken ct)

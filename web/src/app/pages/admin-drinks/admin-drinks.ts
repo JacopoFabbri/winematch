@@ -1,20 +1,25 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { UiAlert, UiButton, UiCard, UiChip, UiEmptyState, UiPage, UiPageHeader } from '@jacopofabbri/ui-kit';
-import { Drink } from '../../core/api/api.models';
+import { UiAlert, UiAvatar, UiButton, UiCard, UiChip, UiEmptyState, UiPage, UiPageHeader } from '@jacopofabbri/ui-kit';
+import { Drink, ReviewOrigin } from '../../core/api/api.models';
+import { DrinkPhotoCredit } from '../../components/drink-photo-credit/drink-photo-credit';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { errorMessageOf } from '../../core/errors/error-messages';
 import { CATEGORY_SINGULAR, drinkDetails } from '../../core/i18n/drink-labels';
 
-/** Admin: the drinks proposed by users, oldest first, to approve or reject. */
+/**
+ * Admin: the drinks to approve or reject, oldest first, in two queues: the proposals of users and the drinks imported
+ * from Open Food Facts and Wikidata (those already complete are in the search meanwhile, marked as to be verified).
+ */
 @Component({
   selector: 'app-admin-drinks',
-  imports: [UiPage, UiPageHeader, UiCard, UiButton, UiChip, UiAlert, UiEmptyState],
+  imports: [UiPage, UiPageHeader, UiCard, UiButton, UiChip, UiAlert, UiEmptyState, UiAvatar, DrinkPhotoCredit],
   templateUrl: './admin-drinks.html',
   styleUrl: './admin-drinks.scss',
 })
 export class AdminDrinks implements OnInit {
   private readonly catalog = inject(CatalogApi);
 
+  protected readonly origin = signal<ReviewOrigin>('User');
   protected readonly drinks = signal<readonly Drink[] | null>(null);
   protected readonly total = signal(0);
   protected readonly busy = signal(false);
@@ -22,6 +27,19 @@ export class AdminDrinks implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.load();
+  }
+
+  protected async show(origin: ReviewOrigin): Promise<void> {
+    if (origin === this.origin()) {
+      return;
+    }
+    this.origin.set(origin);
+    this.drinks.set(null);
+    await this.load();
+  }
+
+  protected sourceName(drink: Drink): string {
+    return drink.source === 'OpenFoodFacts' ? 'Open Food Facts' : drink.source === 'Wikidata' ? 'Wikidata' : '';
   }
 
   protected category(drink: Drink): string {
@@ -47,7 +65,7 @@ export class AdminDrinks implements OnInit {
 
   private async load(): Promise<void> {
     try {
-      const page = await this.catalog.pending();
+      const page = await this.catalog.pending(this.origin());
       this.drinks.set(page.items);
       this.total.set(page.total);
     } catch (error) {

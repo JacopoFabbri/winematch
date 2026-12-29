@@ -7,6 +7,17 @@ export type DrinkCategory = 'Wine' | 'Beer' | 'Amaro';
 export const DRINK_CATEGORIES: readonly DrinkCategory[] = ['Wine', 'Beer', 'Amaro'];
 
 export type DrinkStatus = 'Approved' | 'Pending' | 'Rejected';
+export type DrinkSource = 'Seed' | 'User' | 'OpenFoodFacts' | 'Wikidata';
+export type ReviewOrigin = 'User' | 'Import';
+
+/** The label photo; credit, license and sourceUrl are set for photos copied from an open source. */
+export interface DrinkImage {
+  readonly url: string;
+  readonly thumbUrl: string;
+  readonly credit: string | null;
+  readonly license: string | null;
+  readonly sourceUrl: string | null;
+}
 export type Gender = 'Man' | 'Woman' | 'NonBinary';
 export const GENDERS: readonly Gender[] = ['Man', 'Woman', 'NonBinary'];
 
@@ -35,6 +46,10 @@ export interface Drink {
   readonly region: string | null;
   readonly abv: number | null;
   readonly status: DrinkStatus;
+  /** Usable by everyone: approved, or imported and complete but still to be checked by an admin. */
+  readonly listed: boolean;
+  readonly source: DrinkSource;
+  readonly image: DrinkImage | null;
 }
 
 export interface Page<T> {
