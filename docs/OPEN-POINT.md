@@ -86,24 +86,30 @@ Schede in elenchi già caricati, eventi pubblici, commenti, tag già fatti.
 
 ## 3. Catalogo
 
-Scelta dell'utente (29/12/2026): opzione A per tutti i punti.
+Scelta dell'utente (29/12/2026): opzione A per tutti i punti. Le parti "da confermare" sono default scelti durante lo
+sviluppo, reversibili.
 
 ### ~~3.1 Modifica prima dell'approvazione~~ → ✅ fatta (29/12/2026, opzione A)
 "Correggi" nella coda `/admin/drinks`: nome, produttore, categoria e paese, solo finché la bevanda è in revisione
 (`PUT api/v1/admin/drinks/{id}`). La categoria di una bevanda già in una scheda o in un post non cambia
 (`DRINK_CATEGORY_IN_USE`): schede e post la salvano. Non c'è un avviso se il nome corretto è uguale a quello di
 un'altra voce: il doppione va rifiutato a mano.
+**Da confermare:** stile, regione e gradazione non si correggono (non erano nell'opzione scelta); una voce già approvata non
+si corregge più.
 
 ### 3.2 Amari scarsi e nomi rumorosi — P3 (scelta: A)
-Fatto il 29/12/2026: 38 amari in più nel seed (gradazione vuota, da completare se serve). Il seed salta una bevanda che
+Fatto il 29/12/2026: 38 amari in più nel seed, 57 in tutto (gradazione vuota, da completare se serve). Il seed salta una bevanda che
 un import ha già portato con lo stesso nome e produttore. Il nome originale di una voce importata e corretta resta in
 `catalog.drinks."ImportedName"`.
+**Da controllare (utente):** nomi e produttori dei 38 amari, scritti da Claude senza una fonte (`Seed/drinks.json`).
 **Da fare:** dopo un po' di correzioni vere, leggere le coppie e ricavarne le regole di pulizia (`OffProduct.CleanName`):
 `select "ImportedName", "Name", "Producer" from catalog.drinks where "ImportedName" is not null;`
 
 ### ~~3.3 Cancellazione per fine licenza di una fonte~~ → ✅ fatta (29/12/2026, opzione A)
 `POST api/v1/admin/drinks/sources/{OpenFoodFacts|Wikidata}/removal` con `{ "confirmation": "REMOVE <fonte>" }`: solo API,
 nessun pulsante. Istruzioni e limiti in `DEPLOY.md` (sezione 10).
+**Da confermare:** "non usata" segue i conteggi di schede e post, vecchi al più di un giorno se un messaggio si perde; le voci
+usate restano con nome e produttore della fonte, senza la foto.
 
 ### ~~3.4 Rifiuto di una voce già usata~~ → ✅ resta com'è (29/12/2026, opzione A)
 Una voce rifiutata resta nelle schede e nei post dove è stata aggiunta.
@@ -116,9 +122,10 @@ già le proprie copie). Una bevanda rifiutata può mostrare la foto ancora per u
 Se le scansioni falliscono spesso, si riapre: modello di visione sul server dietro `POST api/v1/drinks/label-scan`, con
 costo per scansione e riga nella privacy.
 
-### 3.8 Velocità di copia delle foto delle etichette — P2 (scelta: A)
+### ~~3.8 Velocità di copia delle foto delle etichette~~ → ✅ in produzione (29/12/2026, opzione A)
 `LabelImages__FetchEvery=00:01:00` nel Deployment `api` di `k8s-lab-01` (`apps/winematch/services.yaml`): al più
-≈3.000 foto l'ora invece di 300. Preparato il 29/12/2026. **Da fare:** push di `k8s-lab-01`.
+≈3.000 foto l'ora invece di 300, meno se la fonte risponde lentamente. Applicato da Flux alle 22:24 (commit `9fad64a`):
+in quel momento 3.246 foto salvate, 17.878 in coda, nessuna fallita.
 
 ### ~~3.9 Popolarità esterna su due scale diverse~~ → ✅ resta com'è (29/12/2026, opzione A)
 Da riguardare con l'ordine del catalogo dopo i primi mesi di uso.
