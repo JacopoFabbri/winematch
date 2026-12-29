@@ -1,0 +1,185 @@
+# WineMatch — piano per chiudere gli open point
+
+> **Stato (29/12/2026):** raccolta di tutti gli open point di `PIANO.md` (fasi 4-10) e di quelli emersi dopo, divisi
+> per tema. Per ognuno: le opzioni e quella consigliata (**★**). Le decisioni spettano all'utente: niente si
+> implementa finché non è scelto. Dopo la scelta, il punto si sposta in `PIANO.md` come fatto o come regola.
+
+Legenda della priorità: **P1** prima di aprire il sito al pubblico, **P2** presto, **P3** quando serve.
+
+## 1. Lancio pubblico (bloccano l'apertura)
+
+### 1.1 Fornitore della verifica 18+ — P1
+Oggi in produzione nessun account nuovo entra (`AGE_VERIFICATION_UNAVAILABLE`); l'astrazione `IAgeCheckClient` è pronta.
+- **A ★** Fornitore a doppio anonimato già usato in Italia per le regole AGCOM (es. app di identità digitale o
+  verifica con documento + selfie di un fornitore europeo): l'app riceve solo "maggiorenne sì/no". Costo per verifica.
+- **B** SPID/CIE con solo l'attributo dell'età: gratis o quasi, ma solo per residenti in Italia (il sito è in 5 lingue).
+- **C** Autodichiarazione con data di nascita: zero costi, nessuna garanzia; non rispetta la regola decisa.
+
+Da decidere: fornitore, budget per verifica, paesi coperti. Poi: client vero, pagina privacy, test end-to-end.
+
+### 1.2 Privacy policy completa — P1
+Mancano titolare e contatto, luogo dei server (Contabo, Germania), fornitori per nome (Brevo, fornitore 18+), base giuridica.
+- **A ★** La completi tu con i dati del titolare; io preparo le sezioni tecniche (dati, durate, fornitori, fonti del catalogo).
+- **B** Generatore a pagamento (iubenda o simili) collegato dalla pagina.
+
+### 1.3 Esportazione dei dati (portabilità GDPR) — P1
+Oggi si chiede a mano.
+- **A ★** Endpoint `GET api/v1/me/export` orchestrato dal gateway (come la cancellazione): un JSON per servizio più le foto in uno ZIP. Le chat cifrate restano fuori (il server non le legge): lo si dice.
+- **B** Richiesta via email evasa a mano dall'admin, con un tempo massimo di 30 giorni.
+
+### 1.4 Content-Security-Policy — P1
+L'Ingress non ha una CSP.
+- **A ★** CSP prima in `Report-Only` per qualche giorno, poi bloccante: `default-src 'self'`, `worker-src 'self'`,
+  `script-src 'self' 'wasm-unsafe-eval'` (OCR e MLS), `img-src 'self' data: blob:`, tile OSM, `connect-src 'self'`.
+- **B** Subito bloccante: più rapido, rischia di rompere OCR, push o chat finché non si prova tutto.
+
+### 1.5 Foto senza backup — P1
+Il volume `api-files` (foto di profili, post, eventi, allegati cifrati delle chat, etichette) non è copiato.
+- **A ★** Driver S3 su Cloudflare R2 (bucket nuovo; già pronto in `Infra/Storage`), copia una tantum con `rclone`, poi via il volume. Risolve anche le repliche (punto 5.1).
+- **B** CronJob notturno che copia il volume su R2 cifrato con rclone (come il backup del database): meno lavoro, ma il volume resta.
+- **C** Nessun backup, dichiarato: le foto degli utenti si perdono se il nodo muore.
+
+### 1.6 Verifica visiva della navigazione nuova — P1 (piccolo)
+Barra in basso e rail sono provate solo con i test, non in un browser vero.
+- **A ★** Prova su telefono e PC dopo la release (`1.2.1`), con screenshot; correzioni in una patch.
+
+## 2. Sicurezza e moderazione
+
+### 2.1 Codice di sicurezza delle chat — P2
+Un server disonesto potrebbe aggiungere un proprio browser a una chat.
+- **A ★** Codice di sicurezza (impronta delle chiavi dei dispositivi del gruppo MLS) da confrontare a voce o con un QR, con avviso quando cambia.
+- **B** Solo un avviso "nuovo dispositivo" in chat: meno sicuro, più semplice.
+- **C** Lasciare così, dichiarato nella privacy.
+
+### 2.2 Metadati delle chat in chiaro — P3
+Chi scrive a chi e quando, letture, "sta scrivendo…".
+- **A ★** Opzione utente per spegnere conferme di lettura e "sta scrivendo…" (il resto serve al server).
+- **B** Lasciare così, dichiarato.
+
+### 2.3 Segnalazioni — P2
+Proprietario ed estratto vengono dal browser di chi segnala; nessuna notifica all'autore; nessuna sospensione dall'app.
+- **A ★** Il gateway legge proprietario ed estratto dal servizio proprietario (non dal browser); notifica all'autore quando un contenuto viene rimosso; pulsante "sospendi account" per l'admin (ruolo tolto in Keycloak con il service account).
+- **B** Solo la verifica lato server; sospensione sempre dalla console Keycloak.
+
+### 2.4 Ritardi delle cache (blocchi 30 s, foto 1 min) — P3
+- **A ★** Lasciare: con una replica del gateway il ritardo è al più quello indicato.
+- **B** Invalidazione con un evento RabbitMQ (`UserBlocked`, `FollowEnded`) al gateway: ritardo quasi zero.
+
+### 2.5 Cosa il blocco non nasconde — P3
+Schede in elenchi già caricati, eventi pubblici, commenti, tag già fatti.
+- **A ★** Nascondere anche commenti e tag della persona bloccata (filtro nel Social); gli eventi pubblici restano.
+- **B** Lasciare così.
+
+## 3. Catalogo
+
+### 3.1 Modifica prima dell'approvazione — P2
+L'admin oggi approva o rifiuta, non corregge.
+- **A ★** Modulo di modifica nella coda admin (nome, produttore, categoria, paese) prima di approvare.
+- **B** Lasciare così: si rifiuta e l'utente ripropone.
+
+### 3.2 Amari scarsi e nomi rumorosi — P3
+- **A ★** Arricchire il seed degli amari a mano (elenco curato) e migliorare le regole di pulizia dei nomi OFF con quelli che l'admin corregge (dopo 3.1).
+- **B** Lasciare all'approvazione admin.
+
+### 3.3 Cancellazione per fine licenza di una fonte — P3
+- **A ★** Endpoint admin con frase di conferma che ferma l'import di una fonte e toglie le sue voci non usate e le sue foto (regola della skill).
+- **B** Rimandare finché una licenza non cambia (ODbL e CC0 sono stabili).
+
+### 3.4 Rifiuto di una voce già usata — P3
+- **A ★** Lasciare dove è stata aggiunta (come oggi).
+- **B** Il rifiuto la toglie da schede e post, con notifica agli utenti.
+
+### 3.5 Cache del controllo di visibilità delle foto — P3
+- **A ★** Cache breve (30-60 s) degli esiti positivi nel gateway, come per le foto personali.
+
+### 3.6 Riconoscimento delle etichette sul server — P3
+L'OCR nel browser legge male etichette artistiche; solo alfabeto latino.
+- **A ★** Lasciare l'OCR nel browser; se le scansioni falliscono spesso, un modello di visione sul server (es. Claude) dietro `POST api/v1/drinks/label-scan`, con costo per scansione e riga nella privacy.
+- **B** Aggiungere modelli OCR per altri alfabeti (più peso degli asset).
+
+### 3.8 Velocità di copia delle foto delle etichette — P2
+In produzione (29/12/2026, un'ora dopo l'import) 731 foto copiate, ~20.400 in coda, nessuna fallita. Il gateway ne
+prende 50 ogni 10 minuti (≈300 l'ora): servono circa 3 giorni, non le ~6 ore stimate.
+- **A ★** `LabelImages__FetchEvery` a 1 minuto (stesso lotto, stessa pausa di 1 s tra le richieste): ≈3.000 l'ora,
+  meno di 7 ore. Solo configurazione nel manifest del gateway.
+- **B** Lotto più grande (es. 500 ogni 10 minuti): stesso risultato, giri più lunghi.
+- **C** Lasciare così: le foto arrivano in tre giorni, le voci senza foto restano invisibili fino ad allora.
+
+### 3.7 `RemoveAllResilienceHandlers` sperimentale — P3
+- **A ★** Togliere la soppressione quando l'API diventa stabile (controllo a ogni aggiornamento di .NET).
+
+## 4. Social ed eventi
+
+### 4.1 Avatar nei commenti, tag ed eventi — P2
+Oggi iniziali (l'avatar è una foto personale).
+- **A ★** Lasciare le iniziali (prudente).
+- **B** Avatar visibile a tutti come scelta dell'utente nel profilo ("il mio avatar è pubblico").
+
+### 4.2 Tag dopo la fine del follow — P3
+- **A ★** Il tag resta; il taggato può togliersi dal post.
+- **B** Il tag sparisce quando finisce il follow.
+
+### 4.3 Liste follower/seguiti degli altri — P3
+- **A ★** Restano nascoste (solo i numeri).
+- **B** Visibili ai follower accettati.
+
+### 4.4 Chat di gruppo degli eventi — P2
+L'opzione si salva ma la chat non c'è.
+- **A ★** Gruppo MLS dei partecipanti "Partecipo", aperto dall'organizzatore.
+- **B** Togliere l'opzione finché non serve.
+
+### 4.5 Inoltro di un evento solo a chi segui — P3
+- **A ★** Aggiungere la ricerca per nome.
+- **B** Lasciare così.
+
+### 4.6 Eventi d'esempio che invecchiano — P3
+- **A ★** Il seed sposta le date degli eventi d'esempio passati a 2-3 settimane dopo, a ogni avvio.
+
+### 4.7 Import da Instagram/Facebook — P3
+Spesso le pagine rispondono solo a utenti autenticati.
+- **A ★** Lasciare (si compila a mano); messaggio chiaro quando non si trova nulla.
+
+## 5. Infrastruttura
+
+### 5.1 Una replica per servizio — P3
+- **A ★** Lasciare una replica finché il traffico non lo chiede; se serve, prima S3 per i file (1.5 A) e una coda per istanza per gli eventi live.
+
+### 5.2 Istanza di Photon — P2
+Si usa quella pubblica di komoot.
+- **A ★** Limite di richieste nel gateway e cache delle ricerche; istanza propria solo se komoot limita (serve ~1-2 GB di RAM per l'Europa: oggi il nodo non ha margine).
+- **B** Fornitore a pagamento (es. Geoapify) con chiave.
+
+### 5.3 Tema di login — P2
+Il realm usa il tema standard di Keycloak.
+- **A ★** Aggiungere WineMatch (nome e logo per `winematch-web`) al repository `paco-keycloak-theme`, nuova versione del tema.
+
+### 5.4 Email — P3
+Stesso account Brevo e mittente `no-reply@pacoaccess.com`.
+- **A ★** Lasciare finché non c'è un dominio WineMatch.
+- **B** Dominio proprio con SPF/DKIM/DMARC.
+
+### 5.5 Spazio del volume — P3
+- **A ★** Si chiude con 1.5 A (R2); altrimenti controllo dello spazio nel nodo una volta al mese.
+
+### 5.6 Token npm locale — P2 (piccolo)
+Nell'ambiente di Claude `NODE_AUTH_TOKEN` non è impostato (npm risponde 401).
+- **A ★** Variabile d'ambiente utente di Windows con il PAT `read:packages`, così ogni terminale la vede.
+
+## 6. Libreria `ui-kit`
+
+### 6.1 Drag & drop della classifica — P2 (piccolo)
+La `ui-kit` ha già `UiDragList`, ma la scheda usa ancora ↑/↓.
+- **A ★** Usare `UiDragList` nell'editor della scheda, tenendo ↑/↓ per la tastiera.
+
+### 6.2 Slider simili/diversi — P3
+- **A ★** `UiSlider` nella `ui-kit` (minor), poi sostituire l'`input[type=range]`.
+
+### 6.3 Messaggi della chat e galleria — P3
+- **A ★** Componenti `ui-message` (bolla con ora e stato) e galleria con azioni nella `ui-kit`, quando si rimette mano a chat e profilo.
+
+## Ordine proposto
+
+1. **Subito:** 1.6 (verifica visiva), 6.1, 5.6.
+2. **Prima del lancio:** 1.1, 1.2, 1.3, 1.4, 1.5 (decisioni tue su fornitore 18+, privacy e R2).
+3. **Dopo il lancio:** 2.1, 2.3, 3.1, 4.4, 5.2, 5.3.
+4. **Quando serve:** tutto il resto (P3).
