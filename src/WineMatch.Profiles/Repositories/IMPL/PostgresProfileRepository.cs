@@ -7,6 +7,8 @@ namespace WineMatch.Profiles.Repositories.IMPL;
 
 public sealed class PostgresProfileRepository : IProfileRepository
 {
+    private const string LikeEscape = "\\";
+
     private readonly ProfilesDbContext _db;
 
     public PostgresProfileRepository(ProfilesDbContext db)
@@ -36,6 +38,22 @@ public sealed class PostgresProfileRepository : IProfileRepository
         return _db.Profiles.AsNoTracking().Where(p => ids.Contains(p.UserId)).ToListAsync(ct);
     }
 
+    public Task<List<Profile>> SearchByNameAsync(string text, IReadOnlyList<string> excludedUserIds, int limit, CancellationToken ct)
+    {
+        var excluded = excludedUserIds.ToArray();
+        var literal = EscapeLike(text);
+        var contains = "%" + literal + "%";
+        var starts = literal + "%";
+        return _db.Profiles.AsNoTracking()
+            .Where(p => EF.Functions.ILike(p.DisplayName, contains, LikeEscape))
+            .Where(p => !excluded.Contains(p.UserId) && !_db.Suspensions.Any(s => s.UserId == p.UserId))
+            .OrderByDescending(p => EF.Functions.ILike(p.DisplayName, starts, LikeEscape))
+            .ThenBy(p => p.DisplayName)
+            .ThenBy(p => p.UserId)
+            .Take(limit)
+            .ToListAsync(ct);
+    }
+
     public Task<List<Profile>> ListChangedAfterAsync(DateTimeOffset changedAt, string userId, int limit, CancellationToken ct)
     {
         return ChangedAfter(changedAt, userId, limit).ToListAsync(ct);
@@ -60,6 +78,14 @@ public sealed class PostgresProfileRepository : IProfileRepository
     public Task<int> DeleteAsync(string userId, CancellationToken ct)
     {
         return _db.Profiles.Where(p => p.UserId == userId).ExecuteDeleteAsync(ct);
+    }
+
+    /// <summary>What the user typed is text, not a pattern: "%" must not list everybody.</summary>
+    private static string EscapeLike(string text)
+    {
+        return text.Replace(LikeEscape, LikeEscape + LikeEscape, StringComparison.Ordinal)
+            .Replace("%", LikeEscape + "%", StringComparison.Ordinal)
+            .Replace("_", LikeEscape + "_", StringComparison.Ordinal);
     }
 
     private Task<int> UpdateAsync(Profile profile, CancellationToken ct)

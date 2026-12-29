@@ -8,6 +8,7 @@ public sealed class ProfileService : IProfileService
 {
     private readonly IProfileDraftSubService _draft;
     private readonly IProfileStoreSubService _store;
+    private readonly IProfileSearchSubService _search;
     private readonly IUserDataSubService _userData;
     private readonly ITestAccountSeedSubService _testAccounts;
     private readonly IProfileFeedSubService _feed;
@@ -18,6 +19,7 @@ public sealed class ProfileService : IProfileService
     public ProfileService(
         IProfileDraftSubService draft,
         IProfileStoreSubService store,
+        IProfileSearchSubService search,
         IUserDataSubService userData,
         ITestAccountSeedSubService testAccounts,
         IProfileFeedSubService feed,
@@ -27,6 +29,7 @@ public sealed class ProfileService : IProfileService
     {
         _draft = draft;
         _store = store;
+        _search = search;
         _userData = userData;
         _testAccounts = testAccounts;
         _feed = feed;
@@ -47,6 +50,11 @@ public sealed class ProfileService : IProfileService
         var saved = await _store.SaveAsync(userId, draft, now, ct);
         await _changes.PublishAsync(userId, now, ct);
         return saved;
+    }
+
+    public Task<IReadOnlyList<ProfileMatch>> SearchAsync(string viewerId, string? text, CancellationToken ct)
+    {
+        return _search.SearchAsync(viewerId, text, ct);
     }
 
     public async Task<UserDataDeletion> DeleteUserDataAsync(string userId, CancellationToken ct)

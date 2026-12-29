@@ -97,6 +97,30 @@ public sealed class PostgresFollowRepositoryTests : IAsyncLifetime
         Assert.Equal(Enumerable.Range(0, ProfilePhoto.MaxPerUser - 1), after.Select(p => p.Position));
     }
 
+    [Fact]
+    public async Task SearchByName_TakesTheTextLiterally_AndSkipsSuspendedAccounts()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        foreach (var (id, name) in new[] { ("s1", "Zoe"), ("s2", "Anna Zoe"), ("s3", "Zoe Sospesa"), ("s4", "100% Zoe"), ("s5", "Zoe Esclusa") })
+        {
+            db.Profiles.Add(Profile.Create(id, new ProfileDraft(name, new DateOnly(1990, 1, 1), null, new City("R1", "Milano", null, "IT", 45, 9), null), Now));
+        }
+
+        db.Suspensions.Add(Suspension.Create("s3", "admin", Now));
+        await db.SaveChangesAsync(Ct);
+        var profiles = new PostgresProfileRepository(db);
+
+        var byName = await profiles.SearchByNameAsync("zoe", ["s5"], 10, Ct);
+        var percent = await profiles.SearchByNameAsync("0%", [], 10, Ct);
+        var wildcard = await profiles.SearchByNameAsync("Z_e", [], 10, Ct);
+
+        Assert.Equal("s1", byName[0].UserId);
+        Assert.Equal(["s1", "s2", "s4"], byName.Select(p => p.UserId).Order());
+        Assert.Equal("s4", Assert.Single(percent).UserId);
+        Assert.Empty(wildcard);
+    }
+
     private async Task<bool> AddPhotoAsync(string userId)
     {
         await using var db = NewContext();

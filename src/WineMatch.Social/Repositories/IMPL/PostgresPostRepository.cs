@@ -30,6 +30,11 @@ public sealed class PostgresPostRepository : IPostRepository
         return _db.Tags.AnyAsync(t => t.PostId == postId && t.UserId == userId, ct);
     }
 
+    public async Task<bool> RemoveTagAsync(Guid postId, string userId, CancellationToken ct)
+    {
+        return await _db.Tags.Where(t => t.PostId == postId && t.UserId == userId).ExecuteDeleteAsync(ct) > 0;
+    }
+
     public async Task<IReadOnlyList<PostTag>> ListTagsAsync(IReadOnlyList<Guid> postIds, IReadOnlyList<string> hiddenUserIds, CancellationToken ct)
     {
         return await _db.Tags.AsNoTracking().Where(t => postIds.Contains(t.PostId) && !hiddenUserIds.Contains(t.UserId)).OrderBy(t => t.UserId).ToListAsync(ct);

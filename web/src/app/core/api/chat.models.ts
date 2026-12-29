@@ -44,6 +44,8 @@ export interface ChatParticipant {
   /** Null: the profile no longer exists. */
   readonly displayName: string | null;
   readonly lastReadAt: string | null;
+  /** In the chat of an event: one of the two blocked the other, their messages are not shown. */
+  readonly hidden?: boolean;
 }
 
 export interface Chat {
@@ -57,6 +59,9 @@ export interface Chat {
   /** The MLS epoch the next message must carry. */
   readonly epoch: number;
   readonly unread: number;
+  /** Only in the group chat of an event, with its title; `startedBy` is the organizer. */
+  readonly eventId?: string | null;
+  readonly title?: string | null;
 }
 
 /** An event sent in the chat from the pool: outside the encrypted messages, shown above them. */

@@ -16,6 +16,11 @@ public sealed class FakeProfilesClient : IProfilesClient
     }
 
     /// <summary>Like Profiles: a block also removes the follows between the two.</summary>
+    public void Unfollow(string follower, string followee)
+    {
+        _follows.TryRemove((follower, followee), out _);
+    }
+
     public void Block(string blocker, string blocked)
     {
         _blocks[(blocker, blocked)] = true;

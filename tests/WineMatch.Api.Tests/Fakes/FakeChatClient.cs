@@ -20,6 +20,48 @@ public sealed class FakeChatClient : IChatClient
     private readonly List<ChatDeviceDto> _devices = [];
     private readonly Dictionary<Guid, List<ConversationEventDto>> _events = [];
 
+    /// <summary>People of the chat of an event; more find it full.</summary>
+    public int MaxEventParticipants { get; set; } = 50;
+
+    /// <summary>The syncs of the chats of events fail, as if the Chat service were down.</summary>
+    public bool FailEventSync { get; set; }
+
+    public Task<EventChatDto> SyncEventChatAsync(Guid eventId, SyncEventChatDto request, CancellationToken ct)
+    {
+        if (FailEventSync)
+        {
+            throw new WineMatchException(ErrorCodes.ServiceUnavailable, "Chat down.", StatusCodes.Status503ServiceUnavailable);
+        }
+
+        lock (_gate)
+        {
+            var chat = _chats.Values.FirstOrDefault(c => c.EventId == eventId);
+            if (!request.Open || (chat is null && !request.Create))
+            {
+                return Task.FromResult(EventChatDto.None);
+            }
+
+            var people = new[] { request.OrganizerId }.Concat(request.UserIds).Distinct().Take(MaxEventParticipants).ToList();
+            var participants = people.Select(id => new ParticipantDto(id, null)).ToList();
+            chat = (chat ?? new ConversationDto(Guid.NewGuid(), "Permanent", request.OrganizerId, participants, Now, null, null, 0, 0, eventId)) with { Participants = participants, Title = request.Title };
+            _chats[chat.Id] = chat;
+            return Task.FromResult(new EventChatDto(chat.Id, people));
+        }
+    }
+
+    public Task DeleteEventChatAsync(Guid eventId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            foreach (var chat in _chats.Values.Where(c => c.EventId == eventId).ToList())
+            {
+                _chats.Remove(chat.Id);
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
     /// <summary>The next register of a file fails, as if the Chat service were down.</summary>
     public bool FailFileRegistration { get; set; }
 
@@ -81,7 +123,7 @@ public sealed class FakeChatClient : IChatClient
 
         lock (_gate)
         {
-            var existing = _chats.Values.FirstOrDefault(c => c.Participants.Any(p => p.UserId == userId) && c.Participants.Any(p => p.UserId == request.UserId));
+            var existing = _chats.Values.FirstOrDefault(c => c.EventId is null && c.Participants.Any(p => p.UserId == userId) && c.Participants.Any(p => p.UserId == request.UserId));
             var chat = existing ?? new ConversationDto(Guid.NewGuid(), "Temporary", userId, [new ParticipantDto(userId, null), new ParticipantDto(request.UserId!, null)], Now, Now.AddDays(30), null, 0, 0);
             _chats[chat.Id] = chat;
             return Task.FromResult(new ConversationDetailDto(chat, []));

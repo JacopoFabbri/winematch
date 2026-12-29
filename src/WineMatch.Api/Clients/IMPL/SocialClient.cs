@@ -29,6 +29,11 @@ public sealed class SocialClient : DownstreamClient, ISocialClient
         return DeleteAsync(User(userId) + "/posts/" + postId.ToString("D"), ct);
     }
 
+    public Task UntagAsync(Guid postId, string userId, CancellationToken ct)
+    {
+        return DeleteAsync(Post(postId) + "/tags/" + Uri.EscapeDataString(userId), ct);
+    }
+
     public Task<PostPageDto> ListPostsAsync(string ownerId, string viewerId, DateTimeOffset? beforeAt, Guid? beforeId, int? limit, CancellationToken ct)
     {
         return GetAsync<PostPageDto>(User(ownerId) + "/posts?viewerId=" + Uri.EscapeDataString(viewerId) + Cursor(beforeAt, beforeId, limit), ct);

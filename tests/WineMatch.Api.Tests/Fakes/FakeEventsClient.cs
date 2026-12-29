@@ -19,6 +19,7 @@ public sealed class FakeEventsClient : IEventsClient
     private readonly Dictionary<Guid, EventDto> _events = [];
     private readonly List<(Guid EventId, string InviteeId, string InviterId, string Source)> _invitations = [];
     private readonly HashSet<(string UserId, Guid EventId)> _poolSeen = [];
+    private readonly List<(Guid EventId, string UserId, string? Answer)> _answers = [];
 
     /// <summary>The next create fails as Events would for invalid fields.</summary>
     public bool FailNextCreate { get; set; }
@@ -87,9 +88,25 @@ public sealed class FakeEventsClient : IEventsClient
     {
         lock (_gate)
         {
-            var item = RequireOwn(userId, eventId) with { Title = request.Title ?? string.Empty, Description = request.Description };
+            var item = RequireOwn(userId, eventId) with
+            {
+                Title = request.Title ?? string.Empty,
+                Description = request.Description,
+                StartsAt = request.StartsAt,
+                EndsAt = request.EndsAt,
+                Options = request.Options ?? new EventOptionsDto(false, false, false, false),
+            };
             _events[eventId] = item;
             return Task.FromResult(item);
+        }
+    }
+
+    /// <summary>Test only: rewrites a stored event.</summary>
+    public void Change(Guid eventId, Func<EventDto, EventDto> change)
+    {
+        lock (_gate)
+        {
+            _events[eventId] = change(_events[eventId]);
         }
     }
 
@@ -181,7 +198,9 @@ public sealed class FakeEventsClient : IEventsClient
                 throw new WineMatchException(ErrorCodes.EventAnswersDisabled, "off", StatusCodes.Status409Conflict);
             }
 
-            return Task.FromResult(ForViewer(item, userId) with { ViewerAnswer = request.Answer });
+            _answers.RemoveAll(a => a.EventId == eventId && a.UserId == userId);
+            _answers.Add((eventId, userId, request.Answer));
+            return Task.FromResult(ForViewer(item, userId));
         }
     }
 
@@ -189,7 +208,22 @@ public sealed class FakeEventsClient : IEventsClient
     {
         lock (_gate)
         {
+            _answers.RemoveAll(a => a.EventId == eventId && a.UserId == userId);
             return Task.FromResult(ForViewer(RequireVisible(userId, eventId), userId));
+        }
+    }
+
+    public Task<EventChatMembersDto> ListChatMembersAsync(Guid eventId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            if (!_events.TryGetValue(eventId, out var item))
+            {
+                throw new WineMatchException(ErrorCodes.EventNotFound, "No event.", StatusCodes.Status404NotFound);
+            }
+
+            var going = _answers.Where(a => a.EventId == eventId && a.Answer == "Going").Select(a => a.UserId).ToList();
+            return Task.FromResult(new EventChatMembersDto(item.OrganizerId, item.Title, item.Options.GroupChat && item.Options.Answers, going));
         }
     }
 
@@ -327,7 +361,8 @@ public sealed class FakeEventsClient : IEventsClient
     private EventDto ForViewer(EventDto item, string viewerId)
     {
         var inviter = _invitations.Where(i => i.EventId == item.Id && i.InviteeId == viewerId).Select(i => i.InviterId).FirstOrDefault();
-        return item with { ViewerInvitedBy = inviter, ViewerCanInvite = CanInvite(item, viewerId), ViewerCanSeeGuests = item.OrganizerId == viewerId };
+        var answer = _answers.Where(a => a.EventId == item.Id && a.UserId == viewerId).Select(a => a.Answer).FirstOrDefault();
+        return item with { ViewerAnswer = answer, ViewerInvitedBy = inviter, ViewerCanInvite = CanInvite(item, viewerId), ViewerCanSeeGuests = item.OrganizerId == viewerId };
     }
 
     public List<string> DeletedUsers { get; } = [];

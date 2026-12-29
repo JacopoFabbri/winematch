@@ -8,6 +8,7 @@ import { ReportSubject } from '../../core/api/moderation.models';
 import { ProfilesApi } from '../../core/api/profiles.api';
 import { SocialApi } from '../../core/api/social.api';
 import { COMMENT_TEXT_MAX, Post as PostModel, PostComment } from '../../core/api/social.models';
+import { AuthService } from '../../core/auth/auth.service';
 import { errorMessageOf } from '../../core/errors/error-messages';
 import { LanguageService } from '../../core/i18n/languages';
 import { PostLikes } from '../../core/social/post-likes';
@@ -25,6 +26,7 @@ export class Post {
   private readonly api = inject(SocialApi);
   private readonly profiles = inject(ProfilesApi);
   private readonly likes = inject(PostLikes);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly dates = new Intl.DateTimeFormat(inject(LanguageService).current, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -120,6 +122,23 @@ export class Post {
     await this.run(async () => {
       await this.api.deletePost(post.id);
       await this.router.navigateByUrl('/feed');
+    });
+  }
+
+  protected isTagged(post: PostModel): boolean {
+    return post.tagged.some((user) => user.userId === this.auth.user().userId);
+  }
+
+  /** A tag outlives the follow: who is tagged can leave. Without the tag the post may be out of reach. */
+  protected async untag(post: PostModel): Promise<void> {
+    await this.run(async () => {
+      await this.api.untag(post.id);
+      try {
+        this.post.set(await this.api.post(post.id));
+        this.notice.set($localize`:@@post.untagged:Non sei più nel post.`);
+      } catch {
+        await this.router.navigateByUrl('/feed');
+      }
     });
   }
 

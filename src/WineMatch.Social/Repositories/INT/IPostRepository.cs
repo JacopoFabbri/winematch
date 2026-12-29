@@ -11,6 +11,9 @@ public interface IPostRepository
 
     Task<bool> IsTaggedAsync(Guid postId, string userId, CancellationToken ct);
 
+    /// <summary>False when the user was not tagged.</summary>
+    Task<bool> RemoveTagAsync(Guid postId, string userId, CancellationToken ct);
+
     /// <summary>Without the tags of <paramref name="hiddenUserIds"/>.</summary>
     Task<IReadOnlyList<PostTag>> ListTagsAsync(IReadOnlyList<Guid> postIds, IReadOnlyList<string> hiddenUserIds, CancellationToken ct);
 

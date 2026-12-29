@@ -61,6 +61,14 @@ public sealed class PostService : IPostService
         await _drinkCounts.PublishAsync([drinkId], now, ct);
     }
 
+    public async Task UntagAsync(Guid postId, string userId, CancellationToken ct)
+    {
+        if (await _store.UntagAsync(postId, userId, ct) is { } post)
+        {
+            await _events.UntaggedAsync(post, userId, _time.GetUtcNow(), ct);
+        }
+    }
+
     public async Task<PostPage> ListByAuthorAsync(string ownerId, string viewerId, PostCursor? before, int? limit, CancellationToken ct)
     {
         await _access.RequireCanSeeAuthorAsync(viewerId, ownerId, ct);

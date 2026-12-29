@@ -69,6 +69,11 @@ public sealed class EventGuestService : IEventGuestService
         return await _guests.ListGuestsAsync(state, viewerId, ct);
     }
 
+    public async Task<EventChatMembers> ListChatMembersAsync(Guid eventId, CancellationToken ct)
+    {
+        return await _guests.ListChatMembersAsync(await _access.RequireAsync(eventId, ct), ct);
+    }
+
     public async Task<InvitationPage> ListReceivedAsync(string userId, int? page, int? pageSize, CancellationToken ct)
     {
         var request = PageRequest.Create(page, pageSize);

@@ -23,5 +23,8 @@ public interface IEventGuestSubService
     /// <summary>Throws EVENT_GUESTS_PRIVATE.</summary>
     Task<GuestList> ListGuestsAsync(ViewerState state, string viewerId, CancellationToken ct);
 
+    /// <summary>Whatever the guest list shows to the guests: who enters the chat is seen there anyway.</summary>
+    Task<EventChatMembers> ListChatMembersAsync(SocialEvent item, CancellationToken ct);
+
     Task<(IReadOnlyList<EventInvitation> Items, int Total)> ListReceivedAsync(string userId, PageRequest page, CancellationToken ct);
 }

@@ -36,6 +36,22 @@ public sealed class ClientTests
     }
 
     [Fact]
+    public async Task SearchByName_AndUntag_EscapeTheirValues()
+    {
+        var people = new StubHandler("""[{"userId":"u2","displayName":"Anna & Co","cityName":"Milano"}]""");
+        var untag = new StubHandler(string.Empty, HttpStatusCode.NoContent);
+        var postId = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
+
+        var found = await new ProfilesClient(new HttpClient(people) { BaseAddress = new Uri("http://profiles/") }).SearchAsync("u/1", "anna & co", Ct);
+        await new SocialClient(new HttpClient(untag) { BaseAddress = new Uri("http://social/") }).UntagAsync(postId, "u/1", Ct);
+
+        Assert.Equal("/internal/profiles/users/u%2F1/search?q=anna%20%26%20co", people.Last!.RequestUri!.PathAndQuery);
+        Assert.Equal("Milano", Assert.Single(found).CityName);
+        Assert.Equal("/internal/social/posts/6d6fefc5-cb95-5cce-957b-968bf463f6ab/tags/u%2F1", untag.Last!.RequestUri!.PathAndQuery);
+        Assert.Equal(HttpMethod.Delete, untag.Last.Method);
+    }
+
+    [Fact]
     public async Task Catalog_LabelImages_UseTheInternalPaths()
     {
         var drinkId = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
@@ -447,6 +463,28 @@ public sealed class ClientTests
         await client.SearchAsync("v", new EventSearchQuery("IT", "R 1", new DateOnly(2027, 3, 1), null, new DateTimeOffset(2027, 3, 1, 19, 0, 0, TimeSpan.Zero), id, 10), Ct);
 
         Assert.Equal("/internal/events/events?viewerId=v&countryCode=IT&cityOsmId=R%201&from=2027-03-01&afterAt=2027-03-01T19%3A00%3A00.0000000%2B00%3A00&afterId=6d6fefc5-cb95-5cce-957b-968bf463f6ab&limit=10", stub.Last!.RequestUri!.PathAndQuery);
+    }
+
+    [Fact]
+    public async Task EventChat_ReadsTheMembers_AndSyncsTheConversation()
+    {
+        var id = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
+        var chatId = Guid.Parse("0f6fefc5-cb95-5cce-957b-968bf463f6ab");
+        var membersStub = new StubHandler("""{"organizerId":"host","title":"Festa","open":true,"userIds":["a","b"]}""");
+        var chatStub = new StubHandler($$"""{"conversationId":"{{chatId}}","participantIds":["host","a"]}""");
+        var closedStub = new StubHandler("""{"conversationId":null,"participantIds":[]}""");
+
+        var members = await new EventsClient(new HttpClient(membersStub) { BaseAddress = new Uri("http://events/") }).ListChatMembersAsync(id, Ct);
+        var request = new SyncEventChatDto(members.OrganizerId, members.Title, members.Open, true, members.UserIds);
+        var chat = await new ChatClient(new HttpClient(chatStub) { BaseAddress = new Uri("http://chat/") }).SyncEventChatAsync(id, request, Ct);
+        var closed = await new ChatClient(new HttpClient(closedStub) { BaseAddress = new Uri("http://chat/") }).SyncEventChatAsync(id, request, Ct);
+
+        Assert.Equal("/internal/events/events/6d6fefc5-cb95-5cce-957b-968bf463f6ab/chat-members", membersStub.Last!.RequestUri!.PathAndQuery);
+        Assert.Equal("/internal/chat/events/6d6fefc5-cb95-5cce-957b-968bf463f6ab/conversation", chatStub.Last!.RequestUri!.PathAndQuery);
+        Assert.Equal(HttpMethod.Put, chatStub.Last.Method);
+        Assert.Contains("\"userIds\":[\"a\",\"b\"]", chatStub.LastBody, StringComparison.Ordinal);
+        Assert.Equal((chatId, 2), (chat.ConversationId!.Value, chat.ParticipantIds.Count));
+        Assert.Null(closed.ConversationId);
     }
 
     [Fact]

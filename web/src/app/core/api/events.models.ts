@@ -98,6 +98,12 @@ export interface SaveEventRequest {
   readonly sourceUrl: string | null;
 }
 
+/** The group chat of an event for this user; only `Open` has the chat. */
+export interface EventChat {
+  readonly status: 'Off' | 'NotOpen' | 'NotGoing' | 'Full' | 'Open';
+  readonly chatId: string | null;
+}
+
 export interface Invitation {
   readonly event: WineEvent;
   readonly invitedBy: PostUser;

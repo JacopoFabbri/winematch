@@ -97,6 +97,8 @@ public sealed class PostgresConversationRepository : IConversationRepository
                 && p.UserId == userId
                 && m.Kind == MessageKind.Application
                 && m.SenderUserId != userId
+                // Who enters the chat of an event cannot read what came before.
+                && m.SentAt >= p.JoinedAt
                 && (p.LastReadAt == null || m.SentAt > p.LastReadAt)
             group m by m.ConversationId into g
             select new UnreadCount(g.Key, g.Count())).ToListAsync(ct);
@@ -134,7 +136,11 @@ public sealed class PostgresConversationRepository : IConversationRepository
 
     public async Task<IReadOnlyList<Guid>> ListIdsForUserAsync(string userId, CancellationToken ct)
     {
-        return await _db.Participants.AsNoTracking().Where(p => p.UserId == userId).Select(p => p.ConversationId).ToListAsync(ct);
+        return await _db.Conversations.AsNoTracking()
+            .Where(c => _db.Participants.Any(p => p.ConversationId == c.Id && p.UserId == userId))
+            .Where(c => c.EventId == null || c.StartedBy == userId)
+            .Select(c => c.Id)
+            .ToListAsync(ct);
     }
 
     public async Task<bool> DeleteAsync(Guid conversationId, CancellationToken ct)
@@ -146,7 +152,8 @@ public sealed class PostgresConversationRepository : IConversationRepository
     {
         return _db.Conversations.AsNoTracking()
             .Where(c => _db.Participants.Any(p => p.ConversationId == c.Id && p.UserId == userId))
-            .Where(c => c.LastMessageAt != null || c.StartedBy == userId)
+            .Where(c => c.ClosedAt == null)
+            .Where(c => c.LastMessageAt != null || c.StartedBy == userId || c.EventId != null)
             .Where(c => c.Status == ConversationStatus.Permanent || c.ExpiresAt > now);
     }
 

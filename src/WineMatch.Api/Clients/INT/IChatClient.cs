@@ -54,6 +54,11 @@ public interface IChatClient
     /// <summary>Throws <c>CHAT_FILE_NOT_FOUND</c>.</summary>
     Task<ChatFileDto> GetFileAsync(string userId, Guid conversationId, Guid fileId, CancellationToken ct);
 
+    /// <summary>Opens, renames, closes or fills the group chat of an event; idempotent.</summary>
+    Task<EventChatDto> SyncEventChatAsync(Guid eventId, SyncEventChatDto request, CancellationToken ct);
+
+    Task DeleteEventChatAsync(Guid eventId, CancellationToken ct);
+
     /// <summary>Deletes every datum of the user (idempotent): the account deletion of the gateway.</summary>
     Task DeleteUserDataAsync(string userId, CancellationToken ct);
 

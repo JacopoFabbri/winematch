@@ -53,11 +53,19 @@ export class Chats implements OnInit {
   }
 
   protected nameOf(chat: Chat): string {
+    if (chat.eventId) {
+      return chat.title ?? $localize`:@@chat.eventChat:Chat dell'evento`;
+    }
+
     const other = chat.participants.find((p) => p.userId !== this.me);
     return other?.displayName ?? $localize`:@@chat.deletedProfile:Profilo eliminato`;
   }
 
   protected statusOf(chat: Chat): string {
+    if (chat.eventId) {
+      return $localize`:@@chats.group:Chat dell'evento · persone: ${chat.participants.length}:count:`;
+    }
+
     if (chat.status === 'Permanent' || !chat.expiresAt) {
       return '';
     }

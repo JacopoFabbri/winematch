@@ -3,19 +3,27 @@
     <div class="people">
       <h2>{{ label }}</h2>
       <p i18n>L'invito arriva in "Inviti ricevuti" della persona scelta.</p>
+      <ui-search-field
+        i18n-label="@@forward.search"
+        label="Cerca una persona per nome"
+        i18n-placeholder="@@forward.searchPlaceholder"
+        placeholder="Nome sul profilo"
+        [(value)]="query"
+        [busy]="searching()"
+        (search)="search($event)"
+      />
       @if (error(); as message) {
         <ui-alert tone="error">{{ message }}</ui-alert>
       }
-      @if (people(); as list) {
+      @if (found(); as list) {
         @for (user of list; track user.userId) {
-          <div class="person">
-            <span>{{ user.displayName }}</span>
-            @if (isInvited(user)) {
-              <small i18n>Invitato</small>
-            } @else {
-              <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="invite(user)" i18n>Invita</button>
-            }
-          </div>
+          <ng-container [ngTemplateOutlet]="person" [ngTemplateOutletContext]="{ userId: user.userId, name: user.displayName, city: user.cityName }" />
+        } @empty {
+          <ui-empty-state i18n-message="@@forward.nobody" message="Nessuno con questo nome." />
+        }
+      } @else if (people(); as list) {
+        @for (user of list; track user.userId) {
+          <ng-container [ngTemplateOutlet]="person" [ngTemplateOutletContext]="{ userId: user.userId, name: user.displayName, city: null }" />
         } @empty {
           <ui-empty-state i18n-message message="Non segui ancora nessuno." />
         }
@@ -25,3 +33,19 @@
     </div>
   }
 </ui-dialog>
+
+<ng-template #person let-userId="userId" let-name="name" let-city="city">
+  <div class="person">
+    <span>
+      {{ name }}
+      @if (city) {
+        <small>{{ city }}</small>
+      }
+    </span>
+    @if (isInvited(userId)) {
+      <small i18n>Invitato</small>
+    } @else {
+      <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="invite(userId)" i18n>Invita</button>
+    }
+  </div>
+</ng-template>

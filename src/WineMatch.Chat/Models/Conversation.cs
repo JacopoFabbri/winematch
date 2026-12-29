@@ -1,15 +1,24 @@
 namespace WineMatch.Chat.Models;
 
 /// <summary>
-/// A chat. The server sees who talks with whom and when, never the content: messages are MLS ciphertexts. The
+/// A chat: of two people, or of an event (its organizer and who answered "Going"). The server sees who talks with whom and when, never the content: messages are MLS ciphertexts. The
 /// epoch mirrors the MLS group epoch, so commits are applied in one order by every device.
 /// </summary>
 public sealed record Conversation
 {
     public required Guid Id { get; init; }
 
-    /// <summary>"<c>userA|userB</c>" in ordinal order: one direct chat per pair of users.</summary>
-    public required string DirectKey { get; init; }
+    /// <summary>"<c>userA|userB</c>" in ordinal order: one direct chat per pair of users; null for the chat of an event.</summary>
+    public string? DirectKey { get; init; }
+
+    /// <summary>Set only for the chat of an event: one per event.</summary>
+    public Guid? EventId { get; init; }
+
+    /// <summary>The title of the event, copied here at every sync; null in a direct chat.</summary>
+    public string? Title { get; init; }
+
+    /// <summary>The organizer turned the group chat off: hidden from everybody, kept for when it is turned on again.</summary>
+    public DateTimeOffset? ClosedAt { get; init; }
 
     public required ConversationStatus Status { get; init; }
 
@@ -39,6 +48,21 @@ public sealed record Conversation
         };
     }
 
+    /// <summary>Never expires: it lives as long as its event.</summary>
+    public static Conversation CreateForEvent(Guid eventId, string organizerId, string? title, DateTimeOffset now)
+    {
+        return new()
+        {
+            Id = Guid.CreateVersion7(now),
+            EventId = eventId,
+            Title = title,
+            Status = ConversationStatus.Permanent,
+            StartedBy = organizerId,
+            CreatedAt = now,
+            Epoch = 0,
+        };
+    }
+
     public static string DirectKeyOf(string a, string b)
     {
         return string.CompareOrdinal(a, b) < 0 ? a + "|" + b : b + "|" + a;
@@ -60,6 +84,8 @@ public sealed record Conversation
             ExpiresAt,
             LastMessageAt,
             Epoch,
-            unread);
+            unread,
+            EventId,
+            Title);
     }
 }

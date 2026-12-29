@@ -51,6 +51,11 @@ public sealed partial class ChatEventsSubService : IChatEventsSubService
         return PublishAsync(new ChatTyping(chat.Conversation.Id, userId, audience, now), chat.Conversation.Id, ct);
     }
 
+    public Task MembersChangedAsync(MembersChange change, DateTimeOffset now, CancellationToken ct)
+    {
+        return PublishAsync(new ChatMembersChanged(change.ConversationId, change.AudienceIds, change.StorageKeys, now), change.ConversationId, ct);
+    }
+
     public Task RemovedAsync(RemovedConversation removed, DateTimeOffset now, CancellationToken ct)
     {
         return PublishAsync(new ChatRemoved(removed.ConversationId, removed.ParticipantIds, removed.StorageKeys, now), removed.ConversationId, ct);

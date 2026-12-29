@@ -75,6 +75,7 @@ builder.Services.AddHostedService<TasteUnlikedConsumer>();
 builder.Services.AddHostedService<FollowRequestedConsumer>();
 builder.Services.AddHostedService<FollowRequestWithdrawnConsumer>();
 builder.Services.AddHostedService<PostTaggedConsumer>();
+builder.Services.AddHostedService<PostUntaggedConsumer>();
 builder.Services.AddHostedService<PostCommentedConsumer>();
 builder.Services.AddHostedService<PostLikedConsumer>();
 builder.Services.AddHostedService<PostUnlikedConsumer>();

@@ -15,6 +15,9 @@ public interface ISocialClient
     /// <summary>Throws POST_NOT_FOUND.</summary>
     Task DeletePostAsync(string userId, Guid postId, CancellationToken ct);
 
+    /// <summary>Takes the tag of the user off the post; nothing happens when there is none.</summary>
+    Task UntagAsync(Guid postId, string userId, CancellationToken ct);
+
     /// <summary>Throws POSTS_PRIVATE.</summary>
     Task<PostPageDto> ListPostsAsync(string ownerId, string viewerId, DateTimeOffset? beforeAt, Guid? beforeId, int? limit, CancellationToken ct);
 

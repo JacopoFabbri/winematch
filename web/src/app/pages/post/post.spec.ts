@@ -1,5 +1,7 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { ProfilesApi } from '../../core/api/profiles.api';
 import { SocialApi } from '../../core/api/social.api';
 import { CommentPage, Post as PostModel, PostComment } from '../../core/api/social.models';
@@ -13,8 +15,21 @@ function comment(id: string, canDelete: boolean): PostComment {
 class FakeSocialApi {
   deleted: string[] = [];
 
+  untagged: string[] = [];
+  /** The viewer does not follow the author: only the tag opens the post. */
+  onlyByTag = false;
+
   post(): Promise<PostModel> {
-    return Promise.resolve(testPost('p1', { commentCount: 2 }));
+    if (this.onlyByTag && this.untagged.length > 0) {
+      return Promise.reject(new Error('404'));
+    }
+    const tagged = this.untagged.length > 0 ? [] : [{ userId: 'me', displayName: 'Io', avatarUrl: null }];
+    return Promise.resolve(testPost('p1', { commentCount: 2, tagged }));
+  }
+
+  untag(postId: string): Promise<void> {
+    this.untagged.push(postId);
+    return Promise.resolve();
   }
 
   comments(): Promise<CommentPage> {
@@ -40,12 +55,44 @@ function settle(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve));
 }
 
+const AUTH = { provide: AuthService, useValue: { user: signal({ userId: 'me' }) } };
+
 describe('Post', () => {
+  for (const onlyByTag of [false, true]) {
+    it(`a tagged user takes themselves off the post${onlyByTag ? ' and leaves a page they can no longer see' : ''}`, async () => {
+      const social = new FakeSocialApi();
+      social.onlyByTag = onlyByTag;
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]), { provide: SocialApi, useValue: social }, { provide: ProfilesApi, useValue: new FakeProfilesApi() }, AUTH],
+      });
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const fixture = TestBed.createComponent(Post);
+      fixture.componentRef.setInput('postId', 'p1');
+      fixture.detectChanges();
+      await settle();
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      const button = () => [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Togliti dal post'));
+
+      button()!.click();
+      await settle();
+      fixture.detectChanges();
+
+      expect(social.untagged).toEqual(['p1']);
+      if (onlyByTag) {
+        expect(navigate).toHaveBeenCalledWith('/feed');
+      } else {
+        expect(button()).toBeUndefined();
+        expect(element.textContent).toContain('Non sei più nel post.');
+      }
+    });
+  }
+
   it('shows the comments, deletes the allowed one and adds the drink to the card with the post score', async () => {
     const social = new FakeSocialApi();
     const profiles = new FakeProfilesApi();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: SocialApi, useValue: social }, { provide: ProfilesApi, useValue: profiles }],
+      providers: [provideRouter([]), { provide: SocialApi, useValue: social }, { provide: ProfilesApi, useValue: profiles }, AUTH],
     });
     const fixture = TestBed.createComponent(Post);
     fixture.componentRef.setInput('postId', 'p1');

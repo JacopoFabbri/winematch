@@ -45,7 +45,26 @@
         </div>
       }
 
+      @switch (chat()?.status) {
+        @case ('NotGoing') {
+          <small i18n="@@event.chatNotGoing">C'è una chat del gruppo: rispondi «Partecipo» per entrarci.</small>
+        }
+        @case ('Full') {
+          <small i18n="@@event.chatFull">La chat del gruppo è al completo: entri quando si libera un posto.</small>
+        }
+        @case ('NotOpen') {
+          @if (!e.isOrganizer) {
+            <small i18n="@@event.chatNotOpen">L'organizzatore non ha ancora aperto la chat del gruppo.</small>
+          }
+        }
+      }
+
       <div class="actions">
+        @if (chat()?.chatId; as chatId) {
+          <a uiButton variant="primary" size="sm" [routerLink]="['/chats', chatId]" i18n="@@event.chat">Chat del gruppo</a>
+        } @else if (e.isOrganizer && chat()?.status === 'NotOpen') {
+          <button uiButton type="button" variant="primary" size="sm" [disabled]="busy()" (click)="openChat()" i18n="@@event.openChat">Apri la chat del gruppo</button>
+        }
         @if (e.canInvite) {
           <button uiButton type="button" variant="secondary" size="sm" (click)="forwarding.set(true)" i18n>Invita qualcuno</button>
         }

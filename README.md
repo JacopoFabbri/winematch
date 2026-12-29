@@ -13,7 +13,7 @@ follower ed eventi. Piano e stato: [docs/PIANO.md](docs/PIANO.md). Codici d'erro
 | `src/WineMatch.Catalog` | Catalogo di vini, birre e amari (schema `catalog`): seed, import mensile da Open Food Facts e Wikidata, ricerca, proposte e importate da approvare |
 | `src/WineMatch.Profiles` | Profili e schede gusti (schema `profiles`): classifiche, voti, note, annate, account di prova |
 | `src/WineMatch.Discovery` | Pool (schema `discovery`): vettore dei gusti, card simili e diverse, filtri, profili già visti, like alle schede |
-| `src/WineMatch.Chat` | Chat (schema `chat`): chat temporanee e definitive, dispositivi e chiavi MLS, messaggi cifrati, scadenza a 30 giorni |
+| `src/WineMatch.Chat` | Chat (schema `chat`): chat temporanee e definitive, chat di gruppo degli eventi, dispositivi e chiavi MLS, messaggi cifrati, scadenza a 30 giorni |
 | `src/WineMatch.Notifications` | Notifiche (schema `notifications`): campanella, push del browser (Web Push/VAPID), email, preferenze |
 | `src/WineMatch.Social` | Post di assaggio (schema `social`): foto, voto, annata, locale OSM, tag dei reciproci, like, commenti, feed |
 | `src/WineMatch.Events` | Eventi (schema `events`): foto, date, città e luogo OSM, pubblici/privati, opzioni dell'organizzatore, inviti, risposte, commenti, eventi della pool |

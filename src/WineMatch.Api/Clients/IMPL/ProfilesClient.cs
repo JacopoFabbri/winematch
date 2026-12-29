@@ -22,6 +22,11 @@ public sealed class ProfilesClient : DownstreamClient, IProfilesClient
         return GetAsync<ProfileDto>(Base + Uri.EscapeDataString(userId), ct);
     }
 
+    public async Task<IReadOnlyList<ProfileMatchDto>> SearchAsync(string viewerId, string text, CancellationToken ct)
+    {
+        return await GetAsync<List<ProfileMatchDto>>(Base + "users/" + Uri.EscapeDataString(viewerId) + "/search?q=" + Uri.EscapeDataString(text), ct);
+    }
+
     public Task<ProfileDto> SaveAsync(string userId, SaveProfileDto request, CancellationToken ct)
     {
         return PutAsync<SaveProfileDto, ProfileDto>(Base + Uri.EscapeDataString(userId), request, ct);

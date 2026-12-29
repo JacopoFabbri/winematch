@@ -11,6 +11,7 @@ import {
   PostCursor,
   PostLikeState,
   PostPage,
+  ProfileMatch,
   ProfilePhoto,
   Relation,
   Venue,
@@ -55,6 +56,11 @@ export class SocialApi {
     return firstValueFrom(this.http.get<FollowPage['items']>(`${FOLLOWS}/mutuals`));
   }
 
+  /** Users by name (at least two letters), a few at a time: to invite someone to an event. */
+  search(name: string): Promise<ProfileMatch[]> {
+    return firstValueFrom(this.http.get<ProfileMatch[]>('/api/v1/profiles/search', { params: { q: name } }));
+  }
+
   uploadPhoto(file: Blob): Promise<ProfilePhoto> {
     return firstValueFrom(this.http.post<ProfilePhoto>(MY_PHOTOS, file, { headers: { 'Content-Type': file.type || 'application/octet-stream' } }));
   }
@@ -89,6 +95,11 @@ export class SocialApi {
 
   deletePost(postId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${POSTS}/${postId}`));
+  }
+
+  /** The signed-in user takes themselves off a post they are tagged in. */
+  untag(postId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${POSTS}/${postId}/tags/me`));
   }
 
   like(postId: string): Promise<PostLikeState> {

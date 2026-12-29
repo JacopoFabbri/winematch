@@ -67,7 +67,7 @@ public sealed class ConversationSubService : IConversationSubService
     public async Task<RequiredConversation> RequireAsync(string userId, Guid conversationId, DateTimeOffset now, CancellationToken ct)
     {
         var conversation = await _conversations.FindAsync(conversationId, ct);
-        if (conversation is null || conversation.IsExpiredAt(now))
+        if (conversation is null || conversation.IsExpiredAt(now) || conversation.ClosedAt is not null)
         {
             throw NotFound(conversationId);
         }
@@ -110,6 +110,12 @@ public sealed class ConversationSubService : IConversationSubService
     public async Task<ApplicationTransition> RecordApplicationAsync(Conversation conversation, string senderId, bool hadApplicationMessage, DateTimeOffset now, CancellationToken ct)
     {
         await _conversations.SetLastMessageAsync(conversation.Id, now, ct);
+        if (conversation.EventId is not null)
+        {
+            // Everybody chose to be there: no "wants to talk to you", nothing to make permanent.
+            return ApplicationTransition.None;
+        }
+
         var isStarter = string.Equals(senderId, conversation.StartedBy, StringComparison.Ordinal);
         if (isStarter)
         {

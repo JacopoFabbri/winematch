@@ -14,6 +14,7 @@ public static class ChatLimits
 
     public const int WelcomeMaxBytes = 256 * 1024;
     public const int MaxWelcomesPerCommit = 100;
+    public const int TitleMaxLength = 200;
     public const int StorageKeyMaxLength = 512;
     public const int DefaultMessageLimit = 100;
     public const int MaxMessageLimit = 500;

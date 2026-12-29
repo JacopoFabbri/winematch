@@ -81,16 +81,21 @@ namespace WineMatch.Chat.Repositories.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("DirectKey")
-                        .IsRequired()
                         .HasMaxLength(129)
                         .HasColumnType("character varying(129)");
 
                     b.Property<long>("Epoch")
                         .HasColumnType("bigint");
+
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
@@ -108,9 +113,16 @@ namespace WineMatch.Chat.Repositories.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("DirectKey")
+                        .IsUnique();
+
+                    b.HasIndex("EventId")
                         .IsUnique();
 
                     b.HasIndex("Status", "ExpiresAt");

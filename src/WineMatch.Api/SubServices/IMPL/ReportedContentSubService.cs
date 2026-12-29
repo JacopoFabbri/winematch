@@ -47,15 +47,25 @@ public sealed class ReportedContentSubService : IReportedContentSubService
                 return new ReportedContent(reply.Id.ToString("D"), reply.EventId.ToString("D"), reply.AuthorId, Excerpt(reply.Text));
             case "Chat":
                 var chatId = RequiredId("targetId", targetId);
-                return new ReportedContent(chatId.ToString("D"), null, await OtherParticipantAsync(reporterId, chatId, ct), null);
+                return new ReportedContent(chatId.ToString("D"), null, await ReportedParticipantAsync(reporterId, chatId, parentId, ct), null);
             default:
                 throw Invalid("targetType", FieldErrorCodes.InvalidFormat);
         }
     }
 
-    private async Task<string> OtherParticipantAsync(string reporterId, Guid chatId, CancellationToken ct)
+    /// <summary>
+    /// The other person of a direct chat. In the chat of an event the reporter says who (<c>parentId</c>), also someone
+    /// who already left it.
+    /// </summary>
+    private async Task<string> ReportedParticipantAsync(string reporterId, Guid chatId, string? parentId, CancellationToken ct)
     {
         var chat = await _chat.GetAsync(reporterId, chatId, ct);
+        if (chat.Conversation.EventId is not null)
+        {
+            var reported = await _profiles.GetAsync(RequiredText("parentId", parentId), ct);
+            return string.Equals(reported.UserId, reporterId, StringComparison.Ordinal) ? throw Invalid("parentId", FieldErrorCodes.InvalidFormat) : reported.UserId;
+        }
+
         foreach (var participant in chat.Conversation.Participants)
         {
             if (!string.Equals(participant.UserId, reporterId, StringComparison.Ordinal))

@@ -15,6 +15,9 @@ public interface IPostStoreSubService
     /// <summary>The page of views; a full page carries the cursor of the next one.</summary>
     Task<PostPage> ToPageAsync(IReadOnlyList<Post> posts, int limit, string viewerId, IReadOnlyList<string> hiddenUserIds, CancellationToken ct);
 
+    /// <summary>Takes the tag of the user off the post; null when there was none (or no post).</summary>
+    Task<Post?> UntagAsync(Guid postId, string userId, CancellationToken ct);
+
     /// <summary>Throws POST_NOT_FOUND (404) when the post is not there or the user did not write it.</summary>
     /// <summary>Returns the drink of the deleted post (its post count changes).</summary>
     Task<Guid> DeleteAsync(Guid postId, string authorId, CancellationToken ct);

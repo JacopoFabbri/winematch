@@ -26,6 +26,7 @@ public sealed class EventViewService : IEventViewService
     private readonly IPhotoAccessSubService _access;
     private readonly IDisplayNameSubService _names;
     private readonly IBlockCheckSubService _blocks;
+    private readonly IEventChatSubService _eventChats;
     private readonly IEventsV1Mapper _mapper;
     private readonly TimeProvider _time;
 
@@ -39,6 +40,7 @@ public sealed class EventViewService : IEventViewService
         IPhotoAccessSubService access,
         IDisplayNameSubService names,
         IBlockCheckSubService blocks,
+        IEventChatSubService eventChats,
         IEventsV1Mapper mapper,
         TimeProvider time)
     {
@@ -51,6 +53,7 @@ public sealed class EventViewService : IEventViewService
         _access = access;
         _names = names;
         _blocks = blocks;
+        _eventChats = eventChats;
         _mapper = mapper;
         _time = time;
     }
@@ -85,7 +88,10 @@ public sealed class EventViewService : IEventViewService
 
     public async Task<EventResult> UpdateAsync(string userId, Guid eventId, SaveEventV1Request request, CancellationToken ct)
     {
-        return await ToResultAsync(await _events.UpdateAsync(userId, eventId, _mapper.ToSave(eventId, request, null), ct), userId, ct);
+        var updated = await _events.UpdateAsync(userId, eventId, _mapper.ToSave(eventId, request, null), ct);
+        // The title, the options and the visibility decide the name, the people and the existence of the group chat.
+        await _eventChats.TrySyncAsync(eventId, ct);
+        return await ToResultAsync(updated, userId, ct);
     }
 
     public async Task DeleteAsync(string userId, Guid eventId, CancellationToken ct)

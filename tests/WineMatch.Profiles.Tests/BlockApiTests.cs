@@ -84,9 +84,27 @@ public sealed class BlockApiTests : IClassFixture<ProfilesFactory>
         Assert.Empty(carlaIds!.Blocked);
     }
 
+    [Fact]
+    public async Task SearchByName_FindsTheOthers_NeverYourselfNorABlockedPerson_AndNeedsTwoLetters()
+    {
+        var client = _factory.CreateClient();
+        var (me, zelda, zeldina, anselda) = (await NewProfileAsync("Zelda Io"), await NewProfileAsync("Zelda"), await NewProfileAsync("Zeldina"), await NewProfileAsync("Anzelda"));
+        var (blocked, blocker) = (await NewProfileAsync("Zelda Uno"), await NewProfileAsync("Zelda Due"));
+        await client.PutAsync($"internal/blocks/users/{me}/blocked/{blocked}", null, Ct);
+        await client.PutAsync($"internal/blocks/users/{blocker}/blocked/{me}", null, Ct);
+
+        var found = await client.GetFromJsonAsync<List<ProfileMatch>>($"internal/profiles/users/{me}/search?q=%20zELd%20", Json.Options, Ct);
+        var tooShort = await client.GetFromJsonAsync<List<ProfileMatch>>($"internal/profiles/users/{me}/search?q=z", Json.Options, Ct);
+
+        // Who starts with the text first.
+        Assert.Equal([zelda, zeldina, anselda], found!.Select(m => m.UserId));
+        Assert.Equal("Milano", found![0].CityName);
+        Assert.Empty(tooShort!);
+    }
+
     private async Task<string> NewProfileAsync(string name)
     {
-        var userId = $"{name.ToLowerInvariant()}-{Guid.NewGuid():N}";
+        var userId = $"{name.ToLowerInvariant().Replace(' ', '-')}-{Guid.NewGuid():N}";
         var request = new SaveProfileRequest(name, new DateOnly(1995, 3, 2), null, Milano, null);
         (await _factory.CreateClient().PutAsJsonAsync($"internal/profiles/{userId}", request, Json.Options, Ct)).EnsureSuccessStatusCode();
         return userId;

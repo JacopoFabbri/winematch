@@ -24,6 +24,11 @@ public sealed partial class SocialEventsSubService : ISocialEventsSubService
         }
     }
 
+    public Task UntaggedAsync(Post post, string userId, DateTimeOffset now, CancellationToken ct)
+    {
+        return PublishAsync(new PostUntagged(post.Id, post.AuthorId, userId, now), post.Id, ct);
+    }
+
     public Task LikedAsync(Post post, string likerId, DateTimeOffset now, CancellationToken ct)
     {
         // The author is not told about their own like.

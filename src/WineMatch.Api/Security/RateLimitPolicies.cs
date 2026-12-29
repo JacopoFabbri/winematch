@@ -6,5 +6,6 @@ public static class RateLimitPolicies
     public const string Upload = "upload";
     public const string Export = "export";
     public const string PlaceSearch = "place-search";
+    public const string PeopleSearch = "people-search";
     public const string CspReport = "csp-report";
 }

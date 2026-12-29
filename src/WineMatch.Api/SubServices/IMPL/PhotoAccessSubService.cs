@@ -68,6 +68,11 @@ public sealed class PhotoAccessSubService : IPhotoAccessSubService
         _cache.Set(key, true, CacheDuration);
     }
 
+    public void ForgetPost(string viewerId, Guid postId)
+    {
+        _cache.Remove(new PhotoAccessKey(viewerId, postId));
+    }
+
     public async Task RequireEventPhotoAsync(string viewerId, Guid eventId, Guid photoId, CancellationToken ct)
     {
         var key = new PhotoAccessKey(viewerId, photoId);

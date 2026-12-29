@@ -33,21 +33,29 @@ public sealed class TestAccountEventSeedSubService : ITestAccountEventSeedSubSer
 
     public async Task<EventSeedResult> SeedAsync(string provaUserId, string prova2UserId, CancellationToken ct)
     {
-        var added = await SeedAsync(provaUserId, prova2UserId, SeedEvent.Prova, ct) + await SeedAsync(prova2UserId, provaUserId, SeedEvent.Prova2, ct);
-        return new EventSeedResult(added);
+        var prova = await SeedAsync(provaUserId, prova2UserId, SeedEvent.Prova, ct);
+        var prova2 = await SeedAsync(prova2UserId, provaUserId, SeedEvent.Prova2, ct);
+        return new EventSeedResult(prova.Events + prova2.Events, prova.Moved + prova2.Moved);
     }
 
-    private async Task<int> SeedAsync(string userId, string otherUserId, IReadOnlyList<SeedEvent> events, CancellationToken ct)
+    private async Task<EventSeedResult> SeedAsync(string userId, string otherUserId, IReadOnlyList<SeedEvent> events, CancellationToken ct)
     {
         var profile = await _profiles.GetAsync(userId, ct);
         var city = new EventCityDto(profile.City.OsmId, profile.City.Name, profile.City.CountryCode);
         var added = 0;
+        var moved = 0;
         foreach (var item in events)
         {
-            if (!await ExistsAsync(item.Id, userId, ct))
+            var existing = await FindAsync(item.Id, userId, ct);
+            if (existing is null)
             {
                 await CreateAsync(userId, item, city, ct);
                 added++;
+            }
+            else if ((existing.EndsAt ?? existing.StartsAt) < _time.GetUtcNow())
+            {
+                await MoveAheadAsync(userId, item, existing, ct);
+                moved++;
             }
 
             // Also when the event was there already: an invitation lost to an earlier failure is added now.
@@ -57,14 +65,13 @@ public sealed class TestAccountEventSeedSubService : ITestAccountEventSeedSubSer
             }
         }
 
-        return added;
+        return new EventSeedResult(added, moved);
     }
 
     private async Task CreateAsync(string userId, SeedEvent item, EventCityDto city, CancellationToken ct)
     {
         var stored = await _photos.StoreEventPhotoAsync(item.Id, item.PhotoId, _placeholders.CreatePng(PhotoWidth, PhotoHeight, item.Hue), ct);
-        var day = _time.GetUtcNow().UtcDateTime.Date.AddDays(item.DaysAhead).AddHours(StartHour);
-        var startsAt = new DateTimeOffset(day, TimeSpan.Zero);
+        var startsAt = NextStart(item);
         var options = new EventOptionsDto(item.Answers, item.GuestListVisible, item.GuestsCanInvite, false);
         var request = new SaveEventDto(
             item.Id,
@@ -81,16 +88,29 @@ public sealed class TestAccountEventSeedSubService : ITestAccountEventSeedSubSer
         await _events.CreateAsync(userId, request, ct);
     }
 
-    private async Task<bool> ExistsAsync(Guid eventId, string userId, CancellationToken ct)
+    /// <summary>Only the dates change: what the account edited since the first seed stays.</summary>
+    private async Task MoveAheadAsync(string userId, SeedEvent item, EventDto existing, CancellationToken ct)
+    {
+        var startsAt = NextStart(item);
+        var endsAt = startsAt + (existing.EndsAt - existing.StartsAt);
+        var request = new SaveEventDto(existing.Id, existing.Title, existing.Description, startsAt, endsAt, existing.Visibility, existing.City, existing.Place, existing.Options, existing.SourceUrl, null);
+        await _events.UpdateAsync(userId, existing.Id, request, ct);
+    }
+
+    private DateTimeOffset NextStart(SeedEvent item)
+    {
+        return new DateTimeOffset(_time.GetUtcNow().UtcDateTime.Date.AddDays(item.DaysAhead).AddHours(StartHour), TimeSpan.Zero);
+    }
+
+    private async Task<EventDto?> FindAsync(Guid eventId, string userId, CancellationToken ct)
     {
         try
         {
-            await _events.GetAsync(eventId, userId, ct);
-            return true;
+            return await _events.GetAsync(eventId, userId, ct);
         }
         catch (WineMatchException ex) when (ex.Code == ErrorCodes.EventNotFound)
         {
-            return false;
+            return null;
         }
     }
 }

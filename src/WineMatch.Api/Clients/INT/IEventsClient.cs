@@ -40,6 +40,9 @@ public interface IEventsClient
     /// <summary>Throws EVENT_NOT_FOUND and EVENT_GUESTS_PRIVATE.</summary>
     Task<GuestListDto> ListGuestsAsync(Guid eventId, string viewerId, CancellationToken ct);
 
+    /// <summary>Who belongs in the group chat of the event. Throws EVENT_NOT_FOUND.</summary>
+    Task<EventChatMembersDto> ListChatMembersAsync(Guid eventId, CancellationToken ct);
+
     Task<InvitationPageDto> ListInvitationsAsync(string userId, int? page, int? pageSize, CancellationToken ct);
 
     Task<IReadOnlyList<EventDto>> ListInvitableAsync(string userId, CancellationToken ct);

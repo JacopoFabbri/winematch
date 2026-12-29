@@ -19,6 +19,11 @@ public sealed class SocialV1Mapper : ISocialV1Mapper
         return new FollowCountsResult(counts.Followers, counts.Following, isMe ? counts.Requests : null);
     }
 
+    public ProfileMatchResult ToMatch(ProfileMatchDto match)
+    {
+        return new ProfileMatchResult(match.UserId, match.DisplayName, match.CityName);
+    }
+
     public FollowUserResult ToFollowUser(FollowUserDto user)
     {
         return new FollowUserResult(user.UserId, user.DisplayName, user.Since);

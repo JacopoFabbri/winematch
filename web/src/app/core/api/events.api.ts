@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   EventAnswer,
+  EventChat,
   EventCursor,
   EventListPage,
   EventPage,
@@ -95,6 +96,15 @@ export class EventsApi {
 
   guests(eventId: string): Promise<{ readonly items: readonly Guest[] }> {
     return firstValueFrom(this.http.get<{ readonly items: readonly Guest[] }>(`${EVENTS}/${eventId}/guests`));
+  }
+
+  chat(eventId: string): Promise<EventChat> {
+    return firstValueFrom(this.http.get<EventChat>(`${EVENTS}/${eventId}/chat`));
+  }
+
+  /** Only the organizer; the chat already open is returned as it is. */
+  openChat(eventId: string): Promise<EventChat> {
+    return firstValueFrom(this.http.post<EventChat>(`${EVENTS}/${eventId}/chat`, null));
   }
 
   comments(eventId: string, page = 1): Promise<CommentPage> {

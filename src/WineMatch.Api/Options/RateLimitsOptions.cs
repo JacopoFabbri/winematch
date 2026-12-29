@@ -29,6 +29,10 @@ public sealed class RateLimitsOptions
     [Range(1, 1_000_000)]
     public int PlaceSearchesPerMinute { get; set; } = 60;
 
+    /// <summary>Searches of a user by name: low, so nobody lists the users letter by letter.</summary>
+    [Range(1, 1_000_000)]
+    public int PeopleSearchesPerMinute { get; set; } = 30;
+
     /// <summary>Content-Security-Policy reports of a network: open to anyone, each one is a log line.</summary>
     [Range(1, 1_000_000)]
     public int CspReportsPerMinute { get; set; } = 60;

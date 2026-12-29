@@ -50,6 +50,13 @@ public sealed class InternalPostsController : ControllerBase
         return _posts.GetAsync(postId, viewerId, ct);
     }
 
+    [HttpDelete("posts/{postId:guid}/tags/{userId}")]
+    public async Task<IActionResult> Untag(Guid postId, string userId, CancellationToken ct)
+    {
+        await _posts.UntagAsync(postId, userId, ct);
+        return NoContent();
+    }
+
     [HttpPut("posts/{postId:guid}/likes/{userId}")]
     public Task<LikeState> Like(Guid postId, string userId, CancellationToken ct)
     {

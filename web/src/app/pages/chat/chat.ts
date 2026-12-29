@@ -26,6 +26,12 @@ import { UnreadCounts } from '../../core/live/unread-counts';
 const TYPING_SEND_MS = 3000;
 const TYPING_SHOWN_MS = 6000;
 
+/**
+ * When the people of an event chat change, every open page could add or remove them: each waits a random time up to
+ * this, so the first one does it and the others only follow.
+ */
+const GROUP_SYNC_SPREAD_MS = 3000;
+
 /** The last messages sent with a report of the chat, within the size the server keeps. */
 const EVIDENCE_MESSAGES = 30;
 const MAX_EVIDENCE = 20000;
@@ -49,6 +55,7 @@ export class Chat implements OnInit, OnDestroy {
   private readonly days = new Intl.DateTimeFormat(inject(LanguageService).current, { dateStyle: 'medium' });
   private readonly loadingPhotos = new Set<string>();
   private typingTimer: ReturnType<typeof setTimeout> | null = null;
+  private groupTimer: ReturnType<typeof setTimeout> | null = null;
   private lastTypingSent = 0;
 
   readonly chatId = input.required<string>();
@@ -63,7 +70,8 @@ export class Chat implements OnInit, OnDestroy {
   protected readonly error = signal<string | null>(null);
   protected readonly sending = signal(false);
   protected readonly draft = signal('');
-  protected readonly typing = signal(false);
+  /** Who is typing; null: nobody. */
+  protected readonly typing = signal<string | null>(null);
   protected readonly photos = signal<ReadonlyMap<string, string>>(new Map());
   protected readonly notice = signal<string | null>(null);
   protected readonly safety = signal<ChatSafety | null>(null);
@@ -75,12 +83,20 @@ export class Chat implements OnInit, OnDestroy {
   private readonly moderation = inject(ModerationApi);
   private readonly router = inject(Router);
 
-  protected readonly other = computed(() => this.chat()?.participants.find((p) => p.userId !== this.me) ?? null);
-  protected readonly title = computed(() => this.other()?.displayName ?? $localize`:@@chat.deletedProfile:Profilo eliminato`);
+  /** The chat of an event: more people, no safety code, no "Letto". */
+  protected readonly isGroup = computed(() => !!this.chat()?.eventId);
+  /** Only in a chat of two. */
+  protected readonly other = computed(() => (this.isGroup() ? null : (this.chat()?.participants.find((p) => p.userId !== this.me) ?? null)));
+  protected readonly title = computed(() => this.titleOf(this.chat()));
+  /** Without the messages of who blocked, or was blocked by, the user. */
+  protected readonly visible = computed(() => {
+    const hidden = new Set(this.chat()?.participants.filter((x) => x.hidden).map((x) => x.userId));
+    return hidden.size ? this.messages().filter((m) => !hidden.has(m.senderUserId)) : this.messages();
+  });
   protected readonly subtitle = computed(() => this.subtitleOf(this.chat()));
   /** The newest own message the other person has read: "Letto" goes under it. */
   protected readonly lastReadOwnSeq = computed(() => this.lastReadOwn());
-  protected readonly typingLabel = computed(() => $localize`:@@chat.typing:${this.title()}:name: sta scrivendo…`);
+  protected readonly typingLabel = computed(() => $localize`:@@chat.typing:${this.nameOf(this.typing())}:name: sta scrivendo…`);
 
   constructor() {
     const destroyed = inject(DestroyRef);
@@ -114,6 +130,9 @@ export class Chat implements OnInit, OnDestroy {
     if (this.typingTimer) {
       clearTimeout(this.typingTimer);
     }
+    if (this.groupTimer) {
+      clearTimeout(this.groupTimer);
+    }
 
     for (const url of this.photos().values()) {
       URL.revokeObjectURL(url);
@@ -126,6 +145,19 @@ export class Chat implements OnInit, OnDestroy {
 
   protected photoOf(message: StoredMessage): ChatPhoto | null {
     return message.content?.t === 'photo' ? message.content : null;
+  }
+
+  /** The name of a participant; who left the chat of an event is no longer known by name. */
+  protected nameOf(userId: string | null): string {
+    const person = this.chat()?.participants.find((x) => x.userId === userId);
+    if (person) {
+      return person.displayName ?? $localize`:@@chat.deletedProfile:Profilo eliminato`;
+    }
+    return $localize`:@@chat.formerMember:Non è più nella chat`;
+  }
+
+  protected isMember(userId: string): boolean {
+    return this.chat()?.participants.some((x) => x.userId === userId && x.displayName !== null) ?? false;
   }
 
   protected timeOf(message: StoredMessage): string {
@@ -197,14 +229,16 @@ export class Chat implements OnInit, OnDestroy {
   }
 
   private async onLive(event: LiveEvent): Promise<void> {
-    if (event.type === 'typing' && event.userId !== this.me) {
-      this.showTyping();
+    if (event.type === 'typing' && event.userId && event.userId !== this.me) {
+      if (!this.chat()?.participants.some((x) => x.userId === event.userId && x.hidden)) {
+        this.showTyping(event.userId);
+      }
       return;
     }
 
     if (event.type === 'message') {
       if (event.userId !== this.me) {
-        this.typing.set(false);
+        this.typing.set(null);
       }
 
       await this.sync().catch(() => undefined);
@@ -213,8 +247,33 @@ export class Chat implements OnInit, OnDestroy {
 
     if (event.type === 'read' || event.type === 'chat') {
       // Read receipts and the switch to a permanent chat are in the chat itself.
-      await this.applyDetail(await this.api.get(this.chatId()));
+      try {
+        await this.applyDetail(await this.api.get(this.chatId()));
+      } catch (error) {
+        // Out of the chat of the event (the answer changed, the option was turned off), or a chat deleted meanwhile.
+        this.error.set(errorMessageOf(error));
+        return;
+      }
+      if (event.type === 'chat' && this.isGroup()) {
+        this.syncGroupSoon();
+      }
     }
+  }
+
+  private syncGroupSoon(): void {
+    if (this.groupTimer) {
+      clearTimeout(this.groupTimer);
+    }
+
+    this.groupTimer = setTimeout(() => void this.sync().catch(() => undefined), Math.random() * GROUP_SYNC_SPREAD_MS);
+  }
+
+  private titleOf(chat: ChatModel | null): string {
+    if (chat?.eventId) {
+      return chat.title ?? $localize`:@@chat.eventChat:Chat dell'evento`;
+    }
+
+    return this.other()?.displayName ?? $localize`:@@chat.deletedProfile:Profilo eliminato`;
   }
 
   /** The chat, and the events sent in it (one that was deleted, or is no longer visible, is left out). */
@@ -248,6 +307,10 @@ export class Chat implements OnInit, OnDestroy {
   }
 
   private async checkSafety(): Promise<void> {
+    if (this.isGroup()) {
+      // It changes with every person who enters or leaves: a warning each time would teach to ignore it.
+      return;
+    }
     // Not being able to compute it must not stop the chat; the last known one stays on the screen.
     this.safety.set(await this.engine.safety(this.chatId()).catch(() => this.safety()));
   }
@@ -298,16 +361,20 @@ export class Chat implements OnInit, OnDestroy {
     }
   }
 
-  private showTyping(): void {
-    this.typing.set(true);
+  private showTyping(userId: string): void {
+    this.typing.set(userId);
     if (this.typingTimer) {
       clearTimeout(this.typingTimer);
     }
 
-    this.typingTimer = setTimeout(() => this.typing.set(false), TYPING_SHOWN_MS);
+    this.typingTimer = setTimeout(() => this.typing.set(null), TYPING_SHOWN_MS);
   }
 
   private subtitleOf(chat: ChatModel | null): string {
+    if (chat?.eventId) {
+      return $localize`:@@chat.groupSubtitle:Cifrata end-to-end · nella chat: ${chat.participants.length}:count:`;
+    }
+
     if (!chat || chat.status === 'Permanent') {
       return $localize`:@@chat.e2e:Cifrata end-to-end`;
     }
@@ -344,6 +411,12 @@ export class Chat implements OnInit, OnDestroy {
       return;
     }
     this.reportSubject.set({ targetType: 'Chat', targetId: this.chatId(), evidence: this.evidence() });
+    this.reportOpen.set(true);
+  }
+
+  /** In the chat of an event the person reported is the one who wrote the message. */
+  protected reportMember(userId: string): void {
+    this.reportSubject.set({ targetType: 'Chat', targetId: this.chatId(), parentId: userId, evidence: this.evidence() });
     this.reportOpen.set(true);
   }
 

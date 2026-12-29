@@ -85,6 +85,11 @@ public sealed class EventsClient : DownstreamClient, IEventsClient
         return GetAsync<GuestListDto>(Event(eventId) + "/guests?viewerId=" + Uri.EscapeDataString(viewerId), ct);
     }
 
+    public Task<EventChatMembersDto> ListChatMembersAsync(Guid eventId, CancellationToken ct)
+    {
+        return GetAsync<EventChatMembersDto>(Event(eventId) + "/chat-members", ct);
+    }
+
     public Task<InvitationPageDto> ListInvitationsAsync(string userId, int? page, int? pageSize, CancellationToken ct)
     {
         return GetAsync<InvitationPageDto>(User(userId) + "/invitations?" + Page(page, pageSize).TrimStart('&'), ct);

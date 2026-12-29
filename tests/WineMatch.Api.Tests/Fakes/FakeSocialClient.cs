@@ -39,13 +39,27 @@ public sealed class FakeSocialClient : ISocialClient
         lock (_posts)
         {
             var post = _posts.Find(p => p.Id == postId);
-            if (post is null || !_profiles.CanSee(viewerId, post.AuthorId))
+            if (post is null || (!_profiles.CanSee(viewerId, post.AuthorId) && !post.TaggedUserIds.Contains(viewerId)))
             {
                 throw new WineMatchException(ErrorCodes.PostNotFound, "missing", StatusCodes.Status404NotFound);
             }
 
             return Task.FromResult(post);
         }
+    }
+
+    public Task UntagAsync(Guid postId, string userId, CancellationToken ct)
+    {
+        lock (_posts)
+        {
+            var index = _posts.FindIndex(p => p.Id == postId);
+            if (index >= 0)
+            {
+                _posts[index] = _posts[index] with { TaggedUserIds = _posts[index].TaggedUserIds.Where(u => u != userId).ToList() };
+            }
+        }
+
+        return Task.CompletedTask;
     }
 
     public Task DeletePostAsync(string userId, Guid postId, CancellationToken ct)

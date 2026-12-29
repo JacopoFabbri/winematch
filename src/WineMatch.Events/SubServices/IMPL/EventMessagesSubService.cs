@@ -51,7 +51,7 @@ public sealed partial class EventMessagesSubService : IEventMessagesSubService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // The change is saved: only the notification is lost.
+            // The change is saved: the notification is lost, the group chat is put right the next time someone opens the event.
             LogPublishFailed(ex, typeof(T).Name);
         }
     }

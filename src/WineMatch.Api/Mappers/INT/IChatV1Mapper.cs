@@ -1,3 +1,4 @@
+using WineMatch.Api.Models.Blocks;
 using WineMatch.Api.Models.Chat;
 using WineMatch.Api.Models.V1;
 
@@ -22,8 +23,11 @@ public interface IChatV1Mapper
 
     ChatWelcomeResult ToWelcome(ChatWelcomeDto welcome);
 
-    /// <summary><paramref name="names"/>: display name per user id; a missing one is a deleted profile.</summary>
-    ChatResult ToChat(ConversationDto conversation, IReadOnlyDictionary<string, string> names);
+    /// <summary>
+    /// <paramref name="names"/>: display name per user id; a missing one is a deleted profile.
+    /// <paramref name="blocked"/>: the users kept away from the viewer.
+    /// </summary>
+    ChatResult ToChat(ConversationDto conversation, IReadOnlyDictionary<string, string> names, BlockSet blocked);
 
     ChatMessageListResult ToMessages(ChatMessageListDto messages);
 

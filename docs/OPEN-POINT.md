@@ -1,6 +1,6 @@
 # WineMatch — piano per chiudere gli open point
 
-> **Stato (29/12/2026):** sezione 2 chiusa e sezione 3 decisa (opzione A per tutti i punti; nella 3 restano aperti 3.2 e 3.7), 1.3 fatto, 1.4 in Report-Only, parte tecnica di 1.2 fatta. Raccolta di tutti gli open point di `PIANO.md` (fasi 4-10) e di quelli emersi dopo, divisi
+> **Stato (29/12/2026):** sezioni 2 e 4 chiuse e sezione 3 decisa (opzione A per tutti i punti; nella 3 restano aperti 3.2 e 3.7), 1.3 fatto, 1.4 in Report-Only, parte tecnica di 1.2 fatta. Raccolta di tutti gli open point di `PIANO.md` (fasi 4-10) e di quelli emersi dopo, divisi
 > per tema. Per ognuno: le opzioni e quella consigliata (**★**). Le decisioni spettano all'utente: niente si
 > implementa finché non è scelto. Dopo la scelta, il punto si sposta in `PIANO.md` come fatto o come regola.
 
@@ -162,34 +162,49 @@ Si toglie la soppressione quando l'API diventa stabile: controllo a ogni aggiorn
 
 ## 4. Social ed eventi
 
-### 4.1 Avatar nei commenti, tag ed eventi — P2
-Oggi iniziali (l'avatar è una foto personale).
-- **A ★** Lasciare le iniziali (prudente).
-- **B** Avatar visibile a tutti come scelta dell'utente nel profilo ("il mio avatar è pubblico").
+Scelta dell'utente (29/12/2026): opzione A per tutti i punti. Le parti "da confermare" sono default scelti durante lo
+sviluppo, reversibili.
 
-### 4.2 Tag dopo la fine del follow — P3
-- **A ★** Il tag resta; il taggato può togliersi dal post.
-- **B** Il tag sparisce quando finisce il follow.
+### ~~4.1 Avatar nei commenti, tag ed eventi~~ → ✅ restano le iniziali (29/12/2026, opzione A)
 
-### 4.3 Liste follower/seguiti degli altri — P3
-- **A ★** Restano nascoste (solo i numeri).
-- **B** Visibili ai follower accettati.
+### ~~4.2 Tag dopo la fine del follow~~ → ✅ fatto (29/12/2026, opzione A)
+Il tag resta; chi è taggato ha "Togliti dal post" nella pagina del post (`DELETE api/v1/posts/{id}/tags/me`). Sparisce
+anche la sua notifica del tag; se vedeva il post solo grazie al tag, non lo vede più.
+**Da confermare:** l'autore non viene avvisato.
 
-### 4.4 Chat di gruppo degli eventi — P2
-L'opzione si salva ma la chat non c'è.
-- **A ★** Gruppo MLS dei partecipanti "Partecipo", aperto dall'organizzatore.
-- **B** Togliere l'opzione finché non serve.
+### ~~4.3 Liste follower/seguiti degli altri~~ → ✅ restano nascoste (29/12/2026, opzione A)
 
-### 4.5 Inoltro di un evento solo a chi segui — P3
-- **A ★** Aggiungere la ricerca per nome.
-- **B** Lasciare così.
+### ~~4.4 Chat di gruppo degli eventi~~ → ✅ fatta (29/12/2026, opzione A)
+Un gruppo MLS per evento. Con l'opzione accesa (servono anche le risposte) l'organizzatore la apre dalla pagina
+dell'evento (`POST api/v1/events/{id}/chat`); chi risponde "Partecipo" entra, chi cambia risposta esce. Chat conserva le
+persone che Events indica: il gateway le allinea a ogni risposta (`EventAnswered`), a ogni modifica dell'evento e quando
+si apre la pagina dell'evento. Le chiavi le cambia il primo browser di un partecipante che apre la chat: chi è uscito
+non riceve più nulla dal server già da subito. Chi entra legge solo da quel momento.
+**Da confermare:**
+- al massimo 50 persone, organizzatore compreso (`Chat__MaxEventParticipants`, fino a 200): oltre, "al completo", e il
+  posto libero va al primo che ha risposto. La chat a due non cambia;
+- nessuna email né push per i messaggi del gruppo: solo il conteggio dei non letti;
+- niente "Letto", codice di sicurezza e avvisi nel gruppo: cambierebbero a ogni entrata o uscita;
+- spegnere l'opzione (o le risposte) nasconde la chat senza cancellarla; eliminare l'evento, o l'account
+  dell'organizzatore, la cancella. La chat resta dopo la fine dell'evento;
+- tra persone bloccate il gruppo resta visibile e il browser nasconde i messaggi dell'altro, nei due sensi;
+- la segnalazione parte dal messaggio e riguarda chi l'ha scritto;
+- con l'account cancellato di un partecipante spariscono dal server i suoi messaggi e le sue foto; chi li aveva già letti
+  li conserva nel suo browser.
 
-### 4.6 Eventi d'esempio che invecchiano — P3
-- **A ★** Il seed sposta le date degli eventi d'esempio passati a 2-3 settimane dopo, a ogni avvio.
+### ~~4.5 Inoltro di un evento solo a chi segui~~ → ✅ ricerca per nome (29/12/2026, opzione A)
+In "Invita qualcuno": prima le persone che segui, poi "Cerca una persona per nome" (`GET api/v1/profiles/search?q=`),
+da 2 lettere, al più 20 risultati con nome e città.
+**Da confermare:** ogni profilo si trova per nome, tranne chi è bloccato (nei due sensi) o sospeso; non c'è
+un'opzione per non farsi trovare e la pagina privacy non ne parla ancora.
 
-### 4.7 Import da Instagram/Facebook — P3
-Spesso le pagine rispondono solo a utenti autenticati.
-- **A ★** Lasciare (si compila a mano); messaggio chiaro quando non si trova nulla.
+### ~~4.6 Eventi d'esempio che invecchiano~~ → ✅ fatto (29/12/2026, opzione A)
+Il seed sposta avanti di 2-3 settimane le date degli eventi d'esempio passati; il resto dell'evento, risposte e
+commenti compresi, non cambia. Vale a ogni avvio dove gli account di prova sono configurati; in produzione, quando si
+richiama l'endpoint admin del seed.
+
+### ~~4.7 Import da Instagram/Facebook~~ → ✅ resta a mano (29/12/2026, opzione A)
+Quando il link non dà nulla, il modulo spiega perché e cosa fare; il link resta nell'evento.
 
 ## 5. Infrastruttura
 
@@ -206,6 +221,7 @@ Rate limiter di ASP.NET Core, numeri in Options (`RateLimits__*`), contatori in 
 | Caricamenti (foto di profilo, post, eventi, etichette, allegati) | utente | 30 al minuto |
 | Esportazione dei dati | utente | 5 all'ora |
 | Ricerca di città e locali | utente | 60 al minuto |
+| Ricerca di persone per nome | utente | 30 al minuto |
 | Report CSP | rete | 60 al minuto |
 
 Oltre: 429 `RATE_LIMITED` con `Retry-After` e `retryAfterSeconds`; il login torna a `/login?error=RATE_LIMITED`. I
@@ -251,5 +267,5 @@ maniglia; ↑/↓ restano per la tastiera.
 1. **Subito:** ~~1.6~~, ~~6.1~~ fatti; 5.6 da fare a mano (vedi sopra).
 2. **Prima del lancio:** ~~1.3~~ fatto; 1.4 in Report-Only (resta il passaggio a bloccante); ~~1.1~~ fatto; 1.2 aspetta i dati
    del titolare; ~~1.5~~ deciso (file in locale); ~~5.7~~ fatto.
-3. **Dopo il lancio:** 2.1, 2.3, ~~3.1~~, 4.4, ~~5.2~~, ~~5.3~~.
+3. **Dopo il lancio:** 2.1, 2.3, ~~3.1~~, ~~4.4~~, ~~5.2~~, ~~5.3~~.
 4. **Quando serve:** tutto il resto (P3).

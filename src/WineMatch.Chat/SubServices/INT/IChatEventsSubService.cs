@@ -18,5 +18,7 @@ public interface IChatEventsSubService
     /// <summary>Only to <paramref name="audience"/>: "is typing" may be off.</summary>
     Task TypingAsync(RequiredConversation chat, string userId, IReadOnlyList<string> audience, DateTimeOffset now, CancellationToken ct);
 
+    Task MembersChangedAsync(MembersChange change, DateTimeOffset now, CancellationToken ct);
+
     Task RemovedAsync(RemovedConversation removed, DateTimeOffset now, CancellationToken ct);
 }

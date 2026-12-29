@@ -10,6 +10,9 @@ public interface IProfileService
     /// <summary>Creates or replaces the profile. Throws <c>VALIDATION_FAILED</c> with the <c>problems</c>.</summary>
     Task<ProfileView> SaveAsync(string userId, SaveProfileRequest request, CancellationToken ct);
 
+    /// <summary>A few users by name, for the viewer: empty for a text too short. See <c>IProfileSearchSubService</c>.</summary>
+    Task<IReadOnlyList<ProfileMatch>> SearchAsync(string viewerId, string? text, CancellationToken ct);
+
     Task<UserDataDeletion> DeleteUserDataAsync(string userId, CancellationToken ct);
 
     /// <summary>Idempotent: loads profile and card of Prova and Prova2 where missing.</summary>

@@ -87,6 +87,27 @@ public sealed class EventGuestSubService : IEventGuestSubService
         return state.Response is null ? Task.FromResult(false) : _guests.DeleteResponseAsync(state.Event.Id, userId, ct);
     }
 
+    public async Task<EventChatMembers> ListChatMembersAsync(SocialEvent item, CancellationToken ct)
+    {
+        var invited = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var invitation in await _guests.ListInvitationsAsync(item.Id, ct))
+        {
+            invited.Add(invitation.InviteeId);
+        }
+
+        var members = new List<string>();
+        foreach (var response in await _guests.ListResponsesAsync(item.Id, ct))
+        {
+            // An event turned private after the answer is no longer seen by who was not invited.
+            if (response.Answer == EventAnswer.Going && EventRules.CanSee(item, response.UserId, invited.Contains(response.UserId)))
+            {
+                members.Add(response.UserId);
+            }
+        }
+
+        return new EventChatMembers(item.OrganizerId, item.Title, item.AnswersEnabled && item.GroupChat, members);
+    }
+
     public async Task<GuestList> ListGuestsAsync(ViewerState state, string viewerId, CancellationToken ct)
     {
         var item = state.Event;

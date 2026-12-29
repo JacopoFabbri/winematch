@@ -72,11 +72,12 @@ class FakeEngine {
 
 class FakeChatApi {
   read = 0;
+  chat: ChatModel = CHAT;
   typing = 0;
   typingIndicators = true;
 
   get(): Promise<ChatDetail> {
-    return Promise.resolve({ chat: CHAT, devices: [] });
+    return Promise.resolve({ chat: this.chat, devices: [] });
   }
 
   markRead(): Promise<void> {
@@ -183,5 +184,47 @@ describe('Chat', () => {
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Questo browser è nuovo per questa chat');
     expect((fixture.nativeElement as HTMLElement).querySelector('textarea')!.disabled).toBe(false);
+  });
+
+  it('the chat of an event: names on the messages, nothing of who is blocked, reports by person, new people synced', async () => {
+    const engine = new FakeEngine();
+    engine.code = { code: '1'.repeat(60), changed: true, verified: false };
+    engine.list = [
+      message(1, 'anna', { t: 'text', body: 'da Anna' }, '2026-12-01T10:00:00Z'),
+      message(2, 'bruno', { t: 'text', body: 'da Bruno' }, '2026-12-01T10:00:30Z'),
+      message(3, 'gone', { t: 'text', body: 'da chi è uscito' }, '2026-12-01T10:02:00Z'),
+    ];
+    const api = new FakeChatApi();
+    api.chat = {
+      ...CHAT,
+      status: 'Permanent',
+      eventId: 'e1',
+      title: 'Festa del Barolo',
+      participants: [...CHAT.participants, { userId: 'bruno', displayName: 'Bruno', lastReadAt: null, hidden: true }],
+    };
+    const live = new Subject<LiveEvent>();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const synced = vi.spyOn(engine, 'sync');
+    const fixture = await open(engine, api, live);
+    const element = fixture.nativeElement as HTMLElement;
+    const page = fixture.componentInstance as unknown as { reportSubject(): { parentId?: string } | null };
+
+    expect(element.textContent).toContain('Festa del Barolo');
+    expect(element.querySelector('a[href="/events/e1"]')).not.toBeNull();
+    expect([...element.querySelectorAll('ol li')].map((li) => li.querySelector('a, small')?.textContent?.trim())).toEqual(['Anna', 'Non è più nella chat']);
+    expect(element.textContent).not.toContain('da Bruno');
+    expect(element.textContent).not.toContain('codice di sicurezza');
+    expect(element.textContent).not.toContain('Blocca');
+
+    const reports = [...element.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Segnala');
+    expect(reports).toHaveLength(1);
+    reports[0].click();
+    expect(page.reportSubject()?.parentId).toBe('anna');
+
+    live.next({ type: 'chat', chatId: 'c1', seq: null, userId: null, notificationId: null, at: '' });
+    await settle();
+    await settle();
+    expect(synced).toHaveBeenCalledTimes(2);
+    random.mockRestore();
   });
 });

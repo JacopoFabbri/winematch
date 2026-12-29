@@ -21,6 +21,7 @@ import { CHAT_LOCK, CHAT_STORE_FACTORY, ChatLock, ChatStore, StoredDevice, Store
 /** The Chat service in memory: epochs, per-device welcomes, single-use key packages. */
 class FakeServer {
   private nextSeq = 1;
+  private readonly stale = new Map<string, readonly string[]>();
   readonly devices: ChatDevice[] = [];
   readonly packages = new Map<string, { userId: string; upload: KeyPackageUpload }[]>();
   readonly welcomes = new Map<string, ChatWelcome[]>();
@@ -54,6 +55,24 @@ class FakeServer {
     return api as ChatApi;
   }
 
+  /** What the gateway does when somebody answers the event: these are the people now. */
+  setPeople(chatId: string, users: readonly string[]): void {
+    const entry = this.chats.get(chatId)!;
+    entry.chat = { ...entry.chat, participants: users.map((userId) => ({ userId, displayName: userId, lastReadAt: null })) };
+  }
+
+  /** The next read of the chat by that user has these people: an answer on its way while they changed. */
+  staleOnce(chatId: string, userId: string, users: readonly string[]): void {
+    this.stale.set(`${chatId}/${userId}`, users);
+  }
+
+  startForEvent(organizer: string, others: readonly string[]): string {
+    const id = this.start(organizer, organizer);
+    this.chats.get(id)!.chat = { ...this.chats.get(id)!.chat, status: 'Permanent', eventId: 'e1', title: 'Festa' };
+    this.setPeople(id, [organizer, ...others]);
+    return id;
+  }
+
   start(from: string, to: string): string {
     const id = crypto.randomUUID();
     const chat: Chat = {
@@ -82,7 +101,9 @@ class FakeServer {
 
   private detail(userId: string, chatId: string): ChatDetail {
     const entry = this.require(userId, chatId);
-    const users = entry.chat.participants.map((p) => p.userId);
+    const stale = this.stale.get(`${chatId}/${userId}`);
+    this.stale.delete(`${chatId}/${userId}`);
+    const users = stale ?? entry.chat.participants.map((p) => p.userId);
     return { chat: entry.chat, devices: this.devices.filter((d) => users.includes(d.userId)) };
   }
 
@@ -335,7 +356,8 @@ describe('ChatEngine (MLS end to end)', () => {
     await brunoPhone.sync(chat);
 
     expect(texts(await bruno.messages(chat))).toEqual(['a tutti', 'solo Bruno']);
-    expect(texts(await brunoPhone.messages(chat))).toEqual(['a tutti', null]);
+    // Taken out: what follows is not for this browser, and is not shown as unreadable either.
+    expect(texts(await brunoPhone.messages(chat))).toEqual(['a tutti']);
   }, 30000);
 
   it('the safety code is the same on both sides, and one more device changes it until it is acknowledged', async () => {
@@ -366,5 +388,110 @@ describe('ChatEngine (MLS end to end)', () => {
 
     await anna.acknowledgeSafety(chat, second!.code, false);
     expect(await anna.safety(chat)).toEqual({ code: second!.code, changed: false, verified: false });
+  }, 30000);
+
+  it('a group made again does not lose what the others had not read yet', async () => {
+    const server = new FakeServer();
+    const anna = browser(server, 'anna');
+    const bruno = browser(server, 'bruno');
+    await anna.ready();
+    await bruno.ready();
+    const chat = server.start('anna', 'bruno');
+    await anna.send(chat, { t: 'text', body: 'uno' });
+    await bruno.sync(chat);
+    await anna.send(chat, { t: 'text', body: 'non ancora letto' });
+
+    // Anna writes from a new browser before anybody added it: it makes the group again.
+    const phone = browser(server, 'anna');
+    await phone.send(chat, { t: 'text', body: 'dal telefono' });
+    await bruno.sync(chat);
+
+    expect(texts(await bruno.messages(chat))).toEqual(['uno', 'non ancora letto', 'dal telefono']);
+  }, 30000);
+
+  it('the chat of an event: who enters reads from then on, who leaves reads nothing more, and can come back', async () => {
+    const server = new FakeServer();
+    const host = browser(server, 'host');
+    const anna = browser(server, 'anna');
+    const bruno = browser(server, 'bruno');
+    const carla = browser(server, 'carla');
+    for (const engine of [host, anna, bruno, carla]) {
+      await engine.ready();
+    }
+    const chat = server.startForEvent('host', ['anna', 'bruno']);
+    await host.send(chat, { t: 'text', body: 'benvenuti' });
+    await anna.sync(chat);
+    await bruno.sync(chat);
+
+    server.setPeople(chat, ['host', 'anna', 'bruno', 'carla']);
+    await anna.sync(chat);
+    await anna.send(chat, { t: 'text', body: 'ciao Carla' });
+    expect(await carla.sync(chat)).toBe('ready');
+    expect(texts(await carla.messages(chat))).toEqual(['ciao Carla']);
+
+    server.setPeople(chat, ['host', 'anna', 'carla']);
+    await expect(bruno.sync(chat)).rejects.toThrow();
+    await carla.send(chat, { t: 'text', body: 'senza Bruno' });
+    await host.sync(chat);
+    await anna.sync(chat);
+    expect(texts(await host.messages(chat))).toEqual(['benvenuti', 'ciao Carla', 'senza Bruno']);
+    expect(texts(await anna.messages(chat))).toEqual(['benvenuti', 'ciao Carla', 'senza Bruno']);
+
+    server.setPeople(chat, ['host', 'anna', 'carla', 'bruno']);
+    await host.sync(chat);
+    await host.send(chat, { t: 'text', body: 'bentornato' });
+    expect(await bruno.sync(chat)).toBe('ready');
+    await bruno.send(chat, { t: 'text', body: 'eccomi' });
+    await carla.sync(chat);
+    // "senza Bruno" was sent while he was out: neither readable nor listed as unreadable.
+    expect(texts(await bruno.messages(chat))).toEqual(['benvenuti', 'ciao Carla', 'bentornato', 'eccomi']);
+    expect(texts(await carla.messages(chat))).toEqual(['ciao Carla', 'senza Bruno', 'bentornato', 'eccomi']);
+  }, 30000);
+
+  it('the chat of an event: a browser that joins after people left accepts the commits they made', async () => {
+    const server = new FakeServer();
+    const host = browser(server, 'host');
+    const anna = browser(server, 'anna');
+    const bruno = browser(server, 'bruno');
+    await host.ready();
+    await anna.ready();
+    await bruno.ready();
+    const chat = server.startForEvent('host', ['anna']);
+    await host.send(chat, { t: 'text', body: 'uno' });
+    await anna.sync(chat);
+    // Anna adds Bruno, then leaves before the host is back.
+    server.setPeople(chat, ['host', 'anna', 'bruno']);
+    await anna.sync(chat);
+    server.setPeople(chat, ['host', 'bruno']);
+    await bruno.send(chat, { t: 'text', body: 'due' });
+    await host.sync(chat);
+    await host.send(chat, { t: 'text', body: 'tre' });
+    await bruno.sync(chat);
+
+    expect(texts(await host.messages(chat))).toEqual(['uno', 'due', 'tre']);
+    expect(texts(await bruno.messages(chat))).toEqual(['due', 'tre']);
+    expect(server.chats.get(chat)!.messages.filter((m) => m.kind === 'Commit')).toHaveLength(3);
+  }, 30000);
+
+  it('an older list of people does not undo the change another device just made', async () => {
+    const server = new FakeServer();
+    const host = browser(server, 'host');
+    const anna = browser(server, 'anna');
+    const bruno = browser(server, 'bruno');
+    await host.ready();
+    await anna.ready();
+    await bruno.ready();
+    const chat = server.startForEvent('host', ['anna']);
+    await host.send(chat, { t: 'text', body: 'uno' });
+    await anna.sync(chat);
+    server.setPeople(chat, ['host', 'anna', 'bruno']);
+    await anna.sync(chat);
+
+    // The host read the chat just before Bruno entered, and the messages just after.
+    server.staleOnce(chat, 'host', ['host', 'anna']);
+    await host.sync(chat);
+
+    expect(await bruno.sync(chat)).toBe('ready');
+    expect(server.chats.get(chat)!.messages.filter((m) => m.kind === 'Commit')).toHaveLength(2);
   }, 30000);
 });

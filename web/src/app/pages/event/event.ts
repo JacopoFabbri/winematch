@@ -7,7 +7,7 @@ import { ReportSubject } from '../../core/api/moderation.models';
 import { EventCard } from '../../components/event-card/event-card';
 import { ForwardDialog } from '../../components/forward-dialog/forward-dialog';
 import { EventsApi } from '../../core/api/events.api';
-import { EventAnswer, Guest, WineEvent } from '../../core/api/events.models';
+import { EventAnswer, EventChat, Guest, WineEvent } from '../../core/api/events.models';
 import { COMMENT_TEXT_MAX, PostComment } from '../../core/api/social.models';
 import { errorMessageOf } from '../../core/errors/error-messages';
 import { ANSWER_LABELS, EVENT_ANSWERS } from '../../core/i18n/event-labels';
@@ -34,6 +34,7 @@ export class EventDetail {
   protected readonly maxComment = COMMENT_TEXT_MAX;
   protected readonly event = signal<WineEvent | null>(null);
   protected readonly guests = signal<readonly Guest[] | null>(null);
+  protected readonly chat = signal<EventChat | null>(null);
   protected readonly comments = signal<readonly PostComment[]>([]);
   protected readonly total = signal(0);
   protected readonly page = signal(0);
@@ -102,7 +103,18 @@ export class EventDetail {
     await this.run(async () => {
       const updated = event.viewerAnswer === answer ? await this.api.clearAnswer(event.id) : await this.api.answer(event.id, answer);
       this.event.set(updated);
-      await this.loadGuests(updated);
+      await Promise.all([this.loadGuests(updated), this.loadChat(updated)]);
+    });
+  }
+
+  /** The organizer opens the group chat and goes there: writing first is what makes its keys. */
+  protected async openChat(): Promise<void> {
+    await this.run(async () => {
+      const chat = await this.api.openChat(this.eventId());
+      this.chat.set(chat);
+      if (chat.chatId) {
+        await this.router.navigate(['/chats', chat.chatId]);
+      }
     });
   }
 
@@ -160,7 +172,7 @@ export class EventDetail {
     try {
       const event = await this.api.get(eventId);
       this.event.set(event);
-      await Promise.all([this.loadGuests(event), this.fetchComments(1)]);
+      await Promise.all([this.loadGuests(event), this.loadChat(event), this.fetchComments(1)]);
     } catch (error) {
       this.error.set(errorMessageOf(error));
     } finally {
@@ -170,6 +182,11 @@ export class EventDetail {
 
   private async loadGuests(event: WineEvent): Promise<void> {
     this.guests.set(event.canSeeGuests ? (await this.api.guests(event.id)).items : null);
+  }
+
+  private async loadChat(event: WineEvent): Promise<void> {
+    // The page is complete also without it.
+    this.chat.set(event.options.groupChat && event.options.answers ? await this.api.chat(event.id).catch(() => null) : null);
   }
 
   private async fetchComments(page: number): Promise<void> {

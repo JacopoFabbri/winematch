@@ -95,6 +95,12 @@ public sealed class LiveEventService : ILiveEventService
         _hub.Publish(message.ParticipantIds, LiveEvent.Chat(message.ConversationId, message.At));
     }
 
+    public async Task ChatMembersChangedAsync(ChatMembersChanged message, CancellationToken ct)
+    {
+        await _files.DeleteAsync(message.StorageKeys, ct);
+        _hub.Publish(message.ParticipantIds, LiveEvent.Chat(message.ConversationId, message.At));
+    }
+
     public async Task ChatRemovedAsync(ChatRemoved message, CancellationToken ct)
     {
         await _files.DeleteAsync(message.StorageKeys, ct);

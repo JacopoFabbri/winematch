@@ -10,7 +10,7 @@ namespace WineMatch.Api.Controllers;
 
 /// <summary>
 /// Production: after creating Prova and Prova2 in the Keycloak console, the admin loads their data once. Idempotent:
-/// calling it again adds only what is missing.
+/// calling it again adds only what is missing and moves the sample events already over some weeks ahead.
 /// </summary>
 [ApiController]
 [Route("api/v1/admin/test-accounts")]

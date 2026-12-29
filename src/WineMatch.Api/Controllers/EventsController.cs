@@ -23,10 +23,12 @@ public sealed class EventsController : V1ControllerBase
     private const string ImmutableCache = "private, max-age=31536000, immutable";
 
     private readonly IEventViewService _events;
+    private readonly IEventChatService _eventChats;
 
-    public EventsController(IEventViewService events)
+    public EventsController(IEventViewService events, IEventChatService eventChats)
     {
         _events = events;
+        _eventChats = eventChats;
     }
 
     [HttpPost("events")]
@@ -146,6 +148,20 @@ public sealed class EventsController : V1ControllerBase
     public Task<GuestListResult> Guests(Guid eventId, CancellationToken ct)
     {
         return _events.ListGuestsAsync(eventId, CurrentUserId, ct);
+    }
+
+    /// <summary>The group chat of the event, as the caller may see it.</summary>
+    [HttpGet("events/{eventId:guid}/chat")]
+    public Task<EventChatResult> GetChat(Guid eventId, CancellationToken ct)
+    {
+        return _eventChats.GetAsync(eventId, CurrentUserId, ct);
+    }
+
+    /// <summary>The organizer opens the group chat; the one already open is returned as it is.</summary>
+    [HttpPost("events/{eventId:guid}/chat")]
+    public Task<EventChatResult> OpenChat(Guid eventId, CancellationToken ct)
+    {
+        return _eventChats.OpenAsync(eventId, CurrentUserId, ct);
     }
 
     [HttpGet("events/{eventId:guid}/comments")]

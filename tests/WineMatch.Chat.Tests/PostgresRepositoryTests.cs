@@ -165,7 +165,52 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
         var duplicate = Conversation.CreateDirect(bruno.UserId, anna.UserId, Now, TimeSpan.FromDays(30));
 
         Assert.False(await conversations.TryAddAsync(duplicate, [Participant.Create(duplicate.Id, bruno.UserId, Now)], Ct));
-        Assert.Equal(chat.Id, (await conversations.FindDirectAsync(chat.DirectKey, Ct))!.Id);
+        Assert.Equal(chat.Id, (await conversations.FindDirectAsync(chat.DirectKey!, Ct))!.Id);
+    }
+
+    [Fact]
+    public async Task EventChat_ChangesItsPeople_HidesWhenClosed_AndForgetsADeletedAccount()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var conversations = new PostgresConversationRepository(db);
+        var eventChats = new PostgresEventChatRepository(db);
+        var messages = new PostgresMessageRepository(db);
+        var devices = new PostgresDeviceRepository(db);
+        var files = new PostgresChatFileRepository(db);
+        var eventId = Guid.NewGuid();
+        var (host, guest, late) = ("host-" + eventId, "guest-" + eventId, "late-" + eventId);
+        var guestDevice = Device.Create(guest, [1], Now);
+        await devices.AddAsync(guestDevice, Ct);
+        var chat = Conversation.CreateForEvent(eventId, host, "Festa", Now);
+        Participant[] first = [Participant.Create(chat.Id, host, Now), Participant.Create(chat.Id, guest, Now)];
+
+        Assert.True(await conversations.TryAddAsync(chat, first, Ct));
+        Assert.False(await conversations.TryAddAsync(Conversation.CreateForEvent(eventId, host, "Festa", Now), [], Ct));
+        await messages.AddAsync(MlsMessage.Create(chat.Id, guestDevice, MessageKind.Commit, 0, [1], Now), [new(guestDevice.DeviceId, Guid.NewGuid(), [5])], Now, Ct);
+        await messages.AddAsync(MlsMessage.Create(chat.Id, guestDevice, MessageKind.Application, 1, [2], Now), [], Now, Ct);
+        await files.AddAsync(ChatFile.Create(chat.Id, guest, new RegisterFileRequest(Guid.NewGuid(), "key-" + eventId, 3), Now), Ct);
+        await eventChats.ChangeParticipantsAsync(chat.Id, [Participant.Create(chat.Id, late, Now.AddMinutes(1)), Participant.Create(chat.Id, host, Now)], [guest], Ct);
+
+        Assert.Equal([host, late], (await conversations.ListParticipantsAsync(chat.Id, Ct)).Select(p => p.UserId));
+        // The welcome not read yet would have opened the group to who left.
+        Assert.Empty(await messages.ListWelcomesAsync(guestDevice.DeviceId, Ct));
+        // Who enters later has nothing to read of what came before.
+        Assert.Empty(await conversations.CountUnreadAsync(late, [chat.Id], Ct));
+        Assert.Equal(1, (await conversations.CountUnreadAsync(host, [chat.Id], Ct))[chat.Id]);
+        Assert.Equal(1, (await conversations.ListForUserAsync(late, Now, PageRequest.Create(1, 10), Ct)).Total);
+
+        await eventChats.UpdateAsync(chat.Id, "Festa", Now, Ct);
+        Assert.Equal(0, (await conversations.ListForUserAsync(late, Now, PageRequest.Create(1, 10), Ct)).Total);
+
+        // The guest left, but wrote there: the account deletion still finds the chat.
+        Assert.Equal([chat.Id], await eventChats.ListTouchedByAsync(guest, Ct));
+        Assert.Empty(await conversations.ListIdsForUserAsync(late, Ct));
+        Assert.Equal([chat.Id], await conversations.ListIdsForUserAsync(host, Ct));
+        Assert.Equal(["key-" + eventId], await eventChats.EraseUserAsync(chat.Id, guest, Ct));
+        var left = Assert.Single((await messages.ListAsync(chat.Id, 0, 10, Ct)).Items);
+        Assert.Equal(("Commit", string.Empty), (left.Kind, left.SenderUserId));
+        Assert.Empty(await eventChats.ListTouchedByAsync(guest, Ct));
     }
 
     private static async Task<(Conversation Chat, Device Anna, Device Bruno)> SeedChatAsync(ChatDbContext db)

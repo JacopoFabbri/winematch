@@ -263,6 +263,8 @@ public sealed class NotificationsApiTests
         {
             var notify = scope.ServiceProvider.GetRequiredService<INotifyService>();
             await notify.RetractAsync(NotifyRequest.FollowRequested(Anna, Bruno), Ct);
+            await notify.RetractAsync(NotifyRequest.PostTagged(Bruno, Anna, post), Ct);
+            Assert.DoesNotContain(factory.Store.Notifications, n => n.Type == NotificationType.PostTagged);
             await notify.PostRemovedAsync(post, Ct);
         }
 

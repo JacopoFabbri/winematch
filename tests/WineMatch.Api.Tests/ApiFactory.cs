@@ -31,7 +31,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public const string ClientId = "winematch-web";
     public const string IdToken = "header.payload.signature";
 
-    private static readonly string[] RateLimits = ["NetworkPerMinute", "UploadsPerMinute", "ExportsPerHour", "PlaceSearchesPerMinute", "CspReportsPerMinute"];
+    private static readonly string[] RateLimits = ["NetworkPerMinute", "UploadsPerMinute", "ExportsPerHour", "PlaceSearchesPerMinute", "PeopleSearchesPerMinute", "CspReportsPerMinute"];
 
     public FakeCatalogClient Catalog { get; } = new();
 

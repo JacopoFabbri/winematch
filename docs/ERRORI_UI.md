@@ -56,6 +56,7 @@ Sorgente dei codici: `src/WineMatch.ServiceDefaults/Errors/ErrorCodes.cs`.
 | `EVENT_INVITE_FORBIDDEN` | 403 | Invito a un evento privato senza esserne l'organizzatore o un invitato con l'opzione "gli invitati possono invitare" |
 | `EVENT_ANSWERS_DISABLED` | 409 | Risposta a un evento in cui l'organizzatore non ha attivato le risposte |
 | `EVENT_GUESTS_PRIVATE` | 403 | Lista degli invitati chiesta da chi non è l'organizzatore, con l'opzione "lista visibile" spenta o senza invito |
+| `EVENT_GROUP_CHAT_DISABLED` | 409 | L'organizzatore apre la chat di gruppo di un evento con l'opzione "chat di gruppo" (o le risposte) spenta |
 | `EVENT_IMPORT_HOST_NOT_ALLOWED` | 400 | Import da un link che non è di Instagram o Facebook |
 | `BLOCK_SELF` | 400 | Blocco di se stessi |
 | `REPORT_SELF` | 400 | Segnalazione di un proprio contenuto |

@@ -49,6 +49,11 @@ public sealed class PostStoreSubService : IPostStoreSubService
         return new PostPage(views, next);
     }
 
+    public async Task<Post?> UntagAsync(Guid postId, string userId, CancellationToken ct)
+    {
+        return await _posts.RemoveTagAsync(postId, userId, ct) ? await _posts.GetAsync(postId, ct) : null;
+    }
+
     public async Task<Guid> DeleteAsync(Guid postId, string authorId, CancellationToken ct)
     {
         var post = await _posts.GetAsync(postId, ct);

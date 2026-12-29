@@ -38,6 +38,13 @@ public sealed class InternalProfilesController : ControllerBase
         return _profiles.GetCardsAsync(request, ct);
     }
 
+    /// <summary>Users whose name contains the text, as this user may see them.</summary>
+    [HttpGet("users/{userId}/search")]
+    public Task<IReadOnlyList<ProfileMatch>> Search(string userId, [FromQuery] string? q, CancellationToken ct)
+    {
+        return _profiles.SearchAsync(userId, q, ct);
+    }
+
     [HttpGet("{userId}")]
     public Task<ProfileView> Get(string userId, CancellationToken ct)
     {

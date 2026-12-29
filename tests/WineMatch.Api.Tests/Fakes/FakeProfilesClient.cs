@@ -121,6 +121,18 @@ public sealed class FakeProfilesClient : IProfilesClient
         throw new WineMatchException(ErrorCodes.ProfileNotFound, "missing", StatusCodes.Status404NotFound);
     }
 
+    public Task<IReadOnlyList<ProfileMatchDto>> SearchAsync(string viewerId, string text, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            var found = _profiles.Values
+                .Where(p => p.UserId != viewerId && p.DisplayName.Contains(text, StringComparison.OrdinalIgnoreCase))
+                .Select(p => new ProfileMatchDto(p.UserId, p.DisplayName, p.City.Name))
+                .ToList();
+            return Task.FromResult<IReadOnlyList<ProfileMatchDto>>(found);
+        }
+    }
+
     /// <summary>Same checks as Profiles: 18+ birth date and the ticked box, else VALIDATION_FAILED with the problems.</summary>
     public Task<AgeDeclarationDto> DeclareAgeAsync(string userId, DeclareAgeDto request, CancellationToken ct)
     {

@@ -41,6 +41,13 @@ public sealed class InternalEventGuestsController : ControllerBase
         return _guests.ListGuestsAsync(eventId, viewerId, ct);
     }
 
+    /// <summary>For the gateway, which keeps the group chat of the event with these people.</summary>
+    [HttpGet("events/{eventId:guid}/chat-members")]
+    public Task<EventChatMembers> ChatMembers(Guid eventId, CancellationToken ct)
+    {
+        return _guests.ListChatMembersAsync(eventId, ct);
+    }
+
     [HttpGet("users/{userId}/invitations")]
     public Task<InvitationPage> Received(string userId, [FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken ct)
     {

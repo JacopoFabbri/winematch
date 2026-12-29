@@ -167,6 +167,9 @@ public static class ErrorCodes
     /// <summary>The guest list of the event is not visible to this user.</summary>
     public const string EventGuestsPrivate = "EVENT_GUESTS_PRIVATE";
 
+    /// <summary>The organizer opens the group chat of an event whose option is off.</summary>
+    public const string EventGroupChatDisabled = "EVENT_GROUP_CHAT_DISABLED";
+
     /// <summary>Events are imported only from the links of the allowed sites (Instagram, Facebook).</summary>
     public const string EventImportHostNotAllowed = "EVENT_IMPORT_HOST_NOT_ALLOWED";
 }

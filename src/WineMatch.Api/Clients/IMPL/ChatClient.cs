@@ -131,6 +131,21 @@ public sealed class ChatClient : DownstreamClient, IChatClient
         return DeleteAsync(Base + Uri.EscapeDataString(userId) + "/data", ct);
     }
 
+    public Task<EventChatDto> SyncEventChatAsync(Guid eventId, SyncEventChatDto request, CancellationToken ct)
+    {
+        return PutAsync<SyncEventChatDto, EventChatDto>(OfEvent(eventId), request, ct);
+    }
+
+    public Task DeleteEventChatAsync(Guid eventId, CancellationToken ct)
+    {
+        return DeleteAsync(OfEvent(eventId), ct);
+    }
+
+    private static string OfEvent(Guid eventId)
+    {
+        return "internal/chat/events/" + eventId.ToString("D") + "/conversation";
+    }
+
     private static string Preferences(string userId)
     {
         return Base + Uri.EscapeDataString(userId) + "/preferences";

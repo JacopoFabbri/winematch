@@ -1,4 +1,5 @@
 using WineMatch.Api.Mappers.INT;
+using WineMatch.Api.Models.Blocks;
 using WineMatch.Api.Models.Chat;
 using WineMatch.Api.Models.V1;
 
@@ -46,12 +47,12 @@ public sealed class ChatV1Mapper : IChatV1Mapper
         return new ChatWelcomeResult(welcome.Id, welcome.ConversationId, welcome.KeyPackageId, welcome.CommitSeq, welcome.CommitEpoch, welcome.Data);
     }
 
-    public ChatResult ToChat(ConversationDto conversation, IReadOnlyDictionary<string, string> names)
+    public ChatResult ToChat(ConversationDto conversation, IReadOnlyDictionary<string, string> names, BlockSet blocked)
     {
         List<ChatParticipantResult> participants = [];
         foreach (var participant in conversation.Participants)
         {
-            participants.Add(new ChatParticipantResult(participant.UserId, names.GetValueOrDefault(participant.UserId), participant.LastReadAt));
+            participants.Add(new ChatParticipantResult(participant.UserId, names.GetValueOrDefault(participant.UserId), participant.LastReadAt, blocked.Contains(participant.UserId)));
         }
 
         return new ChatResult(
@@ -63,7 +64,9 @@ public sealed class ChatV1Mapper : IChatV1Mapper
             conversation.ExpiresAt,
             conversation.LastMessageAt,
             conversation.Epoch,
-            conversation.Unread);
+            conversation.Unread,
+            conversation.EventId,
+            conversation.Title);
     }
 
     public ChatMessageListResult ToMessages(ChatMessageListDto messages)

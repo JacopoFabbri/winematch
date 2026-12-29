@@ -67,6 +67,14 @@ public sealed class PostsController : V1ControllerBase
         return File(file.Content, file.ContentType);
     }
 
+    /// <summary>The caller takes themselves off a post they are tagged in.</summary>
+    [HttpDelete("posts/{postId:guid}/tags/me")]
+    public async Task<IActionResult> Untag(Guid postId, CancellationToken ct)
+    {
+        await _posts.UntagAsync(postId, CurrentUserId, ct);
+        return NoContent();
+    }
+
     [HttpPut("posts/{postId:guid}/like")]
     public Task<PostLikeResult> Like(Guid postId, CancellationToken ct)
     {

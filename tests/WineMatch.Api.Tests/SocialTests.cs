@@ -4,9 +4,12 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
 using WineMatch.Api.Models.Profiles;
+using WineMatch.Api.Models.Seed;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.SubServices.INT;
 using WineMatch.ServiceDefaults.Models;
 using WineMatch.ServiceDefaults.Security;
 
@@ -95,6 +98,25 @@ public sealed class SocialTests
     }
 
     [Fact]
+    public async Task Untag_TakesTheCallerOffThePost_AndClosesItsPhotoAtOnce()
+    {
+        await using var factory = new ApiFactory();
+        factory.Profiles.AddProfile(NewProfile("author"));
+        factory.Profiles.AddProfile(NewProfile("tagged"));
+        var created = await ReadAsync<PostResult>(await SendAsync(factory, HttpMethod.Post, "/api/v1/posts", "author", Multipart(new CreatePostV1Request(Guid.NewGuid(), null, null, null, null, ["tagged"]), Png(400, 400))));
+        var before = await SendAsync(factory, HttpMethod.Get, created.PhotoUrl, "tagged");
+
+        var removed = await SendAsync(factory, HttpMethod.Delete, $"/api/v1/posts/{created.Id}/tags/me", "tagged");
+        var after = await SendAsync(factory, HttpMethod.Get, created.PhotoUrl, "tagged");
+        var byAuthor = await ReadAsync<PostResult>(await SendAsync(factory, HttpMethod.Get, $"/api/v1/posts/{created.Id}", "author"));
+
+        Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, after.StatusCode);
+        Assert.Empty(byAuthor.Tagged);
+    }
+
+    [Fact]
     public async Task Post_WithoutPhoto_IsValidationFailed_AndRejectedByTheService_DeletesThePhoto()
     {
         await using var factory = new ApiFactory();
@@ -107,6 +129,18 @@ public sealed class SocialTests
         Assert.Equal("VALIDATION_FAILED", await CodeAsync(missing));
         Assert.Equal("DRINK_NOT_FOUND", await CodeAsync(rejected));
         Assert.Empty(factory.Files.Files);
+    }
+
+    [Fact]
+    public async Task SearchByName_AnswersNameAndCity_OfTheOthers()
+    {
+        await using var factory = new ApiFactory();
+        factory.Profiles.AddProfile(NewProfile("me-user") with { DisplayName = "Anna Io" });
+        factory.Profiles.AddProfile(NewProfile("other") with { DisplayName = "Anna" });
+
+        var found = await ReadAsync<List<ProfileMatchResult>>(await SendAsync(factory, HttpMethod.Get, "/api/v1/profiles/search?q=anna", "me-user"));
+
+        Assert.Equal(new ProfileMatchResult("other", "Anna", "Milano"), Assert.Single(found));
     }
 
     [Fact]
@@ -145,6 +179,37 @@ public sealed class SocialTests
         Assert.Equal((4, 3), (first.Photos, first.Posts));
         Assert.Equal((0, 0), (second.Photos, second.Posts));
         Assert.Equal(3, feed.Items.Count);
+    }
+
+    [Fact]
+    public async Task TestAccountsSeed_MovesASampleEventAlreadyOver_AndKeepsWhatTheAccountChanged()
+    {
+        await using var factory = new ApiFactory();
+        factory.Profiles.AddProfile(NewProfile("prova"));
+        factory.Profiles.AddProfile(NewProfile("prova2"));
+        await SeedEventsAsync(factory);
+        var past = DateTimeOffset.UtcNow.AddDays(-3);
+        var (over, coming) = (SeedEvent.Prova[0].Id, SeedEvent.Prova2[0].Id);
+        factory.Events.Change(over, e => e with { StartsAt = past, EndsAt = past.AddHours(2), Title = "Cambiato" });
+        var comingBefore = await factory.Events.GetAsync(coming, "prova2", Ct);
+
+        var result = await SeedEventsAsync(factory);
+        var again = await SeedEventsAsync(factory);
+        var moved = await factory.Events.GetAsync(over, "prova", Ct);
+        var comingAfter = await factory.Events.GetAsync(coming, "prova2", Ct);
+
+        Assert.Equal(new EventSeedResult(0, 1), result);
+        Assert.Equal(new EventSeedResult(0, 0), again);
+        Assert.Equal(DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(14), moved.StartsAt.UtcDateTime.Date);
+        Assert.Equal(moved.StartsAt.AddHours(2), moved.EndsAt);
+        Assert.Equal("Cambiato", moved.Title);
+        Assert.Equal(comingBefore.StartsAt, comingAfter.StartsAt);
+    }
+
+    private static async Task<EventSeedResult> SeedEventsAsync(ApiFactory factory)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ITestAccountEventSeedSubService>().SeedAsync("prova", "prova2", Ct);
     }
 
     private static MultipartFormDataContent Multipart(CreatePostV1Request post, byte[] photo)

@@ -38,6 +38,18 @@ public sealed class InMemoryProfileRepository : IProfileRepository
         return Task.FromResult(found);
     }
 
+    /// <summary>The suspended accounts are left out only by the real query (its own test).</summary>
+    public Task<List<Profile>> SearchByNameAsync(string text, IReadOnlyList<string> excludedUserIds, int limit, CancellationToken ct)
+    {
+        var found = _profiles.Values
+            .Where(p => p.DisplayName.Contains(text, StringComparison.OrdinalIgnoreCase) && !excludedUserIds.Contains(p.UserId))
+            .OrderByDescending(p => p.DisplayName.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(p => p.DisplayName, StringComparer.Ordinal)
+            .Take(limit)
+            .ToList();
+        return Task.FromResult(found);
+    }
+
     public Task<List<Profile>> ListChangedAfterAsync(DateTimeOffset changedAt, string userId, int limit, CancellationToken ct)
     {
         var page = _profiles.Values

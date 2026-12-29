@@ -44,6 +44,18 @@ public sealed class RateLimitTests
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(factory, client, HttpMethod.Get, Session, "u1")).StatusCode);
     }
 
+    [Fact]
+    public async Task PeopleSearch_HasItsOwnLimit()
+    {
+        await using var factory = NewFactory("PeopleSearchesPerMinute", 1);
+        var client = factory.CreateNoRedirectClient();
+        const string search = "/api/v1/profiles/search?q=anna";
+
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(factory, client, HttpMethod.Get, search, "u1")).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await SendAsync(factory, client, HttpMethod.Get, search, "u1")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(factory, client, HttpMethod.Get, Cities, "u1")).StatusCode);
+    }
+
     [Theory]
     [InlineData("/api/v1/profiles/me/photos")]
     [InlineData("/api/v1/posts")]

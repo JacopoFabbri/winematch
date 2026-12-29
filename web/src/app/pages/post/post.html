@@ -14,6 +14,9 @@
         <button uiButton type="button" variant="danger" size="sm" [disabled]="busy()" (click)="deletePost()" i18n>Elimina post</button>
       } @else {
         <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="addToCard()" i18n>Aggiungi alla mia scheda</button>
+        @if (isTagged(p)) {
+          <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="untag(p)" i18n="@@post.untag">Togliti dal post</button>
+        }
         <button uiButton type="button" variant="ghost" size="sm" (click)="reportPost(p)" i18n>Segnala</button>
       }
     </app-post-card>

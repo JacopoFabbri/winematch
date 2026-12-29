@@ -117,6 +117,9 @@ public sealed class ChatDbContext : DbContext
         conversation.Property(c => c.Status).HasConversion<string>().HasMaxLength(16);
         conversation.Property(c => c.StartedBy).HasMaxLength(ChatLimits.UserIdMaxLength);
         conversation.HasIndex(c => c.DirectKey).IsUnique();
+        conversation.Property(c => c.Title).HasMaxLength(ChatLimits.TitleMaxLength);
+        // One chat per event; the direct chats have none.
+        conversation.HasIndex(c => c.EventId).IsUnique();
         // Expiry job: temporary chats past their time.
         conversation.HasIndex(c => new { c.Status, c.ExpiresAt });
 

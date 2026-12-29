@@ -13,6 +13,8 @@ public interface ISocialV1Mapper
 
     FollowCountsResult ToCounts(FollowCountsDto counts, bool isMe);
 
+    ProfileMatchResult ToMatch(ProfileMatchDto match);
+
     FollowUserResult ToFollowUser(FollowUserDto user);
 
     FollowPageResult ToFollowPage(FollowPageDto page);

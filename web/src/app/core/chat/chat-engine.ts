@@ -50,6 +50,10 @@ const CIPHER_SUITE = 'MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519';
 const KEY_PACKAGE_LOW = 5;
 const KEY_PACKAGE_BATCH = 20;
 const MESSAGE_PAGE = 200;
+/** The most key packages the server hands out, and welcomes it takes, at once: a larger group grows in more commits. */
+const MAX_ADDED = 100;
+/** In a group somebody's commit may come first more than once. */
+const SEND_ATTEMPTS = 4;
 const EPOCH_CONFLICT = 'CHAT_EPOCH_CONFLICT';
 const DEVICE_NOT_FOUND = 'DEVICE_NOT_FOUND';
 
@@ -90,6 +94,9 @@ interface Group {
  * welcomes every device of the chat: so a chat never gets stuck when all the devices that were in it are gone
  * (browser data cleared). The devices still in the old group move to the new one from their welcome, keeping the
  * messages they already stored.
+ *
+ * The chat of an event is a group whose people change: who enters reads from there on, who leaves is removed by the
+ * first device of the others that syncs (until then the server already refuses them the messages).
  *
  * Trust: the device keys come from the server's directory (the chat's devices), checked on every credential. A
  * dishonest server could list a device of its own: the safety code (see safety-code.ts) is how two people find out,
@@ -314,7 +321,7 @@ export class ChatEngine {
         await session.store.saveMessage(message);
         return message;
       } catch (error) {
-        if (attempt > 0 || codeOf(error) !== EPOCH_CONFLICT) {
+        if (attempt + 1 >= SEND_ATTEMPTS || codeOf(error) !== EPOCH_CONFLICT) {
           throw error;
         }
 
@@ -377,6 +384,12 @@ export class ChatEngine {
       return;
     }
 
+    const old = await this.loadGroup(session, welcome.chatId);
+    if (old) {
+      // The group was made again: what was sent in the old one and not read yet is readable only with the old keys.
+      await this.pull(session, welcome.chatId, old, context, welcome.commitSeq);
+    }
+
     try {
       const state = await joinGroup({
         context,
@@ -399,12 +412,18 @@ export class ChatEngine {
     this.changed.next(welcome.chatId);
   }
 
-  private async pull(session: Session, chatId: string, group: Group, context: MlsContext): Promise<void> {
+  /** Applies the messages after the last one read, up to `before` (excluded) when given. */
+  private async pull(session: Session, chatId: string, group: Group, context: MlsContext, before = Number.POSITIVE_INFINITY): Promise<void> {
     let more = true;
-    while (more) {
+    while (more && !isRemoved(group.state)) {
       const page = await this.api.messages(chatId, group.lastSeq, MESSAGE_PAGE);
       const received: StoredMessage[] = [];
       for (const item of page.items) {
+        if (item.seq >= before || isRemoved(group.state)) {
+          // Out of the group: what follows was never meant for this device, it is not even shown as unreadable.
+          break;
+        }
+
         group.lastSeq = item.seq;
         if (item.senderDeviceId === session.device.deviceId) {
           // Own commits were applied when sent; own messages were stored in clear when sent.
@@ -440,14 +459,16 @@ export class ChatEngine {
         this.changed.next(chatId);
       }
 
-      more = page.hasMore;
+      more = page.hasMore && group.lastSeq + 1 < before;
     }
   }
 
   /** Every device of the participants is in the group, and only those: new devices are added, removed ones dropped. */
   private async reconcileDevices(session: Session, detail: ChatDetail, group: Group, context: MlsContext): Promise<void> {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if ((await this.commitDevices(session, detail, group, context, false)) !== null) {
+    for (let attempt = 0; attempt < 2 && !isRemoved(group.state) && differs(detail, group.state); attempt++) {
+      // Read again after the commits just applied: with an older list this device would undo the change of another one.
+      const fresh = await this.api.get(detail.chat.id);
+      if ((await this.commitDevices(session, fresh, group, context, false)) !== null) {
         return;
       }
 
@@ -462,7 +483,7 @@ export class ChatEngine {
   private async commitDevices(session: Session, detail: ChatDetail, group: Group, context: MlsContext, always: boolean): Promise<number | null> {
     const members = membersOf(group.state);
     const wanted = new Map(detail.devices.map((d) => [identityOf(d.userId, d.deviceId), d] as const));
-    const missing = [...wanted.values()].filter((d) => !members.has(identityOf(d.userId, d.deviceId)));
+    const missing = [...wanted.values()].filter((d) => !members.has(identityOf(d.userId, d.deviceId))).slice(0, MAX_ADDED);
     const proposals: Proposal[] = [];
     for (const [identity, leafIndex] of members) {
       if (!wanted.has(identity) && identity !== identityOf(session.userId, session.device.deviceId)) {
@@ -533,6 +554,11 @@ export class ChatEngine {
       return null;
     }
 
+    if (isRemoved(state)) {
+      // Taken out of the group: only a new welcome (or making the group again) lets this device back in.
+      return null;
+    }
+
     return { state, lastSeq: stored.lastSeq, epochBase: stored.epochBase ?? 0, joinedSeq: stored.joinedSeq ?? 0 };
   }
 
@@ -551,17 +577,19 @@ export class ChatEngine {
    * Credentials are checked against the chat's device directory: identity "user:device" and its signature key.
    * Strict (this device adds someone): the device must be in the directory. Otherwise (a commit or welcome of another
    * member): a device no longer listed is accepted if it belongs to a participant, because the member who added it
-   * checked it strictly; the next sync removes it from the group.
+   * checked it strictly; the next sync removes it from the group. In the chat of an event people leave, and their
+   * devices are still in the commits before: there also a device of nobody listed is accepted, for the same reason.
    */
   private async contextFor(detail: ChatDetail, strict = false): Promise<MlsContext> {
     const keys = new Map(detail.devices.map((d) => [identityOf(d.userId, d.deviceId), d] as const));
-    const participants = strict ? null : new Set(detail.chat.participants.map((p) => p.userId));
+    const participants = new Set(detail.chat.participants.map((p) => p.userId));
+    const acceptsUnlisted = (userId: string) => !strict && (!!detail.chat.eventId || participants.has(userId));
     const authService: AuthenticationService = {
       batchSize: 100,
       validateCredentialBatch: async (batches: CredentialBatchItem[][]) => {
         for (const batch of batches) {
           for (const item of batch) {
-            const error = checkCredential(item, keys, participants);
+            const error = checkCredential(item, keys, acceptsUnlisted);
             if (error) {
               return { kind: 'error', error };
             }
@@ -625,6 +653,17 @@ function membersOf(state: ClientState): Map<string, number> {
   return members;
 }
 
+/** This device was taken out of the group: it can neither read nor write there any more. */
+function isRemoved(state: ClientState): boolean {
+  return state.groupActiveState.kind === 'removedFromGroup';
+}
+
+/** Whether the group holds other devices than the ones of the chat. */
+function differs(detail: ChatDetail, state: ClientState): boolean {
+  const members = membersOf(state);
+  return members.size !== detail.devices.length || detail.devices.some((d) => !members.has(identityOf(d.userId, d.deviceId)));
+}
+
 /** Every device the messages of the group are encrypted for. */
 function groupDevicesOf(state: ClientState): readonly GroupDevice[] {
   const devices: GroupDevice[] = [];
@@ -642,7 +681,7 @@ function groupDevicesOf(state: ClientState): readonly GroupDevice[] {
   return devices;
 }
 
-function checkCredential(item: CredentialBatchItem, keys: ReadonlyMap<string, ChatDevice>, participants: ReadonlySet<string> | null): string | null {
+function checkCredential(item: CredentialBatchItem, keys: ReadonlyMap<string, ChatDevice>, acceptsUnlisted: (userId: string) => boolean): string | null {
   const credential = item.credential;
   if (credential.credentialType !== defaultCredentialTypes.basic || !('identity' in credential)) {
     return 'Only basic credentials.';
@@ -652,7 +691,7 @@ function checkCredential(item: CredentialBatchItem, keys: ReadonlyMap<string, Ch
   const device = keys.get(identity);
   if (!device) {
     const userId = identity.slice(0, identity.lastIndexOf(':'));
-    return participants?.has(userId) ? null : `Unknown device ${identity}.`;
+    return acceptsUnlisted(userId) ? null : `Unknown device ${identity}.`;
   }
 
   const expected = base64ToBytes(device.signaturePublicKey);

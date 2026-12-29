@@ -11,6 +11,9 @@ public interface IProfilesClient
     Task<ProfileDto> GetAsync(string userId, CancellationToken ct);
 
     /// <summary>Throws <c>VALIDATION_FAILED</c> with the <c>problems</c>.</summary>
+    /// <summary>A few users by name, as the viewer may see them; empty for a text too short.</summary>
+    Task<IReadOnlyList<ProfileMatchDto>> SearchAsync(string viewerId, string text, CancellationToken ct);
+
     Task<ProfileDto> SaveAsync(string userId, SaveProfileDto request, CancellationToken ct);
 
     /// <summary>The 18+ self-declaration. Throws <c>VALIDATION_FAILED</c> with problems on <c>birthDate</c> and <c>adult</c>.</summary>

@@ -306,6 +306,32 @@ public sealed class EventApiTests : IClassFixture<EventsFactory>
         Assert.Equal(new EventCounts(0, 0, 0, 0, 0), after!.Counts);
     }
 
+    [Fact]
+    public async Task ChatMembers_AreWhoGoesInOrder_AndStillSeesTheEvent()
+    {
+        Assert.SkipWhen(!_factory.Available, "Docker is not available.");
+        var client = _factory.CreateClient();
+        var (anna, bruno, carla, dario) = (NewUser(), NewUser(), NewUser(), NewUser());
+        var request = NewRequest("Public") with { Options = new EventOptions(true, false, false, true) };
+        var item = await CreateAsync(client, anna, request);
+        await AnswerAsync(client, item.Id, carla, "Going");
+        await AnswerAsync(client, item.Id, bruno, "Going");
+        await AnswerAsync(client, item.Id, dario, "Maybe");
+
+        var open = await client.GetFromJsonAsync<EventChatMembers>($"internal/events/events/{item.Id}/chat-members", Json.Options, Ct);
+        await InviteAsync(client, item.Id, anna, bruno);
+        (await client.PutAsJsonAsync($"internal/events/users/{anna}/events/{item.Id}", request with { Visibility = "Private", Options = new EventOptions(false, false, false, true) }, Json.Options, Ct)).EnsureSuccessStatusCode();
+        var closed = await client.GetFromJsonAsync<EventChatMembers>($"internal/events/events/{item.Id}/chat-members", Json.Options, Ct);
+        var missing = await client.GetAsync($"internal/events/events/{Guid.NewGuid()}/chat-members", Ct);
+
+        Assert.Equal((anna, "Serata Barolo", true), (open!.OrganizerId, open.Title, open.Open));
+        Assert.Equal([carla, bruno], open.UserIds);
+        // Private now: Carla was never invited. Without answers there is no group chat.
+        Assert.Equal([bruno], closed!.UserIds);
+        Assert.False(closed.Open);
+        Assert.Equal(ErrorCodes.EventNotFound, await ProblemReader.CodeAsync(missing));
+    }
+
     private static string NewUser()
     {
         return "u-" + Guid.NewGuid().ToString("N")[..12];

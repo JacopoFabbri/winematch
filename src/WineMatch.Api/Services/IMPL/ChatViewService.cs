@@ -35,7 +35,7 @@ public sealed class ChatViewService : IChatViewService
             // A chat with a blocked user is hidden (not deleted): it comes back if the block is removed.
             if (!HasBlocked(conversation, userId, blocked))
             {
-                items.Add(_mapper.ToChat(conversation, names));
+                items.Add(_mapper.ToChat(conversation, names, blocked));
             }
         }
 
@@ -49,42 +49,53 @@ public sealed class ChatViewService : IChatViewService
             await _blocks.EnsureNotBlockedAsync(userId, otherId, ct);
         }
 
-        return await DetailAsync(await _chat.StartAsync(userId, new StartConversationDto(request.UserId), ct), ct);
+        return await DetailAsync(await _chat.StartAsync(userId, new StartConversationDto(request.UserId), ct), BlockSet.Empty, ct);
     }
 
     public async Task<ChatDetailResult> GetAsync(string userId, Guid chatId, CancellationToken ct)
     {
         var detail = await _chat.GetAsync(userId, chatId, ct);
-        await EnsureNotBlockedAsync(detail.Conversation, userId, ct);
-        return await DetailAsync(detail, ct);
+        return await DetailAsync(detail, await RequireNotBlockedAsync(detail.Conversation, userId, ct), ct);
     }
 
     public async Task<SentChatMessageResult> SendAsync(string userId, Guid chatId, SendChatMessageV1Request request, CancellationToken ct)
     {
-        await EnsureNotBlockedAsync((await _chat.GetAsync(userId, chatId, ct)).Conversation, userId, ct);
+        var blocked = await RequireNotBlockedAsync((await _chat.GetAsync(userId, chatId, ct)).Conversation, userId, ct);
         var sent = await _chat.SendAsync(userId, chatId, _mapper.ToSend(request), ct);
         var names = await _names.GetAsync(sent.Conversation.Participants.Select(UserIdOf).ToList(), ct);
-        return new SentChatMessageResult(sent.Seq, sent.SentAt, _mapper.ToChat(sent.Conversation, names));
+        return new SentChatMessageResult(sent.Seq, sent.SentAt, _mapper.ToChat(sent.Conversation, names, blocked));
     }
 
-    private async Task<ChatDetailResult> DetailAsync(ConversationDetailDto detail, CancellationToken ct)
+    private async Task<ChatDetailResult> DetailAsync(ConversationDetailDto detail, BlockSet blocked, CancellationToken ct)
     {
         var names = await _names.GetAsync(detail.Conversation.Participants.Select(UserIdOf).ToList(), ct);
         var events = (detail.Events ?? []).Select(_mapper.ToEvent).ToList();
-        return new ChatDetailResult(_mapper.ToChat(detail.Conversation, names), detail.Devices.Select(_mapper.ToDevice).ToList(), events);
+        return new ChatDetailResult(_mapper.ToChat(detail.Conversation, names, blocked), detail.Devices.Select(_mapper.ToDevice).ToList(), events);
     }
 
     /// <summary>A chat with a blocked user answers as missing, like a chat of someone else.</summary>
-    private async Task EnsureNotBlockedAsync(ConversationDto conversation, string userId, CancellationToken ct)
+    private async Task<BlockSet> RequireNotBlockedAsync(ConversationDto conversation, string userId, CancellationToken ct)
     {
-        if (HasBlocked(conversation, userId, await _blocks.GetAsync(userId, ct)))
+        var blocked = await _blocks.GetAsync(userId, ct);
+        if (HasBlocked(conversation, userId, blocked))
         {
             throw new WineMatchException(ErrorCodes.ConversationNotFound, $"Conversation {conversation.Id} is with a blocked user.", StatusCodes.Status404NotFound);
         }
+
+        return blocked;
     }
 
+    /// <summary>
+    /// Never the group chat of an event: the others must not disappear because of one person, whose messages the page
+    /// hides (<c>ChatParticipantResult.Hidden</c>).
+    /// </summary>
     private static bool HasBlocked(ConversationDto conversation, string userId, BlockSet blocked)
     {
+        if (conversation.EventId is not null)
+        {
+            return false;
+        }
+
         foreach (var participant in conversation.Participants)
         {
             if (!string.Equals(participant.UserId, userId, StringComparison.Ordinal) && blocked.Contains(participant.UserId))

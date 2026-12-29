@@ -4,6 +4,9 @@
       <ui-chip tone="success" size="sm" i18n>Verificata</ui-chip>
     }
     <a uiButton variant="ghost" size="sm" routerLink="/chats" i18n>Tutte le chat</a>
+    @if (chat()?.eventId; as eventId) {
+      <a uiButton variant="secondary" size="sm" [routerLink]="['/events', eventId]" i18n="@@chat.toEvent">Vai all'evento</a>
+    }
     @if (other(); as o) {
       <a uiButton variant="secondary" size="sm" [routerLink]="['/profile', o.userId]" i18n>Vedi la scheda</a>
       <button uiButton type="button" variant="ghost" size="sm" (click)="reportChat()" i18n>Segnala</button>
@@ -56,10 +59,17 @@
       </app-event-card>
     }
     <ol class="thread" i18n-aria-label aria-label="Messaggi">
-      @for (message of messages(); track message.seq) {
+      @for (message of visible(); track message.seq) {
         <li [class.mine]="message.senderUserId === me">
           <ui-card padding="sm">
             <div class="bubble">
+              @if (isGroup() && message.senderUserId !== me) {
+                @if (isMember(message.senderUserId)) {
+                  <a [routerLink]="['/profile', message.senderUserId]">{{ nameOf(message.senderUserId) }}</a>
+                } @else {
+                  <small>{{ nameOf(message.senderUserId) }}</small>
+                }
+              }
               @if (textOf(message); as text) {
                 <p class="text">{{ text }}</p>
               } @else if (photoOf(message); as photo) {
@@ -77,6 +87,9 @@
                   · <span i18n>Letto</span>
                 }
               </small>
+              @if (isGroup() && message.senderUserId !== me && isMember(message.senderUserId)) {
+                <button uiButton type="button" variant="ghost" size="sm" (click)="reportMember(message.senderUserId)" i18n>Segnala</button>
+              }
             </div>
           </ui-card>
         </li>

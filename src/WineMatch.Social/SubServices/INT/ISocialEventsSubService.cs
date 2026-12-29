@@ -7,6 +7,8 @@ public interface ISocialEventsSubService
 {
     Task TaggedAsync(CreatedPost created, DateTimeOffset now, CancellationToken ct);
 
+    Task UntaggedAsync(Post post, string userId, DateTimeOffset now, CancellationToken ct);
+
     Task LikedAsync(Post post, string likerId, DateTimeOffset now, CancellationToken ct);
 
     Task UnlikedAsync(Post post, string likerId, DateTimeOffset now, CancellationToken ct);

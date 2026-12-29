@@ -23,6 +23,9 @@ public interface ILiveEventService
 
     void ChatBecamePermanent(ChatBecamePermanent message);
 
+    /// <summary>The chat of an event changed its people: who is in and who left reload it. Also deletes the files of a deleted account.</summary>
+    Task ChatMembersChangedAsync(ChatMembersChanged message, CancellationToken ct);
+
     /// <summary>Also deletes the chat's encrypted files from the storage.</summary>
     Task ChatRemovedAsync(ChatRemoved message, CancellationToken ct);
 

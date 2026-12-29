@@ -10,7 +10,7 @@ public interface IConversationSubService
     /// </summary>
     Task<(RequiredConversation Chat, RemovedConversation? Expired)> StartDirectAsync(string userId, string? otherUserId, DateTimeOffset now, CancellationToken ct);
 
-    /// <summary>A chat of the user. Throws <c>CONVERSATION_NOT_FOUND</c> (404) also when the user is not in it or it expired.</summary>
+    /// <summary>A chat of the user. Throws <c>CONVERSATION_NOT_FOUND</c> (404) also when the user is not in it, it expired or it is closed.</summary>
     Task<RequiredConversation> RequireAsync(string userId, Guid conversationId, DateTimeOffset now, CancellationToken ct);
 
     Task<ConversationView> ViewAsync(string userId, Guid conversationId, CancellationToken ct);
@@ -24,6 +24,7 @@ public interface IConversationSubService
 
     Task<IReadOnlyList<Guid>> ListExpiredAsync(DateTimeOffset now, int limit, CancellationToken ct);
 
+    /// <summary>The chats that go with the account of the user: the direct ones and those of their own events.</summary>
     Task<IReadOnlyList<Guid>> ListIdsForUserAsync(string userId, CancellationToken ct);
 
     /// <summary>Deletes the chat with everything in it; null when it was already gone.</summary>

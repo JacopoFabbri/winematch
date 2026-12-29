@@ -18,6 +18,13 @@ public sealed class ChatOptions
     [Range(1, 100)]
     public int MaxDevicesPerUser { get; set; } = 20;
 
+    /// <summary>
+    /// People in the group chat of an event, organizer included. Every commit carries the keys of the whole group and
+    /// every new member a copy of its tree: the size grows with the square of the group.
+    /// </summary>
+    [Range(2, 200)]
+    public int MaxEventParticipants { get; set; } = 50;
+
     /// <summary>Unused key packages kept for one device.</summary>
     [Range(1, 1000)]
     public int MaxKeyPackagesPerDevice { get; set; } = 100;

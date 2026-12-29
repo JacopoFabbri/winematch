@@ -93,6 +93,12 @@ public sealed class PostViewService : IPostViewService
         return _mapper.ToLike(await _social.UnlikeAsync(postId, userId, ct));
     }
 
+    public async Task UntagAsync(Guid postId, string userId, CancellationToken ct)
+    {
+        await _social.UntagAsync(postId, userId, ct);
+        _access.ForgetPost(userId, postId);
+    }
+
     public async Task<CommentPageResult> ListCommentsAsync(Guid postId, string viewerId, int? page, int? pageSize, CancellationToken ct)
     {
         var post = await _social.GetPostAsync(postId, viewerId, ct);

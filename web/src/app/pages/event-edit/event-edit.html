@@ -11,7 +11,7 @@
     <ui-alert tone="error">{{ message }}</ui-alert>
   }
   @if (notice(); as message) {
-    <ui-alert tone="info">{{ message }}</ui-alert>
+    <ui-alert [tone]="noticeTone()">{{ message }}</ui-alert>
   }
 
   @if (isNew()) {
@@ -106,7 +106,7 @@
         <ui-switch [checked]="options().answers" (checkedChange)="setOption('answers', $event)" i18n-hint hint="Partecipo, Forse, Non partecipo" i18n>Risposte degli invitati</ui-switch>
         <ui-switch [checked]="options().guestListVisible" (checkedChange)="setOption('guestListVisible', $event)" i18n>Gli invitati vedono la lista degli invitati</ui-switch>
         <ui-switch [checked]="options().guestsCanInvite" (checkedChange)="setOption('guestsCanInvite', $event)" i18n>Gli invitati possono invitare altri</ui-switch>
-        <ui-switch [checked]="options().groupChat" (checkedChange)="setOption('groupChat', $event)" i18n-hint hint="In arrivo: per ora l'opzione viene solo salvata." i18n>Chat di gruppo dell'evento</ui-switch>
+        <ui-switch [checked]="options().groupChat" [disabled]="!options().answers" (checkedChange)="setOption('groupChat', $event)" i18n-hint="@@eventEdit.groupChatHint" hint="Per te e per chi risponde Partecipo, cifrata: la apri tu dalla pagina dell'evento. Servono le risposte degli invitati." i18n>Chat di gruppo dell'evento</ui-switch>
       </fieldset>
 
       <section class="photos" i18n-aria-label aria-label="Foto">

@@ -30,12 +30,14 @@ public sealed class ChatFactory : WebApplicationFactory<Program>
         builder.UseSetting(DatabaseMigrationExtensions.MigrateOnStartupKey, "false");
         builder.UseSetting("Chat:ExpiryInterval", "00:00:00");
         builder.UseSetting("Chat:MaxDevicesPerUser", "3");
+        builder.UseSetting("Chat:MaxEventParticipants", "4");
 
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IDeviceRepository>(Store);
             services.AddSingleton<IKeyPackageRepository>(Store);
             services.AddSingleton<IConversationRepository>(Store);
+            services.AddSingleton<IEventChatRepository>(Store);
             services.AddSingleton<IMessageRepository>(Store);
             services.AddSingleton<IChatFileRepository>(Store);
             services.AddSingleton<IConversationEventRepository>(Events);

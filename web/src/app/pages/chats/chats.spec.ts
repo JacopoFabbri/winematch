@@ -57,4 +57,26 @@ describe('Chats', () => {
     expect(page.preferences()).toEqual({ readReceipts: false, typingIndicators: true });
     expect(page.error()).not.toBeNull();
   });
+
+  it('names the chat of an event after the event', async () => {
+    const people = ['me', 'anna', 'bruno'].map((userId) => ({ userId, displayName: userId, lastReadAt: null }));
+    const chat = { id: 'c1', status: 'Permanent', startedBy: 'anna', participants: people, createdAt: '2026-12-01T09:00:00Z', expiresAt: null, lastMessageAt: null, epoch: 0, unread: 0, eventId: 'e1', title: 'Festa del Barolo' };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ChatApi, useValue: { list: () => Promise.resolve({ items: [chat], page: 1, pageSize: 20, total: 1 }), devices: () => Promise.resolve([]), preferences: () => Promise.reject(new Error('down')) } },
+        { provide: ChatEngine, useValue: { deviceId: () => Promise.resolve('d1') } },
+        { provide: AuthService, useValue: { user: signal({ userId: 'me' }) } },
+        { provide: LiveEvents, useValue: { events: new Subject() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(Chats);
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('Festa del Barolo');
+    expect(text).toContain("Chat dell'evento · persone: 3");
+  });
 });

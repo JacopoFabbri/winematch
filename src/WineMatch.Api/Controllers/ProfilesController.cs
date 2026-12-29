@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Mappers.INT;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Security;
 using WineMatch.Api.Services.INT;
 using WineMatch.ServiceDefaults.Models;
 
@@ -22,13 +24,24 @@ public sealed class ProfilesController : V1ControllerBase
     private readonly ITasteCardViewService _card;
     private readonly IProfilesClient _profilesClient;
     private readonly IV1Mapper _mapper;
+    private readonly ISocialV1Mapper _social;
 
-    public ProfilesController(IProfileViewService profiles, ITasteCardViewService card, IProfilesClient profilesClient, IV1Mapper mapper)
+    public ProfilesController(IProfileViewService profiles, ITasteCardViewService card, IProfilesClient profilesClient, IV1Mapper mapper, ISocialV1Mapper social)
     {
         _profiles = profiles;
         _card = card;
         _profilesClient = profilesClient;
         _mapper = mapper;
+        _social = social;
+    }
+
+    /// <summary>A few users by name, to invite them to an event: name and city, never someone in a block with the caller.</summary>
+    [HttpGet("search")]
+    [EnableRateLimiting(RateLimitPolicies.PeopleSearch)]
+    public async Task<IReadOnlyList<ProfileMatchResult>> Search([FromQuery] string? q, CancellationToken ct)
+    {
+        var found = await _profilesClient.SearchAsync(CurrentUserId, q ?? string.Empty, ct);
+        return found.Select(_social.ToMatch).ToList();
     }
 
     [HttpGet("{userId}")]

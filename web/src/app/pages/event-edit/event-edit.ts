@@ -102,6 +102,7 @@ export class EventEdit implements OnDestroy {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
+  protected readonly noticeTone = signal<'info' | 'warning'>('info');
   protected readonly fieldErrors = signal<Readonly<Record<string, string>>>({});
 
   protected readonly isNew = computed(() => !this.eventId());
@@ -129,6 +130,10 @@ export class EventEdit implements OnDestroy {
 
   protected setOption(key: keyof EventOptions, value: boolean): void {
     this.options.update((o) => ({ ...o, [key]: value }));
+    // The group chat is for who answers "Partecipo": without answers nobody could enter.
+    if (!this.options().answers) {
+      this.options.update((o) => ({ ...o, groupChat: false }));
+    }
   }
 
   protected placeLabel(place: Place): string {
@@ -169,7 +174,11 @@ export class EventEdit implements OnDestroy {
       const imported = await this.api.import(url);
       this.sourceUrl.set(imported.sourceUrl);
       if (!imported.found) {
-        this.notice.set($localize`:@@eventEdit.importEmpty:Non siamo riusciti a leggere il link: compila tu i dati dell'evento.`);
+        // Common: without a session those sites often answer with their login page.
+        this.noticeTone.set('warning');
+        this.notice.set(
+          $localize`:@@eventEdit.importNothing:Nel link non abbiamo trovato nulla da importare: Instagram e Facebook spesso mostrano i post solo a chi ha fatto l'accesso. Scrivi tu titolo e descrizione e aggiungi una foto; il link resta nell'evento.`,
+        );
         return;
       }
       if (imported.title && !this.title().trim()) {
@@ -182,6 +191,7 @@ export class EventEdit implements OnDestroy {
         const blob = await (await fetch(imported.imageDataUrl)).blob();
         this.addChosen(new File([blob], 'import.' + (blob.type.split('/')[1] ?? 'jpg'), { type: blob.type }));
       }
+      this.noticeTone.set('info');
       this.notice.set($localize`:@@eventEdit.imported:Dati letti dal link: controllali e completa data e luogo.`);
     });
   }

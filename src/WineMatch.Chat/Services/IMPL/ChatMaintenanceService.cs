@@ -9,14 +9,16 @@ public sealed class ChatMaintenanceService : IChatMaintenanceService
     private const int ExpiredBatchSize = 100;
 
     private readonly IConversationSubService _conversations;
+    private readonly IEventChatSubService _eventChats;
     private readonly IDeviceSubService _devices;
     private readonly IChatEventsSubService _events;
     private readonly IChatPreferenceSubService _preferences;
     private readonly TimeProvider _time;
 
-    public ChatMaintenanceService(IConversationSubService conversations, IDeviceSubService devices, IChatEventsSubService events, IChatPreferenceSubService preferences, TimeProvider time)
+    public ChatMaintenanceService(IConversationSubService conversations, IEventChatSubService eventChats, IDeviceSubService devices, IChatEventsSubService events, IChatPreferenceSubService preferences, TimeProvider time)
     {
         _conversations = conversations;
+        _eventChats = eventChats;
         _devices = devices;
         _events = events;
         _preferences = preferences;
@@ -58,6 +60,14 @@ public sealed class ChatMaintenanceService : IChatMaintenanceService
                 conversations++;
                 await _events.RemovedAsync(removed, now, ct);
             }
+        }
+
+        // The group chats of others' events go on without the account.
+        foreach (var conversationId in await _eventChats.ListTouchedByAsync(userId, ct))
+        {
+            var change = await _eventChats.EraseAsync(conversationId, userId, ct);
+            conversations++;
+            await _events.MembersChangedAsync(change, now, ct);
         }
 
         var (devices, keyPackages) = await _devices.DeleteUserAsync(userId, ct);

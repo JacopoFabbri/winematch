@@ -1,8 +1,8 @@
 namespace WineMatch.Api.Models.Seed;
 
 /// <summary>
-/// A sample event of a test account, in the organizer's profile city. The start is fixed at the first seed
-/// (<see cref="DaysAhead"/> days later), so the event ages like a real one: an open point of the plan.
+/// A sample event of a test account, in the organizer's profile city. It starts
+/// <see cref="DaysAhead"/> days after the first seed; once it is over, the next seed moves it as many days ahead again.
 /// </summary>
 public sealed record SeedEvent(
     Guid Id,

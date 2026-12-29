@@ -51,6 +51,7 @@ builder.Services.AddSingleton<IProfileDraftSubService, ProfileDraftSubService>()
 builder.Services.AddSingleton<ITasteScoreSubService, TasteScoreSubService>();
 builder.Services.AddScoped<IDrinkCheckSubService, DrinkCheckSubService>();
 builder.Services.AddScoped<IProfileStoreSubService, ProfileStoreSubService>();
+builder.Services.AddScoped<IProfileSearchSubService, ProfileSearchSubService>();
 builder.Services.AddScoped<ITasteCardStoreSubService, TasteCardStoreSubService>();
 builder.Services.AddScoped<IUserDataSubService, UserDataSubService>();
 builder.Services.AddScoped<ITestAccountSeedSubService, TestAccountSeedSubService>();

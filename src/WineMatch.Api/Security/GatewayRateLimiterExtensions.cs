@@ -46,6 +46,7 @@ public static class GatewayRateLimiterExtensions
         limiter.AddPolicy(RateLimitPolicies.Upload, context => Window(UserKey(context), limits.UploadsPerMinute, minute));
         limiter.AddPolicy(RateLimitPolicies.Export, context => Window(UserKey(context), limits.ExportsPerHour, TimeSpan.FromHours(1)));
         limiter.AddPolicy(RateLimitPolicies.PlaceSearch, context => Window(UserKey(context), limits.PlaceSearchesPerMinute, minute));
+        limiter.AddPolicy(RateLimitPolicies.PeopleSearch, context => Window(UserKey(context), limits.PeopleSearchesPerMinute, minute));
         limiter.AddPolicy(RateLimitPolicies.CspReport, context => Window(NetworkKey(context), limits.CspReportsPerMinute, minute));
         limiter.OnRejected = RejectAsync;
     }

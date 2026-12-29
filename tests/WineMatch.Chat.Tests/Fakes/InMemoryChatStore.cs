@@ -4,7 +4,7 @@ using WineMatch.Chat.Repositories.INT;
 namespace WineMatch.Chat.Tests.Fakes;
 
 /// <summary>Every chat repository in memory, behind one lock: same contracts as the Postgres ones.</summary>
-public sealed class InMemoryChatStore : IDeviceRepository, IKeyPackageRepository, IConversationRepository, IMessageRepository, IChatFileRepository
+public sealed class InMemoryChatStore : IDeviceRepository, IKeyPackageRepository, IConversationRepository, IEventChatRepository, IMessageRepository, IChatFileRepository
 {
     private readonly Lock _gate = new();
     private readonly List<Device> _devices = [];
@@ -165,7 +165,7 @@ public sealed class InMemoryChatStore : IDeviceRepository, IKeyPackageRepository
     {
         lock (_gate)
         {
-            if (_conversations.Any(c => c.DirectKey == conversation.DirectKey))
+            if (_conversations.Any(c => conversation.EventId is null ? c.DirectKey == conversation.DirectKey : c.EventId == conversation.EventId))
             {
                 return Task.FromResult(false);
             }
@@ -210,7 +210,8 @@ public sealed class InMemoryChatStore : IDeviceRepository, IKeyPackageRepository
         {
             var visible = _conversations
                 .Where(c => _participants.Any(p => p.ConversationId == c.Id && p.UserId == userId))
-                .Where(c => c.LastMessageAt != null || c.StartedBy == userId)
+                .Where(c => c.ClosedAt == null)
+                .Where(c => c.LastMessageAt != null || c.StartedBy == userId || c.EventId != null)
                 .Where(c => c.Status == ConversationStatus.Permanent || c.ExpiresAt > now)
                 .OrderBy(c => c.LastMessageAt == null)
                 .ThenByDescending(c => c.LastMessageAt)
@@ -228,7 +229,7 @@ public sealed class InMemoryChatStore : IDeviceRepository, IKeyPackageRepository
             foreach (var id in conversationIds)
             {
                 var me = _participants.First(p => p.ConversationId == id && p.UserId == userId);
-                var count = _messages.Count(m => m.ConversationId == id && m.Kind == MessageKind.Application && m.SenderUserId != userId && (me.LastReadAt == null || m.SentAt > me.LastReadAt));
+                var count = _messages.Count(m => m.ConversationId == id && m.Kind == MessageKind.Application && m.SenderUserId != userId && m.SentAt >= me.JoinedAt && (me.LastReadAt == null || m.SentAt > me.LastReadAt));
                 if (count > 0)
                 {
                     result[id] = count;
@@ -283,7 +284,10 @@ public sealed class InMemoryChatStore : IDeviceRepository, IKeyPackageRepository
     {
         lock (_gate)
         {
-            return Task.FromResult<IReadOnlyList<Guid>>(_participants.Where(p => p.UserId == userId).Select(p => p.ConversationId).ToList());
+            return Task.FromResult<IReadOnlyList<Guid>>(_conversations
+                .Where(c => _participants.Any(p => p.ConversationId == c.Id && p.UserId == userId) && (c.EventId is null || c.StartedBy == userId))
+                .Select(c => c.Id)
+                .ToList());
         }
     }
 
@@ -297,6 +301,56 @@ public sealed class InMemoryChatStore : IDeviceRepository, IKeyPackageRepository
             _welcomes.RemoveAll(w => w.ConversationId == conversationId);
             _files.RemoveAll(f => f.ConversationId == conversationId);
             return Task.FromResult(removed);
+        }
+    }
+
+    // Chats of events.
+    Task<Conversation?> IEventChatRepository.FindAsync(Guid eventId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(_conversations.FirstOrDefault(c => c.EventId == eventId));
+        }
+    }
+
+    public Task UpdateAsync(Guid conversationId, string? title, DateTimeOffset? closedAt, CancellationToken ct)
+    {
+        Update(conversationId, c => c with { Title = title, ClosedAt = closedAt });
+        return Task.CompletedTask;
+    }
+
+    public Task ChangeParticipantsAsync(Guid conversationId, IReadOnlyList<Participant> entered, IReadOnlyList<string> left, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            _participants.RemoveAll(p => p.ConversationId == conversationId && left.Contains(p.UserId));
+            _participants.AddRange(entered);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<Guid>> ListTouchedByAsync(string userId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<Guid>>(_conversations
+                .Where(c => c.EventId is not null && c.StartedBy != userId)
+                .Where(c => _participants.Any(p => p.ConversationId == c.Id && p.UserId == userId) || _messages.Any(m => m.ConversationId == c.Id && m.SenderUserId == userId))
+                .Select(c => c.Id)
+                .ToList());
+        }
+    }
+
+    public Task<IReadOnlyList<string>> EraseUserAsync(Guid conversationId, string userId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            _participants.RemoveAll(p => p.ConversationId == conversationId && p.UserId == userId);
+            _messages.RemoveAll(m => m.ConversationId == conversationId && m.SenderUserId == userId && m.Kind == MessageKind.Application);
+            var keys = _files.Where(f => f.ConversationId == conversationId && f.UploaderId == userId).Select(f => f.StorageKey).ToList();
+            _files.RemoveAll(f => f.ConversationId == conversationId && f.UploaderId == userId);
+            return Task.FromResult<IReadOnlyList<string>>(keys);
         }
     }
 

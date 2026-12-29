@@ -25,6 +25,9 @@ public interface IPostViewService
 
     Task<PostLikeResult> UnlikeAsync(Guid postId, string userId, CancellationToken ct);
 
+    /// <summary>The user takes themselves off a post they are tagged in; nothing happens when they are not.</summary>
+    Task UntagAsync(Guid postId, string userId, CancellationToken ct);
+
     Task<CommentPageResult> ListCommentsAsync(Guid postId, string viewerId, int? page, int? pageSize, CancellationToken ct);
 
     Task<CommentResult> AddCommentAsync(Guid postId, string userId, AddCommentV1Request request, CancellationToken ct);

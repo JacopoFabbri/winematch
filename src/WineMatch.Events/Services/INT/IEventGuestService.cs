@@ -13,6 +13,9 @@ public interface IEventGuestService
 
     Task<GuestList> ListGuestsAsync(Guid eventId, string viewerId, CancellationToken ct);
 
+    /// <summary>Who belongs in the group chat of the event. Throws EVENT_NOT_FOUND.</summary>
+    Task<EventChatMembers> ListChatMembersAsync(Guid eventId, CancellationToken ct);
+
     Task<InvitationPage> ListReceivedAsync(string userId, int? page, int? pageSize, CancellationToken ct);
 
     Task<IReadOnlyList<EventView>> ListInvitableAsync(string userId, CancellationToken ct);

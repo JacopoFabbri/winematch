@@ -26,6 +26,15 @@ export interface FollowUser {
   readonly since: string;
 }
 
+/** A user found by name; the city tells apart two people with the same name. */
+export interface ProfileMatch {
+  readonly userId: string;
+  readonly displayName: string;
+  readonly cityName: string;
+}
+
+export const MIN_NAME_SEARCH = 2;
+
 export interface FollowPage {
   readonly items: readonly FollowUser[];
   readonly page: number;

@@ -149,7 +149,9 @@ builder.Services.AddScoped<ITestAccountEventSeedSubService, TestAccountEventSeed
 builder.Services.AddSingleton<IEventsV1Mapper, EventsV1Mapper>();
 builder.Services.AddSingleton<IEventUploadReaderSubService, EventUploadReaderSubService>();
 builder.Services.AddScoped<IEventImportSubService, EventImportSubService>();
+builder.Services.AddScoped<IEventChatSubService, EventChatSubService>();
 builder.Services.AddScoped<IEventViewService, EventViewService>();
+builder.Services.AddScoped<IEventChatService, EventChatService>();
 builder.Services.AddScoped<ILabelImageDownloadSubService, LabelImageDownloadSubService>();
 builder.Services.AddScoped<ILabelImageService, LabelImageService>();
 builder.Services.AddScoped<ISourceRemovalService, SourceRemovalService>();
@@ -158,7 +160,7 @@ builder.Services.AddScoped<ISourceRemovalService, SourceRemovalService>();
 builder.Services.AddHostedService<TestAccountSocialSeedHostedService>();
 builder.Services.AddHostedService<LabelImageFetchHostedService>();
 
-// Messaging: chat and notification events go to the open pages (SSE). One gateway instance: a shared queue is
+// Messaging: chat and notification events go to the open pages (SSE), the answers of an event to its group chat. One gateway instance: a shared queue is
 // enough; handled ids are kept in memory (a repeat after a restart only re-sends a harmless refresh).
 builder.AddWineMatchMessaging();
 builder.AddMemoryProcessedMessageStore();
@@ -168,6 +170,9 @@ builder.Services.AddHostedService<ChatTypingConsumer>();
 builder.Services.AddHostedService<ChatStartedConsumer>();
 builder.Services.AddHostedService<ChatBecamePermanentConsumer>();
 builder.Services.AddHostedService<ChatRemovedConsumer>();
+builder.Services.AddHostedService<ChatMembersChangedConsumer>();
+builder.Services.AddHostedService<EventAnsweredConsumer>();
+builder.Services.AddHostedService<EventDeletedConsumer>();
 builder.Services.AddHostedService<NotificationCreatedConsumer>();
 
 var app = builder.Build();

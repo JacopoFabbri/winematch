@@ -43,6 +43,14 @@ public sealed class InMemorySocialStore : IPostRepository, IPostLikeRepository, 
         }
     }
 
+    public Task<bool> RemoveTagAsync(Guid postId, string userId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(_tags.RemoveAll(t => t.PostId == postId && t.UserId == userId) > 0);
+        }
+    }
+
     public Task<IReadOnlyList<PostTag>> ListTagsAsync(IReadOnlyList<Guid> postIds, IReadOnlyList<string> hiddenUserIds, CancellationToken ct)
     {
         lock (_gate)

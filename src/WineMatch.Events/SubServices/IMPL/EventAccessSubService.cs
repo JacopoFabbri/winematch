@@ -28,6 +28,11 @@ public sealed class EventAccessSubService : IEventAccessSubService
         return new ViewerState(item, invitation, response);
     }
 
+    public async Task<SocialEvent> RequireAsync(Guid eventId, CancellationToken ct)
+    {
+        return await _events.GetAsync(eventId, ct) ?? throw EventErrors.NotFound(eventId);
+    }
+
     public async Task<SocialEvent> RequireOrganizerAsync(Guid eventId, string userId, CancellationToken ct)
     {
         var item = await _events.GetAsync(eventId, ct);

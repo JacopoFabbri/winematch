@@ -156,6 +156,30 @@ public sealed class PostApiTests : IClassFixture<SocialFactory>
     }
 
     [Fact]
+    public async Task Tag_OutlivesTheFollow_AndOnlyTheTaggedUserLeavesThePost()
+    {
+        var client = _factory.CreateClient();
+        var (anna, bruno, carla) = (NewUser(), NewUser(), NewUser());
+        _factory.Profiles.Mutual(anna, bruno);
+        _factory.Profiles.Mutual(anna, carla);
+        var post = await CreateAsync(client, anna, NewRequest(tags: [bruno, carla]));
+        _factory.Profiles.Unfollow(bruno, anna);
+        var tagged = await client.GetAsync($"internal/social/posts/{post.Id}?viewerId={bruno}", Ct);
+
+        var removed = await client.DeleteAsync($"internal/social/posts/{post.Id}/tags/{bruno}", Ct);
+        var again = await client.DeleteAsync($"internal/social/posts/{post.Id}/tags/{bruno}", Ct);
+        var after = await client.GetAsync($"internal/social/posts/{post.Id}?viewerId={bruno}", Ct);
+        var byAnna = await client.GetFromJsonAsync<PostView>($"internal/social/posts/{post.Id}?viewerId={anna}", Json.Options, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, tagged.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, again.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, after.StatusCode);
+        Assert.Equal([carla], byAnna!.TaggedUserIds);
+        Assert.Single(_factory.Publisher.OfType<PostUntagged>(), m => m.PostId == post.Id && m.TaggedUserId == bruno);
+    }
+
+    [Fact]
     public async Task OneComment_IsReadOnlyWithItsVisiblePost()
     {
         var client = _factory.CreateClient();
