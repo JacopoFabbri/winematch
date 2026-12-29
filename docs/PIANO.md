@@ -275,7 +275,7 @@ Default scelti, reversibili; da confermare con l'utente:
 Default scelti, reversibili; da confermare con l'utente:
 - ~~**foto senza backup**~~ → deciso (29/12/2026): tutti i file restano sul volume locale `api-files`, niente su R2; perdere il nodo perde le foto;
 - **una replica per servizio:** il gateway tiene in memoria cache dei blocchi e canali SSE e scrive un volume `ReadWriteOnce`; più repliche richiedono S3 per i file e una coda per istanza per gli eventi live;
-- **tema di login:** il tema `paco` sceglie nome e logo dal `client_id` e non conosce `winematch-web`: il realm usa per ora il tema standard di Keycloak; WineMatch è nel tema dalla 0.1.4 (29/12/2026), da scegliere nella console;
+- ~~**tema di login**~~ → ✅ il realm `WineMatch` usa il tema `paco`, che dalla 0.1.4 ha il marchio WineMatch (29/12/2026);
 - **CSP:** l'Ingress non ha ancora una Content-Security-Policy (serve provarla con OCR, push e chat cifrate);
 - ~~**istanza di Photon**~~ → ✅ resta quella pubblica di komoot, con limite di richieste per utente e cache di città e locali (29/12/2026);
 - ~~**email**~~ → deciso (29/12/2026): resta lo stesso account Brevo e lo stesso mittente `no-reply@pacoaccess.com`;
