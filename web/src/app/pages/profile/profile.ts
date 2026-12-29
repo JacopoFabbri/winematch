@@ -13,6 +13,10 @@ import {
   UiPage,
   UiPageHeader,
   UiSkeleton,
+  UiSortableHandle,
+  UiSortableItem,
+  UiSortableList,
+  UiSortableMove,
 } from '@jacopofabbri/ui-kit';
 import { AddDrinkDialog } from '../../components/add-drink-dialog/add-drink-dialog';
 import { EntryEditorDialog } from '../../components/entry-editor-dialog/entry-editor-dialog';
@@ -59,6 +63,9 @@ function toUserId(value: string | undefined): string {
     UiImagePicker,
     UiImageTile,
     UiSkeleton,
+    UiSortableList,
+    UiSortableItem,
+    UiSortableHandle,
     TasteEntryItem,
     AddDrinkDialog,
     EntryEditorDialog,
@@ -312,6 +319,27 @@ export class Profile {
 
   protected async move(entry: TasteEntry, delta: number): Promise<void> {
     await this.mutate(() => this.profiles.move(entry.drink.id, entry.position + delta));
+  }
+
+  /**
+   * A drag in the ranking: the list shows the new order at once, the server places the drink at the position of the
+   * entry it landed on (positions are absolute, so this works with only some pages loaded).
+   */
+  protected async dropped(move: UiSortableMove): Promise<void> {
+    const list = [...this.entries()];
+    const entry = list[move.from];
+    const target = list[move.to];
+    if (!entry || !target) {
+      return;
+    }
+    list.splice(move.from, 1);
+    list.splice(move.to, 0, entry);
+    this.entries.set(list);
+    await this.mutate(() => this.profiles.move(entry.drink.id, target.position));
+    if (this.error()) {
+      // Refused: back to the order the server has.
+      await this.refresh().catch(() => undefined);
+    }
   }
 
   protected async remove(entry: TasteEntry): Promise<void> {

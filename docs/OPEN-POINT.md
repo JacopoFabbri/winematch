@@ -39,9 +39,10 @@ Il volume `api-files` (foto di profili, post, eventi, allegati cifrati delle cha
 - **B** CronJob notturno che copia il volume su R2 cifrato con rclone (come il backup del database): meno lavoro, ma il volume resta.
 - **C** Nessun backup, dichiarato: le foto degli utenti si perdono se il nodo muore.
 
-### 1.6 Verifica visiva della navigazione nuova — P1 (piccolo)
-Barra in basso e rail sono provate solo con i test, non in un browser vero.
-- **A ★** Prova su telefono e PC dopo la release (`1.2.1`), con screenshot; correzioni in una patch.
+### ~~1.6 Verifica visiva della navigazione nuova~~ → ✅ fatta (29/12/2026)
+Build vera con un gateway finto (utente con accesso, admin, 3 vini), screenshot con Edge headless in emulazione
+telefono (390×844) e PC (1440×900): barra in basso, foglio "Altro", rail. Corretto: le pagine toccavano i bordi
+(`main` senza margini). Resta da guardare in produzione con un account vero.
 
 ## 2. Sicurezza e moderazione
 
@@ -163,13 +164,17 @@ Stesso account Brevo e mittente `no-reply@pacoaccess.com`.
 
 ### 5.6 Token npm locale — P2 (piccolo)
 Nell'ambiente di Claude `NODE_AUTH_TOKEN` non è impostato (npm risponde 401).
-- **A ★** Variabile d'ambiente utente di Windows con il PAT `read:packages`, così ogni terminale la vede.
+- **A ★** Variabile d'ambiente utente di Windows con il PAT `read:packages`, così ogni terminale la vede. La imposta
+  l'utente (il token non passa da Claude): `$s = Read-Host -AsSecureString` (incolla il PAT, non si vede), poi
+  `[Environment]::SetEnvironmentVariable('NODE_AUTH_TOKEN', [Net.NetworkCredential]::new('', $s).Password, 'User')`, poi
+  riaprire VS Code.
 
 ## 6. Libreria `ui-kit`
 
-### 6.1 Drag & drop della classifica — P2 (piccolo)
-La `ui-kit` ha già `UiDragList`, ma la scheda usa ancora ↑/↓.
-- **A ★** Usare `UiDragList` nell'editor della scheda, tenendo ↑/↓ per la tastiera.
+### ~~6.1 Drag & drop della classifica~~ → ✅ `ui-kit` 0.18.0 (29/12/2026)
+`UiDragList` non andava bene (trascina verso un'altra parte della pagina, non riordina): nuova lista riordinabile
+`ol[uiSortableList]` con `li[uiSortableItem]` e `ui-sortable-handle` (Angular CDK). Nella scheda si trascina la
+maniglia; ↑/↓ restano per la tastiera.
 
 ### 6.2 Slider simili/diversi — P3
 - **A ★** `UiSlider` nella `ui-kit` (minor), poi sostituire l'`input[type=range]`.
@@ -179,7 +184,7 @@ La `ui-kit` ha già `UiDragList`, ma la scheda usa ancora ↑/↓.
 
 ## Ordine proposto
 
-1. **Subito:** 1.6 (verifica visiva), 6.1, 5.6.
+1. **Subito:** ~~1.6~~, ~~6.1~~ fatti; 5.6 da fare a mano (vedi sopra).
 2. **Prima del lancio:** 1.1, 1.2, 1.3, 1.4, 1.5 (decisioni tue su fornitore 18+, privacy e R2).
 3. **Dopo il lancio:** 2.1, 2.3, 3.1, 4.4, 5.2, 5.3.
 4. **Quando serve:** tutto il resto (P3).

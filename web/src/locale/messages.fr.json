@@ -540,6 +540,17 @@
     "nav.events": "Événements",
     "nav.likes": "Likes reçus",
     "nav.adminDrinks": "Validations",
-    "nav.adminReports": "Signalements"
+    "nav.adminReports": "Signalements",
+    "ui.chooseImage": "Choisir une image",
+    "ui.replaceImage": "Remplacer",
+    "ui.removeImage": "Supprimer",
+    "ui.imageTooLarge": "Le fichier dépasse {max}.",
+    "ui.imageWrongType": "Seuls les fichiers {types} sont acceptés.",
+    "ui.uploading": "Envoi en cours…",
+    "ui.previous": "Précédent",
+    "ui.next": "Suivant",
+    "ui.collapseMenu": "Réduire le menu",
+    "ui.expandMenu": "Développer le menu",
+    "ui.dragToReorder": "Glisser pour réordonner"
   }
 }

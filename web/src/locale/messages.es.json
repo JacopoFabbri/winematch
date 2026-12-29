@@ -540,6 +540,17 @@
     "nav.events": "Eventos",
     "nav.likes": "Likes recibidos",
     "nav.adminDrinks": "Aprobaciones",
-    "nav.adminReports": "Denuncias"
+    "nav.adminReports": "Denuncias",
+    "ui.chooseImage": "Elegir una imagen",
+    "ui.replaceImage": "Reemplazar",
+    "ui.removeImage": "Quitar",
+    "ui.imageTooLarge": "El archivo supera {max}.",
+    "ui.imageWrongType": "Solo se aceptan archivos {types}.",
+    "ui.uploading": "Subiendo…",
+    "ui.previous": "Anterior",
+    "ui.next": "Siguiente",
+    "ui.collapseMenu": "Contraer el menú",
+    "ui.expandMenu": "Expandir el menú",
+    "ui.dragToReorder": "Arrastra para reordenar"
   }
 }

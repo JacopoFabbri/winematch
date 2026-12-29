@@ -16,8 +16,10 @@
   min-height: 100dvh;
 }
 
+// ui-page has no padding of its own: the side margin grows with the screen.
 main {
   flex: 1;
+  padding: var(--ui-space-5) clamp(var(--ui-space-3), 3vw, var(--ui-space-6)) var(--ui-space-4);
 }
 
 .brand {

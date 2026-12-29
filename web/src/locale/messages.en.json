@@ -540,6 +540,17 @@
     "nav.events": "Events",
     "nav.likes": "Likes received",
     "nav.adminDrinks": "Approvals",
-    "nav.adminReports": "Reports"
+    "nav.adminReports": "Reports",
+    "ui.chooseImage": "Choose an image",
+    "ui.replaceImage": "Replace",
+    "ui.removeImage": "Remove",
+    "ui.imageTooLarge": "The file is larger than {max}.",
+    "ui.imageWrongType": "Only {types} files are accepted.",
+    "ui.uploading": "Uploading…",
+    "ui.previous": "Previous",
+    "ui.next": "Next",
+    "ui.collapseMenu": "Collapse menu",
+    "ui.expandMenu": "Expand menu",
+    "ui.dragToReorder": "Drag to reorder"
   }
 }

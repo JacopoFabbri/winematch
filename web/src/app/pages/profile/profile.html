@@ -124,11 +124,12 @@
     </div>
 
     @if (entries().length) {
-      <ol class="ranking">
+      <ol class="ranking" uiSortableList [disabled]="!isMe() || busy()" (moved)="dropped($event)">
         @for (entry of entries(); track entry.drink.id) {
-          <li>
+          <li uiSortableItem>
             <app-taste-entry-item [entry]="entry">
               @if (isMe()) {
+                <ui-sortable-handle />
                 <button
                   uiButton
                   type="button"
