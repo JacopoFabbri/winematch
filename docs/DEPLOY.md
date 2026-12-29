@@ -6,7 +6,8 @@ controllo indicato. Nessun segreto va in chat, in un comando della cronologia o 
 
 Cosa gira: namespace `winematch` con gateway (`api`), 7 servizi .NET, sito (`web`, Caddy) e RabbitMQ (`broker`);
 database `winematch` nel PostgreSQL condiviso (uno schema per servizio, migrazioni all'avvio); realm `WineMatch` nel
-Keycloak condiviso; foto su un volume `local-path-retain` da 10 Gi (senza backup); database nel backup notturno su R2.
+Keycloak condiviso; foto su un volume `local-path-retain` da 10 Gi (senza backup). Neanche il database ha un backup (scelta
+dell'utente, 29/12/2026: niente su R2); gli account di login restano nel backup di Keycloak, condiviso.
 Memoria richiesta circa 1,1 Gi, limiti circa 3,5 Gi.
 
 ## 1. DNS
@@ -99,14 +100,14 @@ Nel repository `winematch` (GitHub): il ramo con le fasi va unito in `main`, poi
 ## 6. Applicazione (secondo push)
 
 Nel repository `k8s-lab-01` (cartella `apps/winematch/` con i due `*.sops.yaml`, riga `winematch` in
-`apps/kustomization.yaml`, database `winematch` in `infrastructure/postgres/backup.yaml`):
+`apps/kustomization.yaml`):
 
 ```powershell
 git pull
 kubectl kustomize apps/winematch > $null
 flux diff kustomization apps --path ./apps
 flux diff kustomization infrastructure --path ./infrastructure
-git add apps infrastructure/postgres/backup.yaml
+git add apps
 git commit -m "winematch: first deploy"
 git push
 flux reconcile kustomization infrastructure --with-source

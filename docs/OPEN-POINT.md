@@ -50,6 +50,7 @@ passare l'intestazione a `Content-Security-Policy` (una riga nel Caddyfile) e to
 Scelta dell'utente: per ora tutti i file restano sul volume locale `api-files`, niente su R2 (né driver S3 né copia
 notturna). Conseguenza accettata: se il nodo muore, le foto degli utenti e gli allegati delle chat si perdono. Il
 driver S3 resta in `Infra/Storage`, spento (`FileStorage__Driver=Local`).
+Anche il database `winematch` è fuori dal backup notturno su R2; restano gli account, nel backup condiviso di Keycloak.
 
 ### ~~1.6 Verifica visiva della navigazione nuova~~ → ✅ fatta (29/12/2026)
 Build vera con un gateway finto (utente con accesso, admin, 3 vini), screenshot con Edge headless in emulazione
@@ -182,10 +183,9 @@ valori sono scelti da Claude, da correggere con l'uso vero.
 Resta l'istanza pubblica di komoot. Limite per utente (5.7) e cache di 24 ore anche per i locali (prima solo le città),
 con la posizione arrotondata a circa 1 km. Istanza propria solo se komoot limita.
 
-### 5.3 Tema di login — P2 (scelta: A, codice pronto)
-Marchio WineMatch (calice, colori, privacy, "con il tuo account WineMatch", testi in 5 lingue) nel ramo `winematch-brand`
-di `paco-keycloak-theme`. **Da fare:** rilascio del tema (riavvia Keycloak: qualche minuto senza login per tutte le
-app), poi in console, realm `WineMatch`, *Realm settings → Themes → Login theme* `paco`.
+### 5.3 Tema di login — P2 (scelta: A, rilasciato in `v0.1.4`)
+Marchio WineMatch (calice, colori, privacy, "con il tuo account WineMatch", testi in 5 lingue) in
+`paco-keycloak-theme` 0.1.4 (29/12/2026). **Da fare (utente):** in console, realm `WineMatch`, *Realm settings → Themes → Login theme* `paco`.
 
 ### ~~5.4 Email~~ → ✅ resta com'è (29/12/2026, opzione A)
 Stesso account Brevo e mittente `no-reply@pacoaccess.com` finché non c'è un dominio WineMatch.
@@ -218,5 +218,5 @@ maniglia; ↑/↓ restano per la tastiera.
 1. **Subito:** ~~1.6~~, ~~6.1~~ fatti; 5.6 da fare a mano (vedi sopra).
 2. **Prima del lancio:** ~~1.3~~ fatto; 1.4 in Report-Only (resta il passaggio a bloccante); ~~1.1~~ fatto; 1.2 aspetta i dati
    del titolare; ~~1.5~~ deciso (file in locale); ~~5.7~~ fatto.
-3. **Dopo il lancio:** 2.1, 2.3, 3.1, 4.4, ~~5.2~~, 5.3 (manca il rilascio del tema).
+3. **Dopo il lancio:** 2.1, 2.3, 3.1, 4.4, ~~5.2~~, 5.3 (manca la scelta del tema in console).
 4. **Quando serve:** tutto il resto (P3).

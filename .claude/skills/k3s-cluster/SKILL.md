@@ -66,7 +66,7 @@ Infrastruttura privata dell'utente per le applicazioni aziendali in container. V
 - Manifest: `infrastructure/postgres/` del repository `k8s-lab-01`; namespace e StatefulSet hanno `prune: disabled`.
 - **Memoria** (07/12/2026): limite 2 GiB, `shared_buffers` 512 MB, `work_mem` 16 MB, `jit=off`. Il disco del VPS è lento (circa 10 ms per lettura random): quello che non sta in memoria costa caro.
 - **Backup su R2** (scelta dell'utente, 07/12/2026): CronJob `data/postgres-backup` (`infrastructure/postgres/backup.yaml`), ogni notte alle 03:30.
-  - Salva `mywatchlist_library`, `mywatchlist_accounts`, `keycloak` e la tabella `external_ids` di `mywatchlist_catalog`, che serve a rimappare le librerie su un catalogo reimportato.
+  - Salva `mywatchlist_library`, `mywatchlist_accounts`, `keycloak` e la tabella `external_ids` di `mywatchlist_catalog`, che serve a rimappare le librerie su un catalogo reimportato. Il database `winematch` non si salva (scelta dell'utente, 29/12/2026: niente di WineMatch su R2).
   - `pg_dump -Fc` con il ruolo di sola lettura `backup` (`pg_read_all_data`); rclone cifra (remote `crypt`) e carica in `<bucket>/postgres/<AAAA-MM-GG>/` su Cloudflare R2.
   - Conservazione 30 giorni, con una regola di lifecycle del bucket. La password di cifratura è nel password manager.
   - Credenziali nel Secret SOPS `postgres-backup`; la NetworkPolicy `postgres-clients` lascia entrare i pod `app: postgres-backup`.
