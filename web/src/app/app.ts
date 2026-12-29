@@ -1,4 +1,4 @@
-import { Component, Injector, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, Injector, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -42,6 +42,7 @@ export class App {
   private readonly injector = inject(Injector);
   private readonly live = inject(LiveEvents);
   private readonly router = inject(Router);
+  private destroyed = false;
   protected readonly auth = inject(AuthService);
   protected readonly counts = inject(UnreadCounts);
 
@@ -92,6 +93,9 @@ export class App {
       }
     });
     effect(() => storeRailCollapsed(this.railCollapsed()));
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+    });
   }
 
   protected countOf(link: NavLink): number | null {
@@ -135,6 +139,10 @@ export class App {
     this.counts.start();
     // Loaded apart: the MLS library would otherwise weigh on the first page of every visit.
     const { ChatEngine } = await import('./core/chat/chat-engine');
+    // The import may end after the page is gone (tests, a closed tab): its injector no longer exists.
+    if (this.destroyed) {
+      return;
+    }
     const engine = this.injector.get(ChatEngine);
     engine.ready().catch(() => undefined);
     this.live.events.pipe(filter(isChatMessage)).subscribe((event) => {
