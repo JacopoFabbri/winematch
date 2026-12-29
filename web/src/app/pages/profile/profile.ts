@@ -36,6 +36,10 @@ import { CATEGORY_LABELS, GENDER_LABELS } from '../../core/i18n/drink-labels';
 
 const ME = 'me';
 
+function toUserId(value: string | undefined): string {
+  return value || ME;
+}
+
 /**
  * A profile with its taste card: one ranking per category, paginated. The owner adds, edits, removes and moves the
  * drinks of the ranking; the others only read. Personal photos and posts are shown only to the owner and to accepted
@@ -75,8 +79,11 @@ export class Profile {
   private readonly eventsApi = inject(EventsApi);
   private readonly moderation = inject(ModerationApi);
 
-  /** Route parameter; the home page shows the own profile. */
-  readonly userId = input<string>(ME);
+  /**
+   * Route parameter; the home page shows the own profile. With withComponentInputBinding the router sets an input
+   * whose parameter is missing to undefined (not to its default), so the home route would ask for "undefined".
+   */
+  readonly userId = input(ME, { transform: toUserId });
 
   protected readonly categories = DRINK_CATEGORIES;
   protected readonly profile = signal<ProfileModel | null>(null);
