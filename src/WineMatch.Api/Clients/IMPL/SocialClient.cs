@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Models.Social;
@@ -72,6 +73,11 @@ public sealed class SocialClient : DownstreamClient, ISocialClient
     public Task DeleteCommentAsync(Guid postId, Guid commentId, string userId, CancellationToken ct)
     {
         return DeleteAsync(Post(postId) + "/comments/" + commentId.ToString("D") + "?userId=" + Uri.EscapeDataString(userId), ct);
+    }
+
+    public Task<JsonElement> ExportUserDataAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<JsonElement>("internal/social/users/" + Uri.EscapeDataString(userId) + "/export", ct);
     }
 
     public Task<SocialUserDataDto> DeleteUserDataAsync(string userId, CancellationToken ct)

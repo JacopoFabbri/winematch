@@ -15,6 +15,14 @@
 	encode zstd gzip
 	root * /srv
 
+	# Content-Security-Policy, for now only reported (browsers send the violations to the gateway, which logs them):
+	# it becomes enforcing (Content-Security-Policy) once the logs show no violation from the site itself.
+	# - 'wasm-unsafe-eval': the WebAssembly of the label OCR (tesseract) and of the chat encryption;
+	# - style-src 'unsafe-inline': Angular puts the component styles in <style> elements and style attributes;
+	# - img-src data: blob: the icons of the library are SVG data URLs, decrypted chat photos are blob URLs;
+	# - no inline script: the build does not inline the critical CSS (angular.json), theme-init.js is a file.
+	header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /api/v1/csp-reports"
+
 	# Files with a content hash in the name (main-V5SLCHP7.js, chunk-*.js, styles-*.css, media/*.woff2): a new version
 	# gets new names, so the browser keeps them a year without ever asking again.
 	@hashed path_regexp hashed ^/(it|en|fr|de|es)/(?:media/)?[A-Za-z0-9._-]+-[A-Z0-9]{8}\.(?:js|css|woff2?)$

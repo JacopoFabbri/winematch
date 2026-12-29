@@ -1,3 +1,4 @@
+using System.Text.Json;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Models.Profiles;
 using WineMatch.ServiceDefaults.Errors;
@@ -423,6 +424,14 @@ public sealed class FakeProfilesClient : IProfilesClient
     }
 
     public List<string> DeletedUsers { get; } = [];
+
+    /// <summary>What the service would export; by default an object naming the user.</summary>
+    public JsonElement? Export { get; set; }
+
+    public Task<JsonElement> ExportUserDataAsync(string userId, CancellationToken ct)
+    {
+        return Task.FromResult(Export ?? JsonSerializer.SerializeToElement(new Dictionary<string, string> { ["userId"] = userId }));
+    }
 
     public Task DeleteUserDataAsync(string userId, CancellationToken ct)
     {

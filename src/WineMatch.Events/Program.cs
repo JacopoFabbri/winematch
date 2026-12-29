@@ -37,6 +37,9 @@ builder.Services.AddScoped<IEventService, EventService>();
 builder.Services.AddScoped<IEventGuestService, EventGuestService>();
 builder.Services.AddScoped<IEventCommentService, EventCommentService>();
 builder.Services.AddScoped<IEventsMaintenanceService, EventsMaintenanceService>();
+builder.Services.AddScoped<IUserDataExportRepository, PostgresUserDataExportRepository>();
+builder.Services.AddScoped<IUserDataExportSubService, UserDataExportSubService>();
+builder.Services.AddScoped<IUserDataExportService, UserDataExportService>();
 
 // Messaging: invitations, answers, comments and deletions go to Notifications (Events has no consumers).
 builder.AddWineMatchMessaging();

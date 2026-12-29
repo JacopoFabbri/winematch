@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
@@ -79,6 +80,42 @@ public sealed class KeycloakAdminClientTests
         Assert.Equal(new DeletedEventPhotoDto(Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab"), Guid.Parse("7d6fefc5-cb95-5cce-957b-968bf463f6ab")), Assert.Single(photos.Photos));
         Assert.IsType<SocialUserDataDto>(posts);
         Assert.IsType<EventsUserDataDto>(photos);
+    }
+
+    [Fact]
+    public async Task UserDataExports_AskEachServiceForTheUser_AndKeepTheJsonAsWritten()
+    {
+        var stub = new RoutingHandler();
+        string[] areas = ["profiles", "social", "events", "chat", "discovery", "notifications", "drinks"];
+        foreach (var area in areas)
+        {
+            stub.On(HttpMethod.Get, $"/internal/{area}/users/a%2Fb/export", HttpStatusCode.OK, $$"""{"area":"{{area}}","items":[{"id":1}]}""");
+        }
+
+        var http = new HttpClient(stub) { BaseAddress = new Uri("http://service/") };
+        JsonElement[] exports =
+        [
+            await new ProfilesClient(http).ExportUserDataAsync("a/b", Ct),
+            await new SocialClient(http).ExportUserDataAsync("a/b", Ct),
+            await new EventsClient(http).ExportUserDataAsync("a/b", Ct),
+            await new ChatClient(http).ExportUserDataAsync("a/b", Ct),
+            await new DiscoveryClient(http).ExportUserDataAsync("a/b", Ct),
+            await new NotificationsClient(http).ExportUserDataAsync("a/b", Ct),
+            await new CatalogClient(http).ExportUserDataAsync("a/b", Ct),
+        ];
+
+        Assert.Equal(areas, exports.Select(AreaOf));
+        Assert.All(exports, HasOneItem);
+    }
+
+    private static string AreaOf(JsonElement export)
+    {
+        return export.GetProperty("area").GetString()!;
+    }
+
+    private static void HasOneItem(JsonElement export)
+    {
+        Assert.Equal(1, export.GetProperty("items").GetArrayLength());
     }
 
     private static KeycloakAdminClient NewClient(RoutingHandler stub)

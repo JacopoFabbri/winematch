@@ -104,6 +104,30 @@ public sealed class PostgresFollowRepositoryTests : IAsyncLifetime
         return photo is not null;
     }
 
+    [Fact]
+    public async Task Export_HasTheUsersFollowsBothWays_ButOnlyTheBlocksTheUserMade()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var now = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+        db.Follows.AddRange(Follow.Request("me", "a", now), Follow.AcceptedNow("b", "me", now), Follow.Request("x", "y", now));
+        db.Blocks.AddRange(Block.Create("me", "c", now), Block.Create("d", "me", now));
+        await db.SaveChangesAsync(Ct);
+
+        var export = await new PostgresUserDataExportRepository(NewContext()).ExportAsync("me", Ct);
+
+        Assert.Null(export.Profile);
+        Assert.Equal(["a", "me"], export.Follows.Select(FolloweeOf).Order());
+        // Who blocked the user is someone else's data.
+        Assert.Equal("c", Assert.Single(export.Blocks).BlockedId);
+        Assert.Empty(export.Reports);
+    }
+
+    private static string FolloweeOf(Follow follow)
+    {
+        return follow.FolloweeId;
+    }
+
     private void RequireDocker()
     {
         Assert.SkipWhen(_postgres is null, "Docker is not available.");

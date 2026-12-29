@@ -58,6 +58,9 @@ builder.Services.AddScoped<IUserDataSubService, UserDataSubService>();
 builder.Services.AddScoped<ICandidateSyncService, CandidateSyncService>();
 builder.Services.AddScoped<IPoolService, PoolService>();
 builder.Services.AddScoped<ILikeService, LikeService>();
+builder.Services.AddScoped<IUserDataExportRepository, PostgresUserDataExportRepository>();
+builder.Services.AddScoped<IUserDataExportSubService, UserDataExportSubService>();
+builder.Services.AddScoped<IUserDataExportService, UserDataExportService>();
 
 // Hosted services: the periodic sync catches the changes whose event was lost.
 builder.Services.AddHostedService<CandidateSyncHostedService>();

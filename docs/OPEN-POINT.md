@@ -1,6 +1,6 @@
 # WineMatch — piano per chiudere gli open point
 
-> **Stato (29/12/2026):** raccolta di tutti gli open point di `PIANO.md` (fasi 4-10) e di quelli emersi dopo, divisi
+> **Stato (29/12/2026):** 1.3 fatto, 1.4 in Report-Only, parte tecnica di 1.2 fatta. Raccolta di tutti gli open point di `PIANO.md` (fasi 4-10) e di quelli emersi dopo, divisi
 > per tema. Per ognuno: le opzioni e quella consigliata (**★**). Le decisioni spettano all'utente: niente si
 > implementa finché non è scelto. Dopo la scelta, il punto si sposta in `PIANO.md` come fatto o come regola.
 
@@ -18,18 +18,28 @@ Oggi in produzione nessun account nuovo entra (`AGE_VERIFICATION_UNAVAILABLE`); 
 Da decidere: fornitore, budget per verifica, paesi coperti. Poi: client vero, pagina privacy, test end-to-end.
 
 ### 1.2 Privacy policy completa — P1
-Mancano titolare e contatto, luogo dei server (Contabo, Germania), fornitori per nome (Brevo, fornitore 18+), base giuridica.
+Fatto il 29/12/2026 (parte tecnica): Brevo e Photon di komoot citati per nome, diritto di scaricare i dati.
+Mancano titolare e contatto, luogo dei server (da confermare: il datacenter Contabo del VPS), fornitore 18+, base giuridica.
 - **A ★** La completi tu con i dati del titolare; io preparo le sezioni tecniche (dati, durate, fornitori, fonti del catalogo).
 - **B** Generatore a pagamento (iubenda o simili) collegato dalla pagina.
 
-### 1.3 Esportazione dei dati (portabilità GDPR) — P1
-Oggi si chiede a mano.
-- **A ★** Endpoint `GET api/v1/me/export` orchestrato dal gateway (come la cancellazione): un JSON per servizio più le foto in uno ZIP. Le chat cifrate restano fuori (il server non le legge): lo si dice.
+### ~~1.3 Esportazione dei dati (portabilità GDPR)~~ → ✅ fatta (29/12/2026, opzione A)
+`GET api/v1/account/export` (anche senza verifica 18+): ZIP con `profile.json`, `posts.json`, `events.json`,
+`chats.json` (solo metadati: il contenuto è cifrato), `pool.json`, `notifications.json`, `catalog-proposals.json` e
+`photos/` (profilo, post, eventi). Ogni servizio espone `GET internal/<area>/users/{userId}/export`. Bottone "Scarica i
+miei dati" in "Modifica profilo". Le chiavi delle iscrizioni push restano fuori.
+- **A** Endpoint `GET api/v1/me/export` orchestrato dal gateway (come la cancellazione): un JSON per servizio più le foto in uno ZIP. Le chat cifrate restano fuori (il server non le legge): lo si dice.
 - **B** Richiesta via email evasa a mano dall'admin, con un tempo massimo di 30 giorni.
 
-### 1.4 Content-Security-Policy — P1
-L'Ingress non ha una CSP.
-- **A ★** CSP prima in `Report-Only` per qualche giorno, poi bloccante: `default-src 'self'`, `worker-src 'self'`,
+### 1.4 Content-Security-Policy — P1 (in Report-Only dal 29/12/2026)
+Caddy (`deploy/Caddyfile`) manda `Content-Security-Policy-Report-Only` con `report-uri /api/v1/csp-reports`; il gateway
+scrive ogni violazione nel log (`CSP violation: <direttiva> blocked <origine/percorso> on <pagina>`, senza query né
+dati dell'utente). La build non mette più CSS critico inline (`inlineCritical: false`), che avrebbe richiesto un
+gestore `onload` inline. Il web non carica nulla da altre origini (niente tile OSM).
+**Da fare:** dopo qualche giorno di uso vero, cercare in Grafana `CSP violation`; se non ci sono violazioni del sito,
+passare l'intestazione a `Content-Security-Policy` (una riga nel Caddyfile) e togliere il commento in
+`apps/winematch/ingress.yaml` di `k8s-lab-01`.
+- **A ★ (scelta)** CSP prima in `Report-Only` per qualche giorno, poi bloccante: `default-src 'self'`, `worker-src 'self'`,
   `script-src 'self' 'wasm-unsafe-eval'` (OCR e MLS), `img-src 'self' data: blob:`, tile OSM, `connect-src 'self'`.
 - **B** Subito bloccante: più rapido, rischia di rompere OCR, push o chat finché non si prova tutto.
 
@@ -145,6 +155,14 @@ Spesso le pagine rispondono solo a utenti autenticati.
 ### 5.1 Una replica per servizio — P3
 - **A ★** Lasciare una replica finché il traffico non lo chiede; se serve, prima S3 per i file (1.5 A) e una coda per istanza per gli eventi live.
 
+### 5.7 Nessun limite di richieste nel gateway — P2
+Il gateway non usa il rate limiter di ASP.NET Core: la skill lo prevede (per rete IPv4 o /64 IPv6, più limiti per
+utente sugli endpoint costosi), ma non è mai stato aggiunto. Oggi limitano solo Traefik (registrazione Keycloak) e i
+tetti delle connessioni live.
+- **A ★** `AddRateLimiter` con un tetto generale per rete e policy per upload, export, ricerca luoghi (protegge
+  anche Photon, 5.2) e report CSP; 429 `RATE_LIMITED` (codice già in `ERRORI_UI.md`). Numeri in Options.
+- **B** `rateLimit` di Traefik su tutto l'host: più semplice, ma non distingue utenti né endpoint.
+
 ### 5.2 Istanza di Photon — P2
 Si usa quella pubblica di komoot.
 - **A ★** Limite di richieste nel gateway e cache delle ricerche; istanza propria solo se komoot limita (serve ~1-2 GB di RAM per l'Europa: oggi il nodo non ha margine).
@@ -185,6 +203,7 @@ maniglia; ↑/↓ restano per la tastiera.
 ## Ordine proposto
 
 1. **Subito:** ~~1.6~~, ~~6.1~~ fatti; 5.6 da fare a mano (vedi sopra).
-2. **Prima del lancio:** 1.1, 1.2, 1.3, 1.4, 1.5 (decisioni tue su fornitore 18+, privacy e R2).
+2. **Prima del lancio:** ~~1.3~~ fatto; 1.4 in Report-Only (resta il passaggio a bloccante); 1.1, 1.2, 1.5
+   aspettano le tue decisioni (fornitore 18+, titolare per la privacy, R2); 5.7 consigliato.
 3. **Dopo il lancio:** 2.1, 2.3, 3.1, 4.4, 5.2, 5.3.
 4. **Quando serve:** tutto il resto (P3).

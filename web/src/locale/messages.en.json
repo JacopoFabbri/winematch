@@ -460,8 +460,6 @@
     "6732421384741494412": "Who sees what",
     "904112526655842550": "In the pool others see your card, name, age, city and bio, never your photos. Photos and posts are seen only by the followers you accepted. Public events are seen by everyone, private ones only by the guests. Moderators see the reported content.",
     "8587612958795577691": "Providers",
-    "1091334767743590376": "The search for cities and places uses OpenStreetMap (Photon): the request starts from our server, not from your browser.",
-    "7415984719361786881": "Notification emails go through an email delivery provider.",
     "1089775851245105316": "Label scanning happens in your browser: the photo is not sent, only the text read. If you propose the drink, the photo of the label is attached to the proposal and, once approved, everyone sees it.",
     "1254251079565847913": "The age check uses an external provider that only tells us \"adult yes or no\".",
     "9102326760280800932": "Catalogue data",
@@ -471,7 +469,6 @@
     "3546878448721198490": "How long",
     "8104759901778159795": "As long as you keep the account. Temporary chats without a reply are deleted after 30 days. Technical logs are kept for one day, database backups for at most 30 days.",
     "3444476587196605439": "Your rights",
-    "876328741428144006": "You can correct your data from the profile and delete the account with all its data from \"Edit profile\", even without completing the age check. You can ask us for access to the data, object to the processing and lodge a complaint with the data protection authority.",
     "8661890545967657707": "Back to WineMatch",
     "5902296274623873830": "In the pool others see name, age, city, gender and bio, never the birth date.",
     "3070320360524010381": "Date of birth",
@@ -551,6 +548,12 @@
     "ui.next": "Next",
     "ui.collapseMenu": "Collapse menu",
     "ui.expandMenu": "Expand menu",
-    "ui.dragToReorder": "Drag to reorder"
+    "ui.dragToReorder": "Drag to reorder",
+    "2403864287070926415": "City and venue search uses OpenStreetMap data through komoot's Photon service: the request comes from our server, not from your browser.",
+    "2539075780460646440": "Emails (sign-in, confirmations and notifications) go through Brevo, a European email delivery provider.",
+    "130788003080746042": " You can correct your data from your profile. From \"Edit profile\" you can download a copy of all your data (a ZIP file with the data as JSON and your photos) and delete the account with all its data, even without having completed the age check. You can object to the processing and lodge a complaint with the Italian Data Protection Authority (Garante per la protezione dei dati personali). ",
+    "165655988191192484": "Your data",
+    "4262219265372864271": " Download a copy of everything WineMatch keeps about you: profile, card, posts, events, chats, likes and notifications, with your photos. The content of chats is encrypted on your devices and is not in the copy. ",
+    "5080328174238410350": "Download my data"
   }
 }

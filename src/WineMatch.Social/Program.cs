@@ -51,6 +51,9 @@ builder.Services.AddScoped<IUserDataSubService, UserDataSubService>();
 builder.Services.AddScoped<IPostService, PostService>();
 builder.Services.AddScoped<IPostInteractionService, PostInteractionService>();
 builder.Services.AddScoped<ISocialMaintenanceService, SocialMaintenanceService>();
+builder.Services.AddScoped<IUserDataExportRepository, PostgresUserDataExportRepository>();
+builder.Services.AddScoped<IUserDataExportSubService, UserDataExportSubService>();
+builder.Services.AddScoped<IUserDataExportService, UserDataExportService>();
 
 // Messaging: likes, comments, tags and deletions go to Notifications (Social has no consumers).
 builder.AddWineMatchMessaging();

@@ -60,6 +60,9 @@ builder.Services.AddScoped<IActorSubService, ActorSubService>();
 builder.Services.AddScoped<INotificationEventsSubService, NotificationEventsSubService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<INotifyService, NotifyService>();
+builder.Services.AddScoped<IUserDataExportRepository, PostgresUserDataExportRepository>();
+builder.Services.AddScoped<IUserDataExportSubService, UserDataExportSubService>();
+builder.Services.AddScoped<IUserDataExportService, UserDataExportService>();
 
 // Messaging: chat and like events become notifications; handled ids are kept in the schema.
 builder.AddWineMatchMessaging();

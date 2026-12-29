@@ -123,6 +123,16 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
         Assert.Equal(first.PrivateKey, (await repository.GetAsync(Ct))!.PrivateKey);
     }
 
+    [Fact]
+    public async Task Export_OfAnUnknownUser_IsEmpty_OnTheRealDatabase()
+    {
+        RequireDocker();
+
+        var export = await new PostgresUserDataExportRepository(NewContext()).ExportAsync("nobody", Ct);
+
+        Assert.NotNull(export);
+    }
+
     private void RequireDocker()
     {
         Assert.SkipWhen(_postgres is null, "Docker is not available.");

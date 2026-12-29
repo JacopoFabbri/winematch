@@ -12,6 +12,12 @@ internal sealed class CsrfHeaderMiddleware
     public const string HeaderName = "X-CSRF";
     public const string HeaderValue = "1";
 
+    /// <summary>
+    /// The browser posts CSP violation reports on its own and cannot add the header. Exempt because the endpoint
+    /// changes nothing (it only writes a log line), so there is nothing a foreign site could make the user do.
+    /// </summary>
+    internal const string CspReportsPath = "/api/v1/csp-reports";
+
     private readonly RequestDelegate _next;
 
     public CsrfHeaderMiddleware(RequestDelegate next)
@@ -34,7 +40,7 @@ internal sealed class CsrfHeaderMiddleware
 
     internal static bool RequiresHeader(HttpRequest request)
     {
-        return !IsSafeMethod(request.Method);
+        return !IsSafeMethod(request.Method) && !request.Path.Equals(CspReportsPath, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsSafeMethod(string method)

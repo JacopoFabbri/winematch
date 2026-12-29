@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Models.Profiles;
@@ -213,6 +214,11 @@ public sealed class ProfilesClient : DownstreamClient, IProfilesClient
     public async Task<IReadOnlyList<ProfilePhotoDto>> MakePrimaryPhotoAsync(string userId, Guid photoId, CancellationToken ct)
     {
         return await PostAsync<object?, List<ProfilePhotoDto>>(Photos(userId) + "/" + photoId.ToString("D") + "/primary", null, ct);
+    }
+
+    public Task<JsonElement> ExportUserDataAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<JsonElement>("internal/profiles/users/" + Uri.EscapeDataString(userId) + "/export", ct);
     }
 
     public Task DeleteUserDataAsync(string userId, CancellationToken ct)

@@ -460,8 +460,6 @@
     "6732421384741494412": "Wer was sieht",
     "904112526655842550": "Im Pool sehen andere deine Karte, Name, Alter, Stadt und Bio, nie deine Fotos. Fotos und Beiträge sehen nur die Follower, die du angenommen hast. Öffentliche Events sieht jeder, private nur die Eingeladenen. Moderatoren sehen gemeldete Inhalte.",
     "8587612958795577691": "Anbieter",
-    "1091334767743590376": "Die Suche nach Städten und Lokalen nutzt OpenStreetMap (Photon): Die Anfrage geht von unserem Server aus, nicht von deinem Browser.",
-    "7415984719361786881": "Benachrichtigungs-E-Mails laufen über einen E-Mail-Versanddienst.",
     "1089775851245105316": "Das Scannen der Etiketten geschieht in deinem Browser: Das Foto wird nicht gesendet, nur der gelesene Text. Wenn du das Getränk vorschlägst, wird das Foto des Etiketts dem Vorschlag beigefügt und ist nach der Freigabe für alle sichtbar.",
     "1254251079565847913": "Die Altersprüfung nutzt einen externen Anbieter, der uns nur „volljährig ja oder nein“ mitteilt.",
     "9102326760280800932": "Katalogdaten",
@@ -471,7 +469,6 @@
     "3546878448721198490": "Wie lange",
     "8104759901778159795": "Solange du das Konto behältst. Temporäre Chats ohne Antwort werden nach 30 Tagen gelöscht. Technische Logs bleiben einen Tag, Datenbanksicherungen höchstens 30 Tage.",
     "3444476587196605439": "Deine Rechte",
-    "876328741428144006": "Du kannst deine Daten im Profil korrigieren und das Konto mit allen Daten unter „Profil bearbeiten“ löschen, auch ohne abgeschlossene Altersprüfung. Du kannst Auskunft über die Daten verlangen, der Verarbeitung widersprechen und dich bei der Datenschutzbehörde beschweren.",
     "8661890545967657707": "Zurück zu WineMatch",
     "5902296274623873830": "Im Pool sehen andere Name, Alter, Stadt, Geschlecht und Bio, nie das Geburtsdatum.",
     "3070320360524010381": "Geburtsdatum",
@@ -551,6 +548,12 @@
     "ui.next": "Weiter",
     "ui.collapseMenu": "Menü einklappen",
     "ui.expandMenu": "Menü ausklappen",
-    "ui.dragToReorder": "Zum Sortieren ziehen"
+    "ui.dragToReorder": "Zum Sortieren ziehen",
+    "2403864287070926415": "Die Suche nach Städten und Lokalen nutzt OpenStreetMap-Daten über den Photon-Dienst von komoot: Die Anfrage kommt von unserem Server, nicht von deinem Browser.",
+    "2539075780460646440": "E-Mails (Anmeldung, Bestätigungen und Benachrichtigungen) laufen über Brevo, einen europäischen E-Mail-Versanddienst.",
+    "130788003080746042": " Du kannst deine Daten im Profil korrigieren. Unter „Profil bearbeiten“ kannst du eine Kopie all deiner Daten herunterladen (eine ZIP-Datei mit den Daten als JSON und deinen Fotos) und das Konto mit allen Daten löschen, auch ohne die Altersprüfung abgeschlossen zu haben. Du kannst der Verarbeitung widersprechen und bei der italienischen Datenschutzbehörde (Garante per la protezione dei dati personali) Beschwerde einlegen. ",
+    "165655988191192484": "Deine Daten",
+    "4262219265372864271": " Lade eine Kopie von allem herunter, was WineMatch über dich speichert: Profil, Karte, Beiträge, Events, Chats, Likes und Benachrichtigungen, mit deinen Fotos. Der Inhalt der Chats ist auf deinen Geräten verschlüsselt und nicht in der Kopie enthalten. ",
+    "5080328174238410350": "Meine Daten herunterladen"
   }
 }

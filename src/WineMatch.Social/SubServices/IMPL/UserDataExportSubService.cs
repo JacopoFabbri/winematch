@@ -1,0 +1,20 @@
+using WineMatch.Social.Models;
+using WineMatch.Social.Repositories.INT;
+using WineMatch.Social.SubServices.INT;
+
+namespace WineMatch.Social.SubServices.IMPL;
+
+public sealed class UserDataExportSubService : IUserDataExportSubService
+{
+    private readonly IUserDataExportRepository _export;
+
+    public UserDataExportSubService(IUserDataExportRepository export)
+    {
+        _export = export;
+    }
+
+    public Task<UserDataExport> ExportAsync(string userId, CancellationToken ct)
+    {
+        return _export.ExportAsync(userId, ct);
+    }
+}

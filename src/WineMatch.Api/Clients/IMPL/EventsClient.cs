@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Models.Events;
@@ -118,6 +119,11 @@ public sealed class EventsClient : DownstreamClient, IEventsClient
     public Task DeleteCommentAsync(Guid eventId, Guid commentId, string userId, CancellationToken ct)
     {
         return DeleteAsync(Event(eventId) + "/comments/" + commentId.ToString("D") + "?userId=" + Uri.EscapeDataString(userId), ct);
+    }
+
+    public Task<JsonElement> ExportUserDataAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<JsonElement>("internal/events/users/" + Uri.EscapeDataString(userId) + "/export", ct);
     }
 
     public Task<EventsUserDataDto> DeleteUserDataAsync(string userId, CancellationToken ct)

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Models.Discovery;
@@ -59,6 +60,11 @@ public sealed class DiscoveryClient : DownstreamClient, IDiscoveryClient
     {
         var query = string.Create(CultureInfo.InvariantCulture, $"?page={page ?? 1}&pageSize={pageSize ?? DefaultPageSize}");
         return GetAsync<ReceivedLikePageDto>(User(userId) + "/likes/received" + query, ct);
+    }
+
+    public Task<JsonElement> ExportUserDataAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<JsonElement>("internal/discovery/users/" + Uri.EscapeDataString(userId) + "/export", ct);
     }
 
     public Task DeleteUserDataAsync(string userId, CancellationToken ct)

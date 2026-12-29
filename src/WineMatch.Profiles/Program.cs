@@ -67,6 +67,9 @@ builder.Services.AddScoped<IBlockService, BlockService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
 builder.Services.AddScoped<ITasteCardService, TasteCardService>();
+builder.Services.AddScoped<IUserDataExportRepository, PostgresUserDataExportRepository>();
+builder.Services.AddScoped<IUserDataExportSubService, UserDataExportSubService>();
+builder.Services.AddScoped<IUserDataExportService, UserDataExportService>();
 
 // Hosted services: development loads the test accounts at startup.
 builder.Services.AddHostedService<TestAccountSeedHostedService>();

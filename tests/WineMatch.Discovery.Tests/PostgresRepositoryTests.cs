@@ -146,6 +146,25 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
         };
     }
 
+    [Fact]
+    public async Task Export_HasTheLikesGivenAndReceived_AndTheProfilesSeen()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var now = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+        db.Likes.AddRange(TasteLike.Create("me", "a", now), TasteLike.Create("b", "me", now), TasteLike.Create("x", "y", now));
+        db.Seen.AddRange(SeenProfile.Create("me", "a", now), SeenProfile.Create("a", "me", now));
+        await db.SaveChangesAsync(Ct);
+
+        var export = await new PostgresUserDataExportRepository(NewContext()).ExportAsync("me", Ct);
+
+        Assert.Equal("a", Assert.Single(export.LikesGiven).ToUserId);
+        Assert.Equal("b", Assert.Single(export.LikesReceived).FromUserId);
+        Assert.Equal("a", Assert.Single(export.Seen).SeenUserId);
+        Assert.Null(export.Settings);
+        Assert.Null(export.TasteVector);
+    }
+
     private void RequireDocker()
     {
         Assert.SkipWhen(_postgres is null, "Docker is not available.");

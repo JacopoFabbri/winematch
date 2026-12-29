@@ -1,0 +1,14 @@
+namespace WineMatch.Profiles.Models;
+
+/// <summary>
+/// Everything this service keeps about a user, for the copy of the data the user can download (GDPR portability):
+/// The profile, the taste card, follows (both ways), the blocks and reports the user made, the photo metadata.
+/// </summary>
+public sealed record UserDataExport(
+    Profile? Profile,
+    IReadOnlyList<TasteEntry> Entries,
+    IReadOnlyList<Vintage> Vintages,
+    IReadOnlyList<Follow> Follows,
+    IReadOnlyList<Block> Blocks,
+    IReadOnlyList<Report> Reports,
+    IReadOnlyList<ProfilePhoto> Photos);

@@ -180,6 +180,39 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
         return (chat, anna, bruno);
     }
 
+    [Fact]
+    public async Task Export_HasTheUsersChatsAndSentMessages_WithoutTheEncryptedBytes()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var now = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+        var mine = Conversation.CreateDirect("me", "other", now, TimeSpan.FromDays(30));
+        var theirs = Conversation.CreateDirect("x", "y", now, TimeSpan.FromDays(30));
+        var myDevice = Device.Create("me", [1, 2], now);
+        var otherDevice = Device.Create("other", [3, 4], now);
+        db.Conversations.AddRange(mine, theirs);
+        db.Participants.AddRange(Participant.Create(mine.Id, "me", now), Participant.Create(mine.Id, "other", now), Participant.Create(theirs.Id, "x", now));
+        db.Devices.AddRange(myDevice, otherDevice);
+        db.Messages.AddRange(
+            MlsMessage.Create(mine.Id, myDevice, MessageKind.Application, 1, [9, 9, 9], now),
+            MlsMessage.Create(mine.Id, otherDevice, MessageKind.Application, 1, [8, 8], now));
+        await db.SaveChangesAsync(Ct);
+
+        var export = await new PostgresUserDataExportRepository(NewContext()).ExportAsync("me", Ct);
+
+        Assert.Equal(mine.Id, Assert.Single(export.Conversations).Id);
+        Assert.Equal(2, export.Participants.Count);
+        var sent = Assert.Single(export.MessagesSent);
+        Assert.Equal((mine.Id, MessageKind.Application), (sent.ConversationId, sent.Kind));
+        Assert.Equal(myDevice.DeviceId, Assert.Single(export.Devices).DeviceId);
+        Assert.DoesNotContain("Data", typeof(ExportedMessage).GetProperties().Select(PropertyName));
+    }
+
+    private static string PropertyName(System.Reflection.PropertyInfo property)
+    {
+        return property.Name;
+    }
+
     private ChatDbContext NewContext()
     {
         var options = new DbContextOptionsBuilder<ChatDbContext>().UseNpgsql(_postgres!.GetConnectionString(), WithRetries).Options;

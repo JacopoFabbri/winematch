@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Models.Catalog;
@@ -84,6 +85,11 @@ public sealed class CatalogClient : DownstreamClient, ICatalogClient
     public Task<CatalogDrink> ReviewAsync(Guid id, CatalogReviewRequest request, CancellationToken ct)
     {
         return PostAsync<CatalogReviewRequest, CatalogDrink>($"{Base}/{id:D}/review", request, ct);
+    }
+
+    public Task<JsonElement> ExportUserDataAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<JsonElement>("internal/drinks/users/" + Uri.EscapeDataString(userId) + "/export", ct);
     }
 
     public Task DeleteUserDataAsync(string userId, CancellationToken ct)

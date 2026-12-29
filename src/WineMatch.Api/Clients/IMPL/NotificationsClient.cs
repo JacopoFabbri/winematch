@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Models.Notifications;
@@ -52,6 +53,11 @@ public sealed class NotificationsClient : DownstreamClient, INotificationsClient
     public Task UnsubscribeAsync(string userId, PushUnsubscribeDto request, CancellationToken ct)
     {
         return PostAsync(User(userId) + "/push-subscriptions/remove", request, ct);
+    }
+
+    public Task<JsonElement> ExportUserDataAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<JsonElement>("internal/notifications/users/" + Uri.EscapeDataString(userId) + "/export", ct);
     }
 
     public Task DeleteUserDataAsync(string userId, CancellationToken ct)

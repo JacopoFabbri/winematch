@@ -241,6 +241,22 @@ public sealed class PostgresDrinkRepositoryTests : IAsyncLifetime
         return Drink.Imported(Guid.NewGuid(), candidate, Now);
     }
 
+    [Fact]
+    public async Task Export_HasOnlyTheDrinksTheUserProposed()
+    {
+        RequireDocker();
+        await using var db = NewContext();
+        var now = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+        var draft = new DrinkDraft(DrinkCategory.Beer, "Birra proposta", null, "IPA", "IT", null, 6m);
+        var mine = Drink.Proposed(Guid.NewGuid(), draft, "me", now);
+        db.Drinks.AddRange(mine, Drink.Proposed(Guid.NewGuid(), draft with { Name = "Altra" }, "other", now));
+        await db.SaveChangesAsync(Ct);
+
+        var export = await new PostgresUserDataExportRepository(NewContext()).ExportAsync("me", Ct);
+
+        Assert.Equal(mine.Id, Assert.Single(export.Proposals).Id);
+    }
+
     private void RequireDocker()
     {
         Assert.SkipWhen(_postgres is null, "Docker is not available.");

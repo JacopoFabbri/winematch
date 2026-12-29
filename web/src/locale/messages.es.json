@@ -460,8 +460,6 @@
     "6732421384741494412": "Quién ve qué",
     "904112526655842550": "En el pool los demás ven tu ficha, nombre, edad, ciudad y bio, nunca tus fotos. Las fotos y las publicaciones solo las ven los seguidores que has aceptado. Los eventos públicos los ve todo el mundo, los privados solo los invitados. Los moderadores ven el contenido denunciado.",
     "8587612958795577691": "Proveedores",
-    "1091334767743590376": "La búsqueda de ciudades y locales usa OpenStreetMap (Photon): la petición sale de nuestro servidor, no de tu navegador.",
-    "7415984719361786881": "Los emails de notificación pasan por un proveedor de envío de emails.",
     "1089775851245105316": "El escaneo de etiquetas ocurre en tu navegador: la foto no se envía, solo el texto leído. Si propones la bebida, la foto de la etiqueta se adjunta a la propuesta y, una vez aprobada, todos la ven.",
     "1254251079565847913": "La verificación de la edad usa un proveedor externo que solo nos comunica «mayor de edad sí o no».",
     "9102326760280800932": "Datos del catálogo",
@@ -471,7 +469,6 @@
     "3546878448721198490": "Durante cuánto tiempo",
     "8104759901778159795": "Mientras mantengas la cuenta. Los chats temporales sin respuesta se borran a los 30 días. Los registros técnicos se guardan un día y las copias de seguridad de la base de datos 30 días como máximo.",
     "3444476587196605439": "Tus derechos",
-    "876328741428144006": "Puedes corregir tus datos desde el perfil y eliminar la cuenta con todos sus datos desde «Editar perfil», incluso sin haber completado la verificación de la edad. Puedes pedirnos acceso a los datos, oponerte al tratamiento y presentar una reclamación ante la autoridad de protección de datos.",
     "8661890545967657707": "Volver a WineMatch",
     "5902296274623873830": "En la pool los demás ven nombre, edad, ciudad, género y bio, nunca la fecha de nacimiento.",
     "3070320360524010381": "Fecha de nacimiento",
@@ -551,6 +548,12 @@
     "ui.next": "Siguiente",
     "ui.collapseMenu": "Contraer el menú",
     "ui.expandMenu": "Expandir el menú",
-    "ui.dragToReorder": "Arrastra para reordenar"
+    "ui.dragToReorder": "Arrastra para reordenar",
+    "2403864287070926415": "La búsqueda de ciudades y locales usa los datos de OpenStreetMap con el servicio Photon de komoot: la petición sale de nuestro servidor, no de tu navegador.",
+    "2539075780460646440": "Los correos (acceso, confirmaciones y notificaciones) pasan por Brevo, un proveedor europeo de envío de correo.",
+    "130788003080746042": " Puedes corregir tus datos desde tu perfil. Desde «Editar perfil» puedes descargar una copia de todos tus datos (un archivo ZIP con los datos en formato JSON y tus fotos) y eliminar la cuenta con todos sus datos, incluso sin haber completado la verificación de edad. Puedes oponerte al tratamiento y presentar una reclamación ante la autoridad italiana de protección de datos (Garante per la protezione dei dati personali). ",
+    "165655988191192484": "Tus datos",
+    "4262219265372864271": " Descarga una copia de todo lo que WineMatch guarda sobre ti: perfil, ficha, publicaciones, eventos, chats, likes y notificaciones, con tus fotos. El contenido de los chats está cifrado en tus dispositivos y no está en la copia. ",
+    "5080328174238410350": "Descargar mis datos"
   }
 }

@@ -57,6 +57,9 @@ builder.Services.AddScoped<IProfileCheckSubService, ProfileCheckSubService>();
 builder.Services.AddScoped<IDeviceService, DeviceService>();
 builder.Services.AddScoped<IConversationService, ConversationService>();
 builder.Services.AddScoped<IChatMaintenanceService, ChatMaintenanceService>();
+builder.Services.AddScoped<IUserDataExportRepository, PostgresUserDataExportRepository>();
+builder.Services.AddScoped<IUserDataExportSubService, UserDataExportSubService>();
+builder.Services.AddScoped<IUserDataExportService, UserDataExportService>();
 
 // Hosted services: the temporary chats are deleted after 30 days without a reply.
 builder.Services.AddHostedService<ChatExpiryHostedService>();

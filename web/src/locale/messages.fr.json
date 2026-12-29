@@ -460,8 +460,6 @@
     "6732421384741494412": "Qui voit quoi",
     "904112526655842550": "Dans le pool, les autres voient ta fiche, ton nom, ton âge, ta ville et ta bio, jamais tes photos. Les photos et les publications ne sont visibles que par les abonnés que tu as acceptés. Les événements publics sont visibles par tous, les privés seulement par les invités. Les modérateurs voient les contenus signalés.",
     "8587612958795577691": "Prestataires",
-    "1091334767743590376": "La recherche de villes et de lieux utilise OpenStreetMap (Photon) : la requête part de notre serveur, pas de ton navigateur.",
-    "7415984719361786881": "Les e-mails de notification passent par un prestataire d'envoi d'e-mails.",
     "1089775851245105316": "Le scan des étiquettes se fait dans ton navigateur : la photo n'est pas envoyée, seulement le texte lu. Si tu proposes la boisson, la photo de l'étiquette est jointe à la proposition et, une fois approuvée, tout le monde la voit.",
     "1254251079565847913": "La vérification de l'âge utilise un prestataire externe qui nous communique seulement « majeur oui ou non ».",
     "9102326760280800932": "Données du catalogue",
@@ -471,7 +469,6 @@
     "3546878448721198490": "Combien de temps",
     "8104759901778159795": "Tant que tu gardes le compte. Les discussions temporaires sans réponse sont supprimées après 30 jours. Les journaux techniques sont conservés un jour, les sauvegardes de la base de données 30 jours au maximum.",
     "3444476587196605439": "Tes droits",
-    "876328741428144006": "Tu peux corriger tes données depuis le profil et supprimer le compte avec toutes ses données depuis « Modifier le profil », même sans avoir terminé la vérification de l'âge. Tu peux nous demander l'accès aux données, t'opposer au traitement et déposer une réclamation auprès de l'autorité de protection des données.",
     "8661890545967657707": "Retour à WineMatch",
     "5902296274623873830": "Dans la pool, les autres voient nom, âge, ville, genre et bio, jamais la date de naissance.",
     "3070320360524010381": "Date de naissance",
@@ -551,6 +548,12 @@
     "ui.next": "Suivant",
     "ui.collapseMenu": "Réduire le menu",
     "ui.expandMenu": "Développer le menu",
-    "ui.dragToReorder": "Glisser pour réordonner"
+    "ui.dragToReorder": "Glisser pour réordonner",
+    "2403864287070926415": "La recherche de villes et de lieux utilise les données d'OpenStreetMap avec le service Photon de komoot : la requête part de notre serveur, pas de ton navigateur.",
+    "2539075780460646440": "Les e-mails (connexion, confirmations et notifications) passent par Brevo, un fournisseur européen d'envoi d'e-mails.",
+    "130788003080746042": " Tu peux corriger tes données depuis ton profil. Depuis « Modifier le profil », tu peux télécharger une copie de toutes tes données (un fichier ZIP avec les données au format JSON et tes photos) et supprimer le compte avec toutes ses données, même sans avoir terminé la vérification de l'âge. Tu peux t'opposer au traitement et introduire une réclamation auprès de l'autorité italienne de protection des données (Garante per la protezione dei dati personali). ",
+    "165655988191192484": "Tes données",
+    "4262219265372864271": " Télécharge une copie de tout ce que WineMatch conserve sur toi : profil, fiche, posts, événements, chats, likes et notifications, avec tes photos. Le contenu des chats est chiffré sur tes appareils et ne figure pas dans la copie. ",
+    "5080328174238410350": "Télécharger mes données"
   }
 }

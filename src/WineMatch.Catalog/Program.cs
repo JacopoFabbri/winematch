@@ -66,6 +66,9 @@ builder.Services.AddScoped<IImportStoreSubService, ImportStoreSubService>();
 builder.Services.AddScoped<IOffImportSubService, OffImportSubService>();
 builder.Services.AddScoped<IWikidataImportSubService, WikidataImportSubService>();
 builder.Services.AddScoped<ICatalogImportService, CatalogImportService>();
+builder.Services.AddScoped<IUserDataExportRepository, PostgresUserDataExportRepository>();
+builder.Services.AddScoped<IUserDataExportSubService, UserDataExportSubService>();
+builder.Services.AddScoped<IUserDataExportService, UserDataExportService>();
 
 // Hosted services: the curated drinks are loaded before the service answers.
 builder.Services.AddHostedService<CatalogSeedHostedService>();

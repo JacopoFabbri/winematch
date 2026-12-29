@@ -1,3 +1,4 @@
+using System.Text.Json;
 using WineMatch.Api.Models.Social;
 
 namespace WineMatch.Api.Clients.INT;
@@ -32,4 +33,7 @@ public interface ISocialClient
 
     /// <summary>Deletes every datum of the user (idempotent): the account deletion of the gateway.</summary>
     Task<SocialUserDataDto> DeleteUserDataAsync(string userId, CancellationToken ct);
+
+    /// <summary>Everything the service keeps about the user, as it writes it (for the user's download).</summary>
+    Task<JsonElement> ExportUserDataAsync(string userId, CancellationToken ct);
 }

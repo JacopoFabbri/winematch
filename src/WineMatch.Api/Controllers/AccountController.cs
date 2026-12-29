@@ -19,11 +19,27 @@ namespace WineMatch.Api.Controllers;
 [ApiExplorerSettings(GroupName = ApiDocs.V1)]
 public sealed class AccountController : V1ControllerBase
 {
+    private const string ExportContentType = "application/zip";
+    private const string ExportFileName = "winematch-data.zip";
+
     private readonly IAccountService _accounts;
 
     public AccountController(IAccountService accounts)
     {
         _accounts = accounts;
+    }
+
+    /// <summary>
+    /// A copy of all the user's data (GDPR portability) as a ZIP: one JSON per service and the user's photos. Encrypted
+    /// chat content is not included, the server cannot read it.
+    /// </summary>
+    [HttpGet("export")]
+    [ProducesResponseType<FileStreamResult>(StatusCodes.Status200OK, ExportContentType)]
+    public async Task<FileStreamResult> Export(CancellationToken ct)
+    {
+        var archive = await _accounts.ExportAsync(CurrentUserId, ct);
+        Response.Headers.CacheControl = "no-store";
+        return File(archive, ExportContentType, ExportFileName);
     }
 
     /// <summary>Deletes the account and all its data, then closes the session (the browser goes to the login page).</summary>

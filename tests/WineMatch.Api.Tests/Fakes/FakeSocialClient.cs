@@ -1,3 +1,4 @@
+using System.Text.Json;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Models.Social;
 using WineMatch.ServiceDefaults.Errors;
@@ -129,6 +130,14 @@ public sealed class FakeSocialClient : ISocialClient
 
     /// <summary>The post ids the next deletion reports, so a test can check that their files go too.</summary>
     public List<Guid> DeletedPostIds { get; } = [];
+
+    /// <summary>What the service would export; by default an object naming the user.</summary>
+    public JsonElement? Export { get; set; }
+
+    public Task<JsonElement> ExportUserDataAsync(string userId, CancellationToken ct)
+    {
+        return Task.FromResult(Export ?? JsonSerializer.SerializeToElement(new Dictionary<string, string> { ["userId"] = userId }));
+    }
 
     public Task<SocialUserDataDto> DeleteUserDataAsync(string userId, CancellationToken ct)
     {

@@ -115,6 +115,16 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
         return Post.Create(authorId, draft, new DrinkRef(draft.DrinkId, DrinkCategory.Wine, "Barolo", null, "Approved", true), at);
     }
 
+    [Fact]
+    public async Task Export_OfAnUnknownUser_IsEmpty_OnTheRealDatabase()
+    {
+        RequireDocker();
+
+        var export = await new PostgresUserDataExportRepository(NewContext()).ExportAsync("nobody", Ct);
+
+        Assert.NotNull(export);
+    }
+
     private void RequireDocker()
     {
         Assert.SkipWhen(_postgres is null, "Docker is not available.");

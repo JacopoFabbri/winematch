@@ -262,6 +262,25 @@ public sealed class EventApiTests : IClassFixture<EventsFactory>
     }
 
     [Fact]
+    public async Task UserData_Export_HasTheOwnEventsWithPhotos_TheAnswersAndTheComments()
+    {
+        Assert.SkipWhen(!_factory.Available, "Docker is not available.");
+        var client = _factory.CreateClient();
+        var (anna, bruno) = (NewUser(), NewUser());
+        var own = await CreateAsync(client, anna, NewRequest("Public"));
+        var other = await CreateAsync(client, bruno, NewRequest("Public") with { Options = new EventOptions(true, false, false, false) });
+        await AnswerAsync(client, other.Id, anna, "Going");
+        await client.PostAsJsonAsync($"internal/events/events/{other.Id}/comments?userId={anna}", new AddCommentRequest(Guid.NewGuid(), "Ciao"), Json.Options, Ct);
+
+        var export = await client.GetFromJsonAsync<UserDataExport>($"internal/events/users/{anna}/export", Json.Options, Ct);
+
+        Assert.Equal(own.Id, Assert.Single(export!.Events).Id);
+        Assert.Equal(own.Photos.Count, export.Photos.Count);
+        Assert.Equal(other.Id, Assert.Single(export.Responses).EventId);
+        Assert.Equal("Ciao", Assert.Single(export.Comments).Text);
+    }
+
+    [Fact]
     public async Task UserData_DeletesEventsInvitationsAnswersAndComments_Idempotently()
     {
         Assert.SkipWhen(!_factory.Available, "Docker is not available.");

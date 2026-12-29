@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -65,6 +66,53 @@ public sealed class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Export_ZipsOneJsonPerService_AndThePhotosThatAreStored()
+    {
+        var user = NewUser();
+        var profilePhoto = Guid.NewGuid();
+        var postId = Guid.NewGuid();
+        var eventId = Guid.NewGuid();
+        var missingPhoto = Guid.NewGuid();
+        factory.Profiles.Export = JsonSerializer.SerializeToElement(new { profile = new { userId = user }, photos = new[] { new { id = profilePhoto } } });
+        factory.Social.Export = JsonSerializer.SerializeToElement(new { posts = new[] { new { id = postId } } });
+        factory.Events.Export = JsonSerializer.SerializeToElement(new { photos = new[] { new { eventId, photoId = missingPhoto } } });
+        factory.Files.Files[PhotoLimits.ProfileKey(profilePhoto, PhotoLimits.Full)] = ([1, 2, 3], "image/webp");
+        factory.Files.Files[PhotoLimits.PostKey(postId)] = ([4, 5], "image/webp");
+        HttpResponseMessage response;
+        try
+        {
+            // Like the deletion, open to an account without the app role.
+            var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/account/export");
+            request.Headers.Add("Cookie", factory.SessionCookie(user, NoAppRole));
+            response = await factory.CreateNoRedirectClient().SendAsync(request, Ct);
+        }
+        finally
+        {
+            factory.Profiles.Export = null;
+            factory.Social.Export = null;
+            factory.Events.Export = null;
+        }
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/zip", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("winematch-data.zip", response.Content.Headers.ContentDisposition?.FileName);
+        Assert.Contains("no-store", response.Headers.CacheControl?.ToString() ?? string.Empty, StringComparison.Ordinal);
+        using var zip = new ZipArchive(await response.Content.ReadAsStreamAsync(Ct));
+        string[] expected =
+        [
+            "profile.json", "posts.json", "events.json", "chats.json", "pool.json", "notifications.json", "catalog-proposals.json",
+            $"photos/profile/{profilePhoto}.webp", $"photos/posts/{postId}.webp",
+        ];
+        Assert.Equal(expected, zip.Entries.Select(EntryName));
+        await using var chats = await zip.GetEntry("chats.json")!.OpenAsync(Ct);
+        Assert.Equal(user, (await JsonDocument.ParseAsync(chats, cancellationToken: Ct)).RootElement.GetProperty("userId").GetString());
+        await using var post = await zip.GetEntry($"photos/posts/{postId}.webp")!.OpenAsync(Ct);
+        using var bytes = new MemoryStream();
+        await post.CopyToAsync(bytes, Ct);
+        Assert.Equal(new byte[] { 4, 5 }, bytes.ToArray());
+    }
+
+    [Fact]
     public async Task Delete_WithoutConfirm_OrWithoutTheIdentityProvider_DeletesNothing()
     {
         var user = NewUser();
@@ -86,6 +134,11 @@ public sealed class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains("IDENTITY_UNAVAILABLE", await unavailable.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
         Assert.DoesNotContain(user, factory.Social.DeletedUsers);
         Assert.DoesNotContain(user, factory.Profiles.DeletedUsers);
+    }
+
+    private static string EntryName(ZipArchiveEntry entry)
+    {
+        return entry.FullName;
     }
 
     private static bool IsExpired(string setCookie)

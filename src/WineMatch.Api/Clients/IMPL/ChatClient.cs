@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Models.Chat;
@@ -108,6 +109,11 @@ public sealed class ChatClient : DownstreamClient, IChatClient
     public Task<ChatFileDto> GetFileAsync(string userId, Guid conversationId, Guid fileId, CancellationToken ct)
     {
         return GetAsync<ChatFileDto>(Conversation(userId, conversationId) + "/files/" + fileId, ct);
+    }
+
+    public Task<JsonElement> ExportUserDataAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<JsonElement>("internal/chat/users/" + Uri.EscapeDataString(userId) + "/export", ct);
     }
 
     public Task DeleteUserDataAsync(string userId, CancellationToken ct)
