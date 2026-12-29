@@ -22,6 +22,11 @@ public sealed class ProfilePhotoService : IProfilePhotoService
         return _photos.ListAsync(userId, ct);
     }
 
+    public Task<ProfilePhotoOwner> GetOwnerAsync(Guid photoId, CancellationToken ct)
+    {
+        return _photos.GetOwnerAsync(photoId, ct);
+    }
+
     public async Task<ProfilePhotoView> AddAsync(string userId, AddProfilePhotoRequest request, CancellationToken ct)
     {
         await _profiles.GetAsync(userId, ct);

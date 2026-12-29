@@ -7,8 +7,9 @@ import { CreateReportRequest, Report, ReportCreated, ReportDecision, ReportPage,
 const BLOCKS = '/api/v1/blocks';
 const REPORTS = '/api/v1/reports';
 const ADMIN_REPORTS = '/api/v1/admin/reports';
+const ADMIN_USERS = '/api/v1/admin/users';
 
-/** Blocks, reports and the admins' report queue. */
+/** Blocks, reports, the admins' report queue and account suspensions. */
 @Injectable({ providedIn: 'root' })
 export class ModerationApi {
   private readonly http = inject(HttpClient);
@@ -36,4 +37,17 @@ export class ModerationApi {
   review(reportId: string, decision: ReportDecision): Promise<Report> {
     return firstValueFrom(this.http.post<Report>(`${ADMIN_REPORTS}/${reportId}/review`, { decision }));
   }
+
+  /** The account can no longer use WineMatch until it is reactivated. */
+  suspend(userId: string): Promise<void> {
+    return firstValueFrom(this.http.put<void>(suspensionOf(userId), null));
+  }
+
+  reactivate(userId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(suspensionOf(userId)));
+  }
+}
+
+function suspensionOf(userId: string): string {
+  return `${ADMIN_USERS}/${encodeURIComponent(userId)}/suspension`;
 }

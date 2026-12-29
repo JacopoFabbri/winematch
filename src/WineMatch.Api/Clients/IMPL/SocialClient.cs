@@ -65,6 +65,11 @@ public sealed class SocialClient : DownstreamClient, ISocialClient
         return GetAsync<CommentPageDto>(Post(postId) + "/comments" + query, ct);
     }
 
+    public Task<CommentDto> GetCommentAsync(Guid postId, Guid commentId, string viewerId, CancellationToken ct)
+    {
+        return GetAsync<CommentDto>(Post(postId) + "/comments/" + commentId.ToString("D") + "?viewerId=" + Uri.EscapeDataString(viewerId), ct);
+    }
+
     public Task<CommentDto> AddCommentAsync(Guid postId, string userId, AddCommentDto request, CancellationToken ct)
     {
         return PostAsync<AddCommentDto, CommentDto>(Post(postId) + "/comments?userId=" + Uri.EscapeDataString(userId), request, ct);

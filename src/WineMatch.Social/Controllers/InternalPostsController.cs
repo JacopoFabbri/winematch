@@ -68,6 +68,12 @@ public sealed class InternalPostsController : ControllerBase
         return _interactions.ListCommentsAsync(postId, viewerId, page, pageSize, ct);
     }
 
+    [HttpGet("posts/{postId:guid}/comments/{commentId:guid}")]
+    public Task<CommentView> GetComment(Guid postId, Guid commentId, [FromQuery] string viewerId, CancellationToken ct)
+    {
+        return _interactions.GetCommentAsync(postId, commentId, viewerId, ct);
+    }
+
     [HttpPost("posts/{postId:guid}/comments")]
     public Task<CommentView> AddComment(Guid postId, [FromQuery] string userId, AddCommentRequest request, CancellationToken ct)
     {

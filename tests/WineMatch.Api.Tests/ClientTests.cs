@@ -120,6 +120,60 @@ public sealed class ClientTests
     }
 
     [Fact]
+    public async Task Profiles_SuspensionsAndPhotoOwner_UseTheInternalPaths()
+    {
+        var suspend = new StubHandler(string.Empty, HttpStatusCode.NoContent);
+        var lookup = new StubHandler("""{"userIds":["a/b"]}""");
+        var owner = new StubHandler("""{"photoId":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","userId":"a/b"}""");
+        var http = new Uri("http://profiles/");
+        var photoId = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
+
+        await new ProfilesClient(new HttpClient(suspend) { BaseAddress = http }).SuspendAsync("a/b", new SuspendDto("admin"), Ct);
+        Assert.Equal((HttpMethod.Put, "/internal/suspensions/users/a%2Fb"), (suspend.Last!.Method, suspend.Last.RequestUri!.AbsolutePath));
+        Assert.Contains("\"suspendedBy\":\"admin\"", suspend.LastBody, StringComparison.Ordinal);
+        await new ProfilesClient(new HttpClient(suspend) { BaseAddress = http }).ReactivateAsync("a/b", Ct);
+        Assert.Equal((HttpMethod.Delete, "/internal/suspensions/users/a%2Fb"), (suspend.Last.Method, suspend.Last.RequestUri!.AbsolutePath));
+        var suspended = await new ProfilesClient(new HttpClient(lookup) { BaseAddress = http }).LookupSuspendedAsync(new SuspensionLookupDto(["a/b", "c"]), Ct);
+        Assert.Equal((HttpMethod.Post, "/internal/suspensions/lookup"), (lookup.Last!.Method, lookup.Last.RequestUri!.AbsolutePath));
+        Assert.Equal(["a/b"], suspended.UserIds);
+        var photo = await new ProfilesClient(new HttpClient(owner) { BaseAddress = http }).GetPhotoOwnerAsync(photoId, Ct);
+        Assert.Equal("/internal/photo-owners/6d6fefc5-cb95-5cce-957b-968bf463f6ab", owner.Last!.RequestUri!.AbsolutePath);
+        Assert.Equal(new ProfilePhotoOwnerDto(photoId, "a/b"), photo);
+    }
+
+    [Fact]
+    public async Task Chat_Preferences_AreReadAndSavedPerUser()
+    {
+        var stub = new StubHandler("""{"readReceipts":false,"typingIndicators":true}""");
+        var client = new ChatClient(new HttpClient(stub) { BaseAddress = new Uri("http://chat/") });
+
+        var read = await client.GetPreferencesAsync("a/b", Ct);
+        Assert.Equal((HttpMethod.Get, "/internal/chat/users/a%2Fb/preferences"), (stub.Last!.Method, stub.Last.RequestUri!.AbsolutePath));
+        var saved = await client.SavePreferencesAsync("a/b", new SaveChatPreferencesDto(false, true), Ct);
+
+        Assert.Equal((HttpMethod.Put, "/internal/chat/users/a%2Fb/preferences"), (stub.Last.Method, stub.Last.RequestUri!.AbsolutePath));
+        Assert.Contains("\"readReceipts\":false", stub.LastBody, StringComparison.Ordinal);
+        Assert.Equal((new ChatPreferencesDto(false, true), new ChatPreferencesDto(false, true)), (read, saved));
+    }
+
+    [Fact]
+    public async Task OneComment_IsReadWithItsParentAndTheViewer()
+    {
+        var parent = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
+        var id = Guid.Parse("7d6fefc5-cb95-5cce-957b-968bf463f6ab");
+        var social = new StubHandler("""{"id":"7d6fefc5-cb95-5cce-957b-968bf463f6ab","postId":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","authorId":"u1","text":"Ciao","createdAt":"2026-12-29T20:00:00+00:00"}""");
+        var events = new StubHandler("""{"id":"7d6fefc5-cb95-5cce-957b-968bf463f6ab","eventId":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","authorId":"u1","text":"Ciao","createdAt":"2026-12-29T20:00:00+00:00"}""");
+
+        var onPost = await new SocialClient(new HttpClient(social) { BaseAddress = new Uri("http://social/") }).GetCommentAsync(parent, id, "a/b", Ct);
+        var onEvent = await new EventsClient(new HttpClient(events) { BaseAddress = new Uri("http://events/") }).GetCommentAsync(parent, id, "a/b", Ct);
+
+        Assert.Equal($"/internal/social/posts/{parent}/comments/{id}?viewerId=a%2Fb", social.Last!.RequestUri!.PathAndQuery);
+        Assert.Equal($"/internal/events/events/{parent}/comments/{id}?viewerId=a%2Fb", events.Last!.RequestUri!.PathAndQuery);
+        Assert.Equal((parent, "u1", "Ciao"), (onPost.PostId, onPost.AuthorId, onPost.Text));
+        Assert.Equal((parent, "u1", "Ciao"), (onEvent.EventId, onEvent.AuthorId, onEvent.Text));
+    }
+
+    [Fact]
     public async Task Photon_ParsesCities_SkipsIncompleteOnes_AndCaches()
     {
         var stub = new StubHandler("""{"features":[{"geometry":{"coordinates":[9.1896346,45.4641943],"type":"Point"},"type":"Feature","properties":{"osm_type":"R","osm_id":44915,"name":"Milano","countrycode":"IT","state":"Lombardia","country":"Italia","type":"city"}},{"geometry":{"coordinates":[1,2]},"properties":{"osm_type":"N","osm_id":1,"name":"Senza paese"}}]}""");

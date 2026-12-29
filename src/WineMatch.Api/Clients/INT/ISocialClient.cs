@@ -26,6 +26,9 @@ public interface ISocialClient
 
     Task<CommentPageDto> ListCommentsAsync(Guid postId, string viewerId, int? page, int? pageSize, CancellationToken ct);
 
+    /// <summary>Throws COMMENT_NOT_FOUND, and POST_NOT_FOUND when the viewer may not see the post.</summary>
+    Task<CommentDto> GetCommentAsync(Guid postId, Guid commentId, string viewerId, CancellationToken ct);
+
     Task<CommentDto> AddCommentAsync(Guid postId, string userId, AddCommentDto request, CancellationToken ct);
 
     /// <summary>Throws COMMENT_NOT_FOUND.</summary>

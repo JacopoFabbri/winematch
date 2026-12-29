@@ -30,19 +30,19 @@ public sealed class PostgresPostRepository : IPostRepository
         return _db.Tags.AnyAsync(t => t.PostId == postId && t.UserId == userId, ct);
     }
 
-    public async Task<IReadOnlyList<PostTag>> ListTagsAsync(IReadOnlyList<Guid> postIds, CancellationToken ct)
+    public async Task<IReadOnlyList<PostTag>> ListTagsAsync(IReadOnlyList<Guid> postIds, IReadOnlyList<string> hiddenUserIds, CancellationToken ct)
     {
-        return await _db.Tags.AsNoTracking().Where(t => postIds.Contains(t.PostId)).OrderBy(t => t.UserId).ToListAsync(ct);
+        return await _db.Tags.AsNoTracking().Where(t => postIds.Contains(t.PostId) && !hiddenUserIds.Contains(t.UserId)).OrderBy(t => t.UserId).ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<PostStats>> ListStatsAsync(IReadOnlyList<Guid> postIds, string viewerId, CancellationToken ct)
+    public async Task<IReadOnlyList<PostStats>> ListStatsAsync(IReadOnlyList<Guid> postIds, string viewerId, IReadOnlyList<string> hiddenUserIds, CancellationToken ct)
     {
         return await _db.Posts
             .Where(p => postIds.Contains(p.Id))
             .Select(p => new PostStats(
                 p.Id,
                 _db.Likes.Count(l => l.PostId == p.Id),
-                _db.Comments.Count(c => c.PostId == p.Id),
+                _db.Comments.Count(c => c.PostId == p.Id && !hiddenUserIds.Contains(c.AuthorId)),
                 _db.Likes.Any(l => l.PostId == p.Id && l.UserId == viewerId)))
             .ToListAsync(ct);
     }
@@ -53,9 +53,10 @@ public sealed class PostgresPostRepository : IPostRepository
         return await Newest(query).Take(limit).ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<Post>> ListFeedAsync(IReadOnlyList<string> authorIds, string viewerId, PostCursor? before, int limit, CancellationToken ct)
+    public async Task<IReadOnlyList<Post>> ListFeedAsync(IReadOnlyList<string> authorIds, string viewerId, IReadOnlyList<string> hiddenUserIds, PostCursor? before, int limit, CancellationToken ct)
     {
         var query = _db.Posts.AsNoTracking()
+            .Where(p => !hiddenUserIds.Contains(p.AuthorId))
             .Where(p => authorIds.Contains(p.AuthorId) || _db.Tags.Any(t => t.PostId == p.Id && t.UserId == viewerId));
         return await Newest(Before(query, before)).Take(limit).ToListAsync(ct);
     }

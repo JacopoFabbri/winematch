@@ -9,6 +9,7 @@ public sealed class PostInteractionService : IPostInteractionService
     private readonly IPostAccessSubService _access;
     private readonly IPostLikeSubService _likes;
     private readonly IPostCommentSubService _comments;
+    private readonly IBlockedUsersSubService _blocked;
     private readonly ISocialEventsSubService _events;
     private readonly TimeProvider _time;
 
@@ -16,12 +17,14 @@ public sealed class PostInteractionService : IPostInteractionService
         IPostAccessSubService access,
         IPostLikeSubService likes,
         IPostCommentSubService comments,
+        IBlockedUsersSubService blocked,
         ISocialEventsSubService events,
         TimeProvider time)
     {
         _access = access;
         _likes = likes;
         _comments = comments;
+        _blocked = blocked;
         _events = events;
         _time = time;
     }
@@ -52,7 +55,13 @@ public sealed class PostInteractionService : IPostInteractionService
     public async Task<CommentPage> ListCommentsAsync(Guid postId, string viewerId, int? page, int? pageSize, CancellationToken ct)
     {
         await _access.RequireVisibleAsync(postId, viewerId, ct);
-        return await _comments.ListAsync(postId, PageRequest.Create(page, pageSize), ct);
+        return await _comments.ListAsync(postId, await _blocked.ListAsync(viewerId, ct), PageRequest.Create(page, pageSize), ct);
+    }
+
+    public async Task<CommentView> GetCommentAsync(Guid postId, Guid commentId, string viewerId, CancellationToken ct)
+    {
+        await _access.RequireVisibleAsync(postId, viewerId, ct);
+        return PostComment.ToView(await _comments.GetAsync(postId, commentId, ct));
     }
 
     public async Task<CommentView> AddCommentAsync(Guid postId, string userId, AddCommentRequest request, CancellationToken ct)
@@ -70,7 +79,12 @@ public sealed class PostInteractionService : IPostInteractionService
 
     public async Task DeleteCommentAsync(Guid postId, Guid commentId, string userId, CancellationToken ct)
     {
-        var post = await _access.RequireVisibleAsync(postId, userId, ct);
-        await _comments.DeleteAsync(post, commentId, userId, ct);
+        var comment = await _comments.GetAsync(postId, commentId, ct);
+        if (!comment.IsBy(userId))
+        {
+            _comments.RequirePostAuthor(await _access.RequireVisibleAsync(postId, userId, ct), comment, userId);
+        }
+
+        await _comments.DeleteAsync(comment, ct);
     }
 }

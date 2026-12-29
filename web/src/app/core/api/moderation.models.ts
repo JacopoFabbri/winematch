@@ -10,16 +10,14 @@ export type ReportStatus = 'Open' | 'Dismissed' | 'ActionTaken';
 export type ReportDecision = 'Dismiss' | 'Remove' | 'Resolve';
 
 /**
- * The content being reported, as the page that shows it knows it. `ownerId` is who wrote or posted it (for a chat,
- * the other user); `parentId` the post or event of a comment; `excerpt` the text as the reporter saw it; `evidence`
- * the decrypted messages of a chat (the server cannot read them).
+ * The content being reported: only which one. Its author and text are read by the gateway from the service that owns
+ * it, never sent by the browser. `parentId` is the post or event of a comment; `evidence` the decrypted messages of a
+ * chat, the one thing only the reporter's browser can read.
  */
 export interface ReportSubject {
   readonly targetType: ReportTarget;
   readonly targetId: string;
-  readonly ownerId: string;
   readonly parentId?: string | null;
-  readonly excerpt?: string | null;
   readonly evidence?: string | null;
 }
 
@@ -42,6 +40,7 @@ export interface Report {
   readonly parentId: string | null;
   readonly ownerId: string;
   readonly ownerName: string | null;
+  readonly ownerSuspended: boolean;
   readonly reason: ReportReason;
   readonly note: string | null;
   readonly excerpt: string | null;

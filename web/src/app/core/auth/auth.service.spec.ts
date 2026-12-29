@@ -9,6 +9,7 @@ import { AuthService } from './auth.service';
 const ADMIN: CurrentUser = {
   authenticated: true,
   hasAccess: true,
+  suspended: false,
   userId: 'u1',
   username: 'prova',
   displayName: null,

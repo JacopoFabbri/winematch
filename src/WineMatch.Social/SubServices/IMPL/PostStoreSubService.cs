@@ -36,15 +36,15 @@ public sealed class PostStoreSubService : IPostStoreSubService
         return _posts.ListByAuthorAsync(authorId, before, limit, ct);
     }
 
-    public async Task<PostView> ToViewAsync(Post post, string viewerId, CancellationToken ct)
+    public async Task<PostView> ToViewAsync(Post post, string viewerId, IReadOnlyList<string> hiddenUserIds, CancellationToken ct)
     {
-        var views = await ToViewsAsync([post], viewerId, ct);
+        var views = await ToViewsAsync([post], viewerId, hiddenUserIds, ct);
         return views[0];
     }
 
-    public async Task<PostPage> ToPageAsync(IReadOnlyList<Post> posts, int limit, string viewerId, CancellationToken ct)
+    public async Task<PostPage> ToPageAsync(IReadOnlyList<Post> posts, int limit, string viewerId, IReadOnlyList<string> hiddenUserIds, CancellationToken ct)
     {
-        var views = await ToViewsAsync(posts, viewerId, ct);
+        var views = await ToViewsAsync(posts, viewerId, hiddenUserIds, ct);
         var next = posts.Count == limit ? PostCursor.From(posts[^1]) : null;
         return new PostPage(views, next);
     }
@@ -60,7 +60,7 @@ public sealed class PostStoreSubService : IPostStoreSubService
         return post.DrinkId;
     }
 
-    private async Task<IReadOnlyList<PostView>> ToViewsAsync(IReadOnlyList<Post> posts, string viewerId, CancellationToken ct)
+    private async Task<IReadOnlyList<PostView>> ToViewsAsync(IReadOnlyList<Post> posts, string viewerId, IReadOnlyList<string> hiddenUserIds, CancellationToken ct)
     {
         if (posts.Count == 0)
         {
@@ -68,8 +68,8 @@ public sealed class PostStoreSubService : IPostStoreSubService
         }
 
         var ids = posts.Select(IdOf).ToList();
-        var tags = await _posts.ListTagsAsync(ids, ct);
-        var stats = (await _posts.ListStatsAsync(ids, viewerId, ct)).ToDictionary(PostIdOf);
+        var tags = await _posts.ListTagsAsync(ids, hiddenUserIds, ct);
+        var stats = (await _posts.ListStatsAsync(ids, viewerId, hiddenUserIds, ct)).ToDictionary(PostIdOf);
         var tagsByPost = new Dictionary<Guid, List<string>>();
         foreach (var tag in tags)
         {

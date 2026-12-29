@@ -20,6 +20,12 @@ public static class ErrorCodes
     /// <summary>Authenticated account without the WineMatch role: the age check (18+) is not done yet.</summary>
     public const string AccountNoAccess = "ACCOUNT_NO_ACCESS";
 
+    /// <summary>An admin suspended the account: only logout, data export and account deletion still work.</summary>
+    public const string AccountSuspended = "ACCOUNT_SUSPENDED";
+
+    /// <summary>An admin cannot suspend their own account.</summary>
+    public const string SuspendSelf = "SUSPEND_SELF";
+
     /// <summary>No drink with that id, or (for a user) a drink still pending or rejected that is not theirs.</summary>
     public const string DrinkNotFound = "DRINK_NOT_FOUND";
 

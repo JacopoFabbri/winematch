@@ -10,6 +10,7 @@ public sealed class PostService : IPostService
     private readonly IPostStoreSubService _store;
     private readonly IPostAccessSubService _access;
     private readonly IPostFeedSubService _feed;
+    private readonly IBlockedUsersSubService _blocked;
     private readonly ISocialEventsSubService _events;
     private readonly IDrinkCountSubService _drinkCounts;
     private readonly TimeProvider _time;
@@ -19,6 +20,7 @@ public sealed class PostService : IPostService
         IPostStoreSubService store,
         IPostAccessSubService access,
         IPostFeedSubService feed,
+        IBlockedUsersSubService blocked,
         ISocialEventsSubService events,
         IDrinkCountSubService drinkCounts,
         TimeProvider time)
@@ -27,6 +29,7 @@ public sealed class PostService : IPostService
         _store = store;
         _access = access;
         _feed = feed;
+        _blocked = blocked;
         _events = events;
         _drinkCounts = drinkCounts;
         _time = time;
@@ -40,13 +43,14 @@ public sealed class PostService : IPostService
         var created = await _store.CreateAsync(authorId, draft, drink, now, ct);
         await _events.TaggedAsync(created, now, ct);
         await _drinkCounts.PublishAsync([created.Post.DrinkId], now, ct);
-        return await _store.ToViewAsync(created.Post, authorId, ct);
+        // Only mutual friends can be tagged: nobody to hide in a post just written.
+        return await _store.ToViewAsync(created.Post, authorId, [], ct);
     }
 
     public async Task<PostView> GetAsync(Guid postId, string viewerId, CancellationToken ct)
     {
         var post = await _access.RequireVisibleAsync(postId, viewerId, ct);
-        return await _store.ToViewAsync(post, viewerId, ct);
+        return await _store.ToViewAsync(post, viewerId, await _blocked.ListAsync(viewerId, ct), ct);
     }
 
     public async Task DeleteAsync(Guid postId, string authorId, CancellationToken ct)
@@ -62,13 +66,14 @@ public sealed class PostService : IPostService
         await _access.RequireCanSeeAuthorAsync(viewerId, ownerId, ct);
         var size = PostLimit.Clamp(limit);
         var posts = await _store.ListByAuthorAsync(ownerId, before, size, ct);
-        return await _store.ToPageAsync(posts, size, viewerId, ct);
+        return await _store.ToPageAsync(posts, size, viewerId, await _blocked.ListAsync(viewerId, ct), ct);
     }
 
     public async Task<PostPage> ListFeedAsync(string viewerId, PostCursor? before, int? limit, CancellationToken ct)
     {
         var size = PostLimit.Clamp(limit);
-        var posts = await _feed.ListAsync(viewerId, before, size, ct);
-        return await _store.ToPageAsync(posts, size, viewerId, ct);
+        var hidden = await _blocked.ListAsync(viewerId, ct);
+        var posts = await _feed.ListAsync(viewerId, hidden, before, size, ct);
+        return await _store.ToPageAsync(posts, size, viewerId, hidden, ct);
     }
 }

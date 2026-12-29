@@ -9,4 +9,6 @@ public interface IProfilesClient
     Task<UserIdList> ListFollowingIdsAsync(string userId, CancellationToken ct);
 
     Task<IReadOnlyList<UserRef>> ListMutualsAsync(string userId, CancellationToken ct);
+
+    Task<BlockedRef> GetBlockedAsync(string userId, CancellationToken ct);
 }

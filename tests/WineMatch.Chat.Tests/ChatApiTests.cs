@@ -254,6 +254,65 @@ public sealed class ChatApiTests : IClassFixture<ChatFactory>
         Assert.Contains(_factory.Publisher.OfType<ChatTyping>(), t => t.ConversationId == chat.Id && t.UserId == bruno.UserId);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReadReceiptsOff_OnEitherSide_HideTheReadTimeFromBoth_ButNotTheUnreadCount(bool readerTurnsThemOff)
+    {
+        var (anna, bruno) = Users();
+        var chat = (await anna.StartOkAsync(bruno.UserId)).Conversation;
+        await anna.SendOkAsync(chat.Id, Application(await anna.RegisterDeviceAsync(), 0));
+        await bruno.SendOkAsync(chat.Id, Application(await bruno.RegisterDeviceAsync(), 0));
+        (await (readerTurnsThemOff ? bruno : anna).SavePreferencesAsync(false, true)).EnsureSuccessStatusCode();
+
+        (await anna.PostAsync($"conversations/{chat.Id}/read")).EnsureSuccessStatusCode();
+        (await bruno.PostAsync($"conversations/{chat.Id}/read")).EnsureSuccessStatusCode();
+
+        foreach (var (viewer, other) in new[] { (anna, bruno), (bruno, anna) })
+        {
+            var view = Assert.Single((await viewer.ListAsync())!.Items);
+            Assert.Equal(0, view.Unread);
+            Assert.NotNull(view.Participants.Single(p => p.UserId == viewer.UserId).LastReadAt);
+            Assert.Null(view.Participants.Single(p => p.UserId == other.UserId).LastReadAt);
+            var detail = await (await viewer.GetAsync(chat.Id)).Content.ReadFromJsonAsync<ConversationDetail>(Json.Options, Ct);
+            Assert.Null(detail!.Conversation.Participants.Single(p => p.UserId == other.UserId).LastReadAt);
+        }
+
+        // Only the reader's own pages hear about it: the others do not learn the time from the live event.
+        var read = Assert.Single(_factory.Publisher.OfType<ChatRead>(), r => r.ConversationId == chat.Id && r.ReaderId == bruno.UserId);
+        Assert.Equal([bruno.UserId], read.ParticipantIds);
+    }
+
+    [Fact]
+    public async Task TypingOff_OnEitherSide_IsNotPublished()
+    {
+        var (anna, bruno) = Users();
+        var chat = (await anna.StartOkAsync(bruno.UserId)).Conversation;
+        await bruno.SavePreferencesAsync(true, false);
+
+        (await anna.PostAsync($"conversations/{chat.Id}/typing")).EnsureSuccessStatusCode();
+        (await bruno.PostAsync($"conversations/{chat.Id}/typing")).EnsureSuccessStatusCode();
+        Assert.DoesNotContain(_factory.Publisher.OfType<ChatTyping>(), t => t.ConversationId == chat.Id);
+
+        await bruno.SavePreferencesAsync(true, true);
+        (await anna.PostAsync($"conversations/{chat.Id}/typing")).EnsureSuccessStatusCode();
+        Assert.Equal([bruno.UserId], Assert.Single(_factory.Publisher.OfType<ChatTyping>(), t => t.ConversationId == chat.Id).ParticipantIds);
+    }
+
+    [Fact]
+    public async Task Preferences_AreOnUntilSaved_AndBothValuesAreRequired()
+    {
+        var (anna, _) = Users();
+
+        var initial = await anna.PreferencesAsync();
+        var missing = await anna.SavePreferencesAsync(null, null);
+        await anna.SavePreferencesAsync(false, true);
+
+        Assert.Equal(new ChatPreferencesView(true, true), initial);
+        Assert.Equal(ErrorCodes.ValidationFailed, await ProblemReader.CodeAsync(missing));
+        Assert.Equal(new ChatPreferencesView(false, true), await anna.PreferencesAsync());
+    }
+
     [Fact]
     public async Task ExpiredChat_IsGone_IsDeletedWithItsFiles_AndANewOneCanStart()
     {
@@ -302,11 +361,13 @@ public sealed class ChatApiTests : IClassFixture<ChatFactory>
         var device = await anna.RegisterDeviceAsync();
         await anna.SendOkAsync(chat.Id, Application(device, 0));
 
+        (await anna.SavePreferencesAsync(false, false)).EnsureSuccessStatusCode();
+
         var deletion = await (await anna.DeleteAsync("data")).Content.ReadFromJsonAsync<UserDataDeletion>(Json.Options, Ct);
         var again = await (await anna.DeleteAsync("data")).Content.ReadFromJsonAsync<UserDataDeletion>(Json.Options, Ct);
 
-        Assert.Equal(new UserDataDeletion(1, 0, 1), deletion);
-        Assert.Equal(new UserDataDeletion(0, 0, 0), again);
+        Assert.Equal(new UserDataDeletion(1, 0, 1, 1), deletion);
+        Assert.Equal(new UserDataDeletion(0, 0, 0, 0), again);
         Assert.Empty((await bruno.ListAsync())!.Items);
     }
 

@@ -77,4 +77,20 @@ describe('Notifications', () => {
     const links = [...element.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     expect(links).toEqual(['/notifications/settings', '/follows/requests', '/posts/p1']);
   });
+
+  it('says what the moderators removed, without a link', async () => {
+    const api = new FakeNotificationsApi();
+    api.page = { ...api.page, items: [{ ...item('9', 'ContentRemoved', null), contentType: 'PostComment' }], total: 1 };
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: NotificationsApi, useValue: api }, { provide: UnreadCounts, useValue: { refresh: () => Promise.resolve() } }],
+    });
+    const fixture = TestBed.createComponent(Notifications);
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain('I moderatori hanno rimosso un tuo commento.');
+    expect(element.querySelectorAll('li a')).toHaveLength(0);
+  });
 });

@@ -22,6 +22,9 @@ public sealed record Notification
 
     public Guid? EventId { get; init; }
 
+    /// <summary>What was removed, for <see cref="NotificationType.ContentRemoved"/>.</summary>
+    public string? ContentType { get; init; }
+
     public required DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset? ReadAt { get; init; }
@@ -38,12 +41,13 @@ public sealed record Notification
             ConversationId = request.ConversationId,
             PostId = request.PostId,
             EventId = request.EventId,
+            ContentType = request.ContentType,
             CreatedAt = now,
         };
     }
 
     public static NotificationView ToView(Notification notification)
     {
-        return new NotificationView(notification.Id, notification.Type.ToString(), notification.ActorId, notification.ConversationId, notification.PostId, notification.CreatedAt, notification.ReadAt, notification.EventId);
+        return new NotificationView(notification.Id, notification.Type.ToString(), notification.ActorId, notification.ConversationId, notification.PostId, notification.CreatedAt, notification.ReadAt, notification.EventId, notification.ContentType);
     }
 }

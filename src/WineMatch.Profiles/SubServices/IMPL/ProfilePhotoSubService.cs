@@ -20,6 +20,12 @@ public sealed class ProfilePhotoSubService : IProfilePhotoSubService
         return photos.Select(ProfilePhoto.ToView).ToList();
     }
 
+    public async Task<ProfilePhotoOwner> GetOwnerAsync(Guid photoId, CancellationToken ct)
+    {
+        var photo = await _photos.FindAsync(photoId, ct) ?? throw NotFound(photoId);
+        return new ProfilePhotoOwner(photo.Id, photo.UserId);
+    }
+
     public async Task<ProfilePhotoView> AddAsync(string userId, AddProfilePhotoRequest request, DateTimeOffset now, CancellationToken ct)
     {
         var problems = new List<FieldProblem>();

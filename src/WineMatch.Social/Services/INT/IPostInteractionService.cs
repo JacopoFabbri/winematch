@@ -11,6 +11,9 @@ public interface IPostInteractionService
 
     Task<CommentPage> ListCommentsAsync(Guid postId, string viewerId, int? page, int? pageSize, CancellationToken ct);
 
+    /// <summary>One comment, for a report. Throws COMMENT_NOT_FOUND (404).</summary>
+    Task<CommentView> GetCommentAsync(Guid postId, Guid commentId, string viewerId, CancellationToken ct);
+
     Task<CommentView> AddCommentAsync(Guid postId, string userId, AddCommentRequest request, CancellationToken ct);
 
     /// <summary>Throws COMMENT_NOT_FOUND (404).</summary>

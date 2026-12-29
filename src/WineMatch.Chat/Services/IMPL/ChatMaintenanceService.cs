@@ -11,13 +11,15 @@ public sealed class ChatMaintenanceService : IChatMaintenanceService
     private readonly IConversationSubService _conversations;
     private readonly IDeviceSubService _devices;
     private readonly IChatEventsSubService _events;
+    private readonly IChatPreferenceSubService _preferences;
     private readonly TimeProvider _time;
 
-    public ChatMaintenanceService(IConversationSubService conversations, IDeviceSubService devices, IChatEventsSubService events, TimeProvider time)
+    public ChatMaintenanceService(IConversationSubService conversations, IDeviceSubService devices, IChatEventsSubService events, IChatPreferenceSubService preferences, TimeProvider time)
     {
         _conversations = conversations;
         _devices = devices;
         _events = events;
+        _preferences = preferences;
         _time = time;
     }
 
@@ -59,6 +61,7 @@ public sealed class ChatMaintenanceService : IChatMaintenanceService
         }
 
         var (devices, keyPackages) = await _devices.DeleteUserAsync(userId, ct);
-        return new UserDataDeletion(devices, keyPackages, conversations);
+        var preferences = await _preferences.DeleteUserAsync(userId, ct);
+        return new UserDataDeletion(devices, keyPackages, conversations, preferences);
     }
 }

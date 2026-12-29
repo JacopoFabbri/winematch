@@ -75,8 +75,8 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
         await posts.TryAddAsync(tagging, ["v"], Ct);
         await posts.TryAddAsync(other, [], Ct);
 
-        var first = await posts.ListFeedAsync(["a"], "v", null, 2, Ct);
-        var rest = await posts.ListFeedAsync(["a"], "v", PostCursor.From(first[^1]), 10, Ct);
+        var first = await posts.ListFeedAsync(["a"], "v", [], null, 2, Ct);
+        var rest = await posts.ListFeedAsync(["a"], "v", [], PostCursor.From(first[^1]), 10, Ct);
 
         var all = first.Concat(rest).Select(p => p.Id).ToList();
         Assert.Equal(4, all.Count);
@@ -100,8 +100,13 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
         Assert.False(await likes.TryAddAsync(PostLike.Create(post.Id, "b", Now), Ct));
         await comments.TryAddAsync(PostComment.Create(Guid.NewGuid(), post.Id, "b", "Ciao", Now), Ct);
 
-        var stats = Assert.Single(await posts.ListStatsAsync([post.Id], "b", Ct));
+        var stats = Assert.Single(await posts.ListStatsAsync([post.Id], "b", [], Ct));
         Assert.Equal(new PostStats(post.Id, 1, 1, true), stats);
+        // A blocked user: neither their comments nor their tags.
+        Assert.Equal(0, Assert.Single(await posts.ListStatsAsync([post.Id], "a", ["b"], Ct)).Comments);
+        Assert.Empty(await posts.ListTagsAsync([post.Id], ["b"], Ct));
+        Assert.Equal(0, (await comments.ListAsync(post.Id, ["b"], PageRequest.Create(1, 10), Ct)).Total);
+        Assert.Empty(await posts.ListFeedAsync(["a"], "b", ["a"], null, 10, Ct));
         Assert.False(await posts.DeleteAsync(post.Id, "b", Ct));
         Assert.True(await posts.DeleteAsync(post.Id, "a", Ct));
         Assert.Equal(0, await db.Tags.CountAsync(Ct));

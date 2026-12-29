@@ -42,6 +42,12 @@
   overflow-wrap: anywhere;
 }
 
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+
 .typing {
   min-height: 1.5em;
   margin: 0;

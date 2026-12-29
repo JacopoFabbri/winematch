@@ -11,7 +11,7 @@ namespace WineMatch.Api.Mappers.INT;
 public interface IV1Mapper
 {
     /// <summary>The session of <paramref name="user"/>, with only the WineMatch roles; anonymous when not signed in.</summary>
-    CurrentUserResult ToCurrentUser(ClaimsPrincipal user);
+    CurrentUserResult ToCurrentUser(ClaimsPrincipal user, bool suspended);
 
     DrinkResult ToDrink(CatalogDrink drink);
 

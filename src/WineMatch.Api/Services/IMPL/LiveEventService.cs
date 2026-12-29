@@ -15,13 +15,15 @@ public sealed class LiveEventService : ILiveEventService
 {
     private readonly ILiveHubSubService _hub;
     private readonly IChatFileStorageSubService _files;
+    private readonly ISuspensionSubService _suspensions;
     private readonly IOptions<LiveEventsOptions> _options;
     private readonly TimeProvider _time;
 
-    public LiveEventService(ILiveHubSubService hub, IChatFileStorageSubService files, IOptions<LiveEventsOptions> options, TimeProvider time)
+    public LiveEventService(ILiveHubSubService hub, IChatFileStorageSubService files, ISuspensionSubService suspensions, IOptions<LiveEventsOptions> options, TimeProvider time)
     {
         _hub = hub;
         _files = files;
+        _suspensions = suspensions;
         _options = options;
         _time = time;
     }
@@ -41,6 +43,12 @@ public sealed class LiveEventService : ILiveEventService
             while (!ct.IsCancellationRequested)
             {
                 var next = await subscription.NextAsync(_options.Value.PingInterval, ct);
+                if (await _suspensions.IsSuspendedAsync(subscription.UserId, ct))
+                {
+                    // Authorized when it opened: a stream would otherwise outlive the suspension.
+                    yield break;
+                }
+
                 yield return Item(next ?? LiveEvent.Ping(_time.GetUtcNow()));
             }
         }

@@ -63,7 +63,8 @@
             "i18nMissingTranslation": "error",
             "allowedCommonJsDependencies": [
               "tesseract.js",
-              "regenerator-runtime"
+              "regenerator-runtime",
+              "jsqr"
             ]
           },
           "configurations": {

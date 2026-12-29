@@ -39,6 +39,7 @@ public sealed class ChatFactory : WebApplicationFactory<Program>
             services.AddSingleton<IMessageRepository>(Store);
             services.AddSingleton<IChatFileRepository>(Store);
             services.AddSingleton<IConversationEventRepository>(Events);
+            services.AddSingleton<IChatPreferenceRepository>(new InMemoryChatPreferenceRepository());
             services.AddSingleton<IProfilesClient>(Profiles);
             services.AddSingleton<IMessagePublisher>(Publisher);
         });

@@ -21,6 +21,11 @@ public sealed class DisabledIdentityAdminClient : IIdentityAdminClient
         throw Unavailable();
     }
 
+    public Task RemoveRealmRoleAsync(string userId, string role, CancellationToken ct)
+    {
+        throw Unavailable();
+    }
+
     private static WineMatchException Unavailable()
     {
         return new WineMatchException(ErrorCodes.IdentityUnavailable, "The identity admin API is disabled.", StatusCodes.Status503ServiceUnavailable);

@@ -206,6 +206,26 @@ public sealed class ProfilesClient : DownstreamClient, IProfilesClient
         return GetAsync<BlockedIdsDto>(Blocks(userId) + "/ids", ct);
     }
 
+    public Task<ProfilePhotoOwnerDto> GetPhotoOwnerAsync(Guid photoId, CancellationToken ct)
+    {
+        return GetAsync<ProfilePhotoOwnerDto>("internal/photo-owners/" + photoId.ToString("D"), ct);
+    }
+
+    public Task SuspendAsync(string userId, SuspendDto request, CancellationToken ct)
+    {
+        return PutAsync(Suspension(userId), request, ct);
+    }
+
+    public Task ReactivateAsync(string userId, CancellationToken ct)
+    {
+        return DeleteAsync(Suspension(userId), ct);
+    }
+
+    public Task<SuspendedUsersDto> LookupSuspendedAsync(SuspensionLookupDto request, CancellationToken ct)
+    {
+        return PostAsync<SuspensionLookupDto, SuspendedUsersDto>("internal/suspensions/lookup", request, ct);
+    }
+
     public async Task<IReadOnlyList<ProfilePhotoDto>> ListPhotosAsync(string userId, CancellationToken ct)
     {
         return await GetAsync<List<ProfilePhotoDto>>(Photos(userId), ct);
@@ -234,6 +254,11 @@ public sealed class ProfilesClient : DownstreamClient, IProfilesClient
     public Task DeleteUserDataAsync(string userId, CancellationToken ct)
     {
         return DeleteAsync(Base + "users/" + Uri.EscapeDataString(userId) + "/data", ct);
+    }
+
+    private static string Suspension(string userId)
+    {
+        return "internal/suspensions/users/" + Uri.EscapeDataString(userId);
     }
 
     private static string Blocks(string userId)

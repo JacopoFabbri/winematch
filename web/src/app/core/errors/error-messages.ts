@@ -16,6 +16,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   CSRF_HEADER_MISSING: $localize`:@@error.CSRF_HEADER_MISSING:Richiesta non valida. Ricarica la pagina.`,
   LOGIN_FAILED: $localize`:@@error.LOGIN_FAILED:Accesso non riuscito. Riprova.`,
   ACCOUNT_NO_ACCESS: $localize`:@@error.ACCOUNT_NO_ACCESS:Per usare WineMatch serve la verifica della maggiore età.`,
+  ACCOUNT_SUSPENDED: $localize`:@@error.ACCOUNT_SUSPENDED:Il tuo account è sospeso.`,
+  SUSPEND_SELF: $localize`:@@error.SUSPEND_SELF:Non puoi sospendere il tuo account.`,
   DRINK_NOT_FOUND: $localize`:@@error.DRINK_NOT_FOUND:Bevanda non trovata.`,
   DRINK_NOT_PENDING: $localize`:@@error.DRINK_NOT_PENDING:Questa proposta è già stata valutata.`,
   DRINK_NOT_APPROVED: $localize`:@@error.DRINK_NOT_APPROVED:La bevanda è ancora in attesa di approvazione.`,

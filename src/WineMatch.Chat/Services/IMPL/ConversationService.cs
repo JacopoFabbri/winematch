@@ -13,6 +13,7 @@ public sealed class ConversationService : IConversationService
     private readonly IChatEventsSubService _events;
     private readonly IProfileCheckSubService _profiles;
     private readonly IConversationEventSubService _attached;
+    private readonly IChatPreferenceSubService _preferences;
     private readonly TimeProvider _time;
 
     public ConversationService(
@@ -23,6 +24,7 @@ public sealed class ConversationService : IConversationService
         IChatEventsSubService events,
         IProfileCheckSubService profiles,
         IConversationEventSubService attached,
+        IChatPreferenceSubService preferences,
         TimeProvider time)
     {
         _conversations = conversations;
@@ -32,6 +34,7 @@ public sealed class ConversationService : IConversationService
         _events = events;
         _profiles = profiles;
         _attached = attached;
+        _preferences = preferences;
         _time = time;
     }
 
@@ -130,14 +133,18 @@ public sealed class ConversationService : IConversationService
         var now = _time.GetUtcNow();
         var chat = await _conversations.RequireAsync(userId, conversationId, now, ct);
         await _conversations.MarkReadAsync(conversationId, userId, now, ct);
-        await _events.ReadAsync(chat, userId, now, ct);
+        await _events.ReadAsync(chat, userId, await _preferences.ReadAudienceAsync(chat, userId, ct), now, ct);
     }
 
     public async Task TypingAsync(string userId, Guid conversationId, CancellationToken ct)
     {
         var now = _time.GetUtcNow();
         var chat = await _conversations.RequireAsync(userId, conversationId, now, ct);
-        await _events.TypingAsync(chat, userId, now, ct);
+        var audience = await _preferences.TypingAudienceAsync(chat, userId, ct);
+        if (audience.Count > 0)
+        {
+            await _events.TypingAsync(chat, userId, audience, now, ct);
+        }
     }
 
     public async Task<FileView> RegisterFileAsync(string userId, Guid conversationId, RegisterFileRequest request, CancellationToken ct)

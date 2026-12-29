@@ -58,6 +58,11 @@ public sealed record EmailTemplate(string Subject, string Body, string Footer, s
         [("es", NotificationType.EventInvited)] = ("{name} te ha invitado a un evento", "{name} te ha reenviado un evento en WineMatch.\n\nVer la invitación: {link}"),
         [("es", NotificationType.EventAnswered)] = ("{name} ha respondido a tu evento", "{name} ha respondido a tu evento.\n\nMira quién viene: {link}"),
         [("es", NotificationType.EventCommented)] = ("{name} ha comentado tu evento", "{name} ha comentado uno de tus eventos.\n\nLeer el comentario: {link}"),
+        [("it", NotificationType.ContentRemoved)] = ("Un tuo contenuto è stato rimosso da WineMatch", "Un tuo contenuto è stato segnalato e i moderatori di WineMatch lo hanno rimosso.\n\nGuarda di quale contenuto si tratta: {link}"),
+        [("en", NotificationType.ContentRemoved)] = ("Something you published was removed from WineMatch", "Something you published was reported and the WineMatch moderators removed it.\n\nSee what it was: {link}"),
+        [("fr", NotificationType.ContentRemoved)] = ("Un de tes contenus a été retiré de WineMatch", "Un de tes contenus a été signalé et les modérateurs de WineMatch l'ont retiré.\n\nVoir de quel contenu il s'agit : {link}"),
+        [("de", NotificationType.ContentRemoved)] = ("Einer deiner Inhalte wurde von WineMatch entfernt", "Einer deiner Inhalte wurde gemeldet und von den WineMatch-Moderatoren entfernt.\n\nSieh nach, um welchen Inhalt es geht: {link}"),
+        [("es", NotificationType.ContentRemoved)] = ("Se ha retirado un contenido tuyo de WineMatch", "Un contenido tuyo fue denunciado y los moderadores de WineMatch lo han retirado.\n\nMira de qué contenido se trata: {link}"),
     };
 
     private static readonly Dictionary<string, (string Footer, string Someone)> Common = new(StringComparer.Ordinal)

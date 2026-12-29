@@ -9,11 +9,11 @@ public interface IPostStoreSubService
 
     Task<IReadOnlyList<Post>> ListByAuthorAsync(string authorId, PostCursor? before, int limit, CancellationToken ct);
 
-    /// <summary>Adds tags and counts as the viewer sees them.</summary>
-    Task<PostView> ToViewAsync(Post post, string viewerId, CancellationToken ct);
+    /// <summary>Adds tags and counts as the viewer sees them: without the tags and comments of <paramref name="hiddenUserIds"/> (blocks).</summary>
+    Task<PostView> ToViewAsync(Post post, string viewerId, IReadOnlyList<string> hiddenUserIds, CancellationToken ct);
 
     /// <summary>The page of views; a full page carries the cursor of the next one.</summary>
-    Task<PostPage> ToPageAsync(IReadOnlyList<Post> posts, int limit, string viewerId, CancellationToken ct);
+    Task<PostPage> ToPageAsync(IReadOnlyList<Post> posts, int limit, string viewerId, IReadOnlyList<string> hiddenUserIds, CancellationToken ct);
 
     /// <summary>Throws POST_NOT_FOUND (404) when the post is not there or the user did not write it.</summary>
     /// <summary>Returns the drink of the deleted post (its post count changes).</summary>

@@ -44,7 +44,7 @@ export class Post {
   protected readonly reportSubject = signal<ReportSubject | null>(null);
 
   protected reportPost(post: PostModel): void {
-    this.reportSubject.set({ targetType: 'Post', targetId: post.id, ownerId: post.author.userId, excerpt: post.text });
+    this.reportSubject.set({ targetType: 'Post', targetId: post.id });
     this.reportOpen.set(true);
   }
 
@@ -53,7 +53,7 @@ export class Post {
     if (!post) {
       return;
     }
-    this.reportSubject.set({ targetType: 'PostComment', targetId: comment.id, parentId: post.id, ownerId: comment.author.userId, excerpt: comment.text });
+    this.reportSubject.set({ targetType: 'PostComment', targetId: comment.id, parentId: post.id });
     this.reportOpen.set(true);
   }
 

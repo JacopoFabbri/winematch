@@ -12,12 +12,14 @@ public sealed class ConversationSubService : IConversationSubService
 {
     private readonly IConversationRepository _conversations;
     private readonly IChatFileRepository _files;
+    private readonly IChatPreferenceRepository _preferences;
     private readonly IOptions<ChatOptions> _options;
 
-    public ConversationSubService(IConversationRepository conversations, IChatFileRepository files, IOptions<ChatOptions> options)
+    public ConversationSubService(IConversationRepository conversations, IChatFileRepository files, IChatPreferenceRepository preferences, IOptions<ChatOptions> options)
     {
         _conversations = conversations;
         _files = files;
+        _preferences = preferences;
         _options = options;
     }
 
@@ -84,7 +86,8 @@ public sealed class ConversationSubService : IConversationSubService
         var conversation = await _conversations.FindAsync(conversationId, ct) ?? throw NotFound(conversationId);
         var participants = await _conversations.ListParticipantsAsync(conversationId, ct);
         var unread = await _conversations.CountUnreadAsync(userId, [conversationId], ct);
-        return conversation.ToView(participants, unread.GetValueOrDefault(conversationId));
+        var hiding = await ListHidingReceiptsAsync(participants, ct);
+        return conversation.ToView(ReadTimesFor(userId, participants, hiding), unread.GetValueOrDefault(conversationId));
     }
 
     public async Task<ConversationPage> ListAsync(string userId, PageRequest page, DateTimeOffset now, CancellationToken ct)
@@ -93,10 +96,12 @@ public sealed class ConversationSubService : IConversationSubService
         var ids = items.Select(IdOf).ToList();
         var participants = await _conversations.ListParticipantsAsync(ids, ct);
         var unread = await _conversations.CountUnreadAsync(userId, ids, ct);
+        var hiding = await ListHidingReceiptsAsync(participants.Values.SelectMany(All), ct);
         var views = new List<ConversationView>();
         foreach (var conversation in items)
         {
-            views.Add(conversation.ToView(participants.GetValueOrDefault(conversation.Id) ?? [], unread.GetValueOrDefault(conversation.Id)));
+            var visible = ReadTimesFor(userId, participants.GetValueOrDefault(conversation.Id) ?? [], hiding);
+            views.Add(conversation.ToView(visible, unread.GetValueOrDefault(conversation.Id)));
         }
 
         return new ConversationPage(views, page.Page, page.PageSize, total);
@@ -140,6 +145,31 @@ public sealed class ConversationSubService : IConversationSubService
         }
 
         return new RemovedConversation(conversationId, participants.Select(UserIdOf).ToList(), keys);
+    }
+
+    private async Task<HashSet<string>> ListHidingReceiptsAsync(IEnumerable<Participant> participants, CancellationToken ct)
+    {
+        var saved = await _preferences.ListAsync(participants.Select(UserIdOf).ToHashSet(StringComparer.Ordinal), ct);
+        return saved.Where(ChatPreferences.HidesReadReceipts).Select(ChatPreferences.UserIdOf).ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>The viewer always has their own read time; the others' only when both sides share read receipts.</summary>
+    private static List<Participant> ReadTimesFor(string viewerId, IReadOnlyList<Participant> participants, HashSet<string> hiding)
+    {
+        var visible = new List<Participant>(participants.Count);
+        foreach (var participant in participants)
+        {
+            var isViewer = string.Equals(participant.UserId, viewerId, StringComparison.Ordinal);
+            var shared = isViewer || (!hiding.Contains(viewerId) && !hiding.Contains(participant.UserId));
+            visible.Add(shared ? participant : participant with { LastReadAt = null });
+        }
+
+        return visible;
+    }
+
+    private static IReadOnlyList<Participant> All(IReadOnlyList<Participant> participants)
+    {
+        return participants;
     }
 
     private static Guid IdOf(Conversation conversation)

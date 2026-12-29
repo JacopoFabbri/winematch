@@ -75,6 +75,14 @@ public sealed class ProfilesDbContext : DbContext
         }
     }
 
+    public DbSet<Suspension> Suspensions
+    {
+        get
+        {
+            return Set<Suspension>();
+        }
+    }
+
     public ProfilesDbContext(DbContextOptions<ProfilesDbContext> options) : base(options)
     {
     }
@@ -136,6 +144,12 @@ public sealed class ProfilesDbContext : DbContext
         declaration.ToTable("age_declarations");
         declaration.HasKey(d => d.UserId);
         declaration.Property(d => d.UserId).HasMaxLength(Profile.UserIdMaxLength);
+
+        var suspension = modelBuilder.Entity<Suspension>();
+        suspension.ToTable("suspensions");
+        suspension.HasKey(s => s.UserId);
+        suspension.Property(s => s.UserId).HasMaxLength(Profile.UserIdMaxLength);
+        suspension.Property(s => s.SuspendedBy).HasMaxLength(Profile.UserIdMaxLength);
 
         var block = modelBuilder.Entity<Block>();
         block.ToTable("blocks");

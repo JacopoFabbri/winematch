@@ -166,6 +166,27 @@ public sealed class FakeChatClient : IChatClient
         return Task.CompletedTask;
     }
 
+    private readonly Dictionary<string, ChatPreferencesDto> _preferences = new(StringComparer.Ordinal);
+
+    public Task<ChatPreferencesDto> GetPreferencesAsync(string userId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(_preferences.GetValueOrDefault(userId) ?? new ChatPreferencesDto(true, true));
+        }
+    }
+
+    public Task<ChatPreferencesDto> SavePreferencesAsync(string userId, SaveChatPreferencesDto request, CancellationToken ct)
+    {
+        var saved = new ChatPreferencesDto(request.ReadReceipts ?? true, request.TypingIndicators ?? true);
+        lock (_gate)
+        {
+            _preferences[userId] = saved;
+        }
+
+        return Task.FromResult(saved);
+    }
+
     public Task TypingAsync(string userId, Guid conversationId, CancellationToken ct)
     {
         Require(userId, conversationId);

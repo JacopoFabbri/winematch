@@ -41,14 +41,14 @@ public sealed partial class ChatEventsSubService : IChatEventsSubService
         }
     }
 
-    public Task ReadAsync(RequiredConversation chat, string readerId, DateTimeOffset now, CancellationToken ct)
+    public Task ReadAsync(RequiredConversation chat, string readerId, IReadOnlyList<string> audience, DateTimeOffset now, CancellationToken ct)
     {
-        return PublishAsync(new ChatRead(chat.Conversation.Id, readerId, chat.ParticipantIds, now), chat.Conversation.Id, ct);
+        return PublishAsync(new ChatRead(chat.Conversation.Id, readerId, audience, now), chat.Conversation.Id, ct);
     }
 
-    public Task TypingAsync(RequiredConversation chat, string userId, DateTimeOffset now, CancellationToken ct)
+    public Task TypingAsync(RequiredConversation chat, string userId, IReadOnlyList<string> audience, DateTimeOffset now, CancellationToken ct)
     {
-        return PublishAsync(new ChatTyping(chat.Conversation.Id, userId, chat.ParticipantIds, now), chat.Conversation.Id, ct);
+        return PublishAsync(new ChatTyping(chat.Conversation.Id, userId, audience, now), chat.Conversation.Id, ct);
     }
 
     public Task RemovedAsync(RemovedConversation removed, DateTimeOffset now, CancellationToken ct)

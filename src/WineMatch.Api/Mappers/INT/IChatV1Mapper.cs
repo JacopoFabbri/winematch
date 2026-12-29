@@ -29,5 +29,9 @@ public interface IChatV1Mapper
 
     SendChatMessageDto ToSend(SendChatMessageV1Request request);
 
+    ChatPreferencesResult ToPreferences(ChatPreferencesDto preferences);
+
+    SaveChatPreferencesDto ToSavePreferences(SaveChatPreferencesV1Request request);
+
     ChatFileResult ToFile(ChatFileDto file);
 }

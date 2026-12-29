@@ -34,6 +34,10 @@ namespace WineMatch.Notifications.Repositories.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<Guid?>("ConversationId")
                         .HasColumnType("uuid");
 

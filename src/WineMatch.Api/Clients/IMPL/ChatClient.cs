@@ -96,6 +96,16 @@ public sealed class ChatClient : DownstreamClient, IChatClient
         return PostAsync<object?>(Conversation(userId, conversationId) + "/read", null, ct);
     }
 
+    public Task<ChatPreferencesDto> GetPreferencesAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<ChatPreferencesDto>(Preferences(userId), ct);
+    }
+
+    public Task<ChatPreferencesDto> SavePreferencesAsync(string userId, SaveChatPreferencesDto request, CancellationToken ct)
+    {
+        return PutAsync<SaveChatPreferencesDto, ChatPreferencesDto>(Preferences(userId), request, ct);
+    }
+
     public Task TypingAsync(string userId, Guid conversationId, CancellationToken ct)
     {
         return PostAsync<object?>(Conversation(userId, conversationId) + "/typing", null, ct);
@@ -119,6 +129,11 @@ public sealed class ChatClient : DownstreamClient, IChatClient
     public Task DeleteUserDataAsync(string userId, CancellationToken ct)
     {
         return DeleteAsync(Base + Uri.EscapeDataString(userId) + "/data", ct);
+    }
+
+    private static string Preferences(string userId)
+    {
+        return Base + Uri.EscapeDataString(userId) + "/preferences";
     }
 
     private static string Devices(string userId)

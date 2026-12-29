@@ -104,6 +104,16 @@ public sealed class FakeSocialClient : ISocialClient
         }
     }
 
+    public async Task<CommentDto> GetCommentAsync(Guid postId, Guid commentId, string viewerId, CancellationToken ct)
+    {
+        await GetPostAsync(postId, viewerId, ct);
+        lock (_comments)
+        {
+            return _comments.Find(c => c.Id == commentId && c.PostId == postId)
+                ?? throw new WineMatchException(ErrorCodes.CommentNotFound, "missing", StatusCodes.Status404NotFound);
+        }
+    }
+
     public async Task<CommentDto> AddCommentAsync(Guid postId, string userId, AddCommentDto request, CancellationToken ct)
     {
         await GetPostAsync(postId, userId, ct);

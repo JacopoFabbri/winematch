@@ -11,4 +11,7 @@ public interface IIdentityAdminClient
 
     /// <summary>Idempotent.</summary>
     Task AddRealmRoleAsync(string userId, string role, CancellationToken ct);
+
+    /// <summary>Idempotent: a missing user, or one without the role, counts as done.</summary>
+    Task RemoveRealmRoleAsync(string userId, string role, CancellationToken ct);
 }

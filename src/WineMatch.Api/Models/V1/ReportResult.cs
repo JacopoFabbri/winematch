@@ -16,4 +16,5 @@ public sealed record ReportResult(
     string? Evidence,
     string Status,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? ReviewedAt);
+    DateTimeOffset? ReviewedAt,
+    bool OwnerSuspended);

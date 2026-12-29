@@ -41,6 +41,7 @@ import { ChatApi } from '../api/chat.api';
 import { ChatDetail, ChatDevice, ChatWelcome, KeyPackageUpload, SendChatMessageRequest, WelcomeUpload } from '../api/chat.models';
 import { AuthService } from '../auth/auth.service';
 import { ChatContent, encodeContent, parseContent } from './chat-content';
+import { GroupDevice, safetyCodeOf } from './safety-code';
 import { CHAT_LOCK, CHAT_STORE_FACTORY, ChatStore, StoredDevice, StoredGroup, StoredKeyPackage, StoredMessage } from './chat-store';
 
 /** No extra dependencies: X25519, AES-128-GCM, SHA-256, Ed25519 (RFC 9420, suite 1). */
@@ -51,6 +52,15 @@ const KEY_PACKAGE_BATCH = 20;
 const MESSAGE_PAGE = 200;
 const EPOCH_CONFLICT = 'CHAT_EPOCH_CONFLICT';
 const DEVICE_NOT_FOUND = 'DEVICE_NOT_FOUND';
+
+/** The safety code of a chat now, and what the user knows about it. */
+export interface ChatSafety {
+  readonly code: string;
+  /** Different from the one the user last saw on this browser: somebody's devices changed. */
+  readonly changed: boolean;
+  /** The user compared this very code with the other person. */
+  readonly verified: boolean;
+}
 
 /** What this device can do in a chat. */
 export type ChatReadiness = 'ready' | 'waiting';
@@ -82,7 +92,9 @@ interface Group {
  * messages they already stored.
  *
  * Trust: the device keys come from the server's directory (the chat's devices), checked on every credential. A
- * dishonest server could list a device of its own; there is no key verification between people yet.
+ * dishonest server could list a device of its own: the safety code (see safety-code.ts) is how two people find out,
+ * comparing it by voice or QR, and a change of it is always shown. It does not protect from a server that also sends
+ * altered JavaScript.
  */
 @Injectable({ providedIn: 'root' })
 export class ChatEngine {
@@ -136,6 +148,36 @@ export class ChatEngine {
     const message = await this.forgetIfGone(this.lock(`chat-${session.userId}-${chatId}`, () => this.sendLocked(session, chatId, content)));
     this.changed.next(chatId);
     return message;
+  }
+
+  /**
+   * Null while there is nothing to compare: this browser is not in the group, or only one person is. The first code
+   * is taken as known; from then on a different one is `changed` until the user acknowledges it.
+   */
+  async safety(chatId: string): Promise<ChatSafety | null> {
+    const session = await this.ready();
+    return this.lock(`safety-${session.userId}-${chatId}`, async () => {
+      const group = await this.loadGroup(session, chatId);
+      const devices = group ? groupDevicesOf(group.state) : [];
+      if (new Set(devices.map((d) => d.userId)).size < 2) {
+        return null;
+      }
+
+      const code = await safetyCodeOf(devices);
+      const known = await session.store.safety(chatId);
+      if (!known) {
+        await session.store.saveSafety(chatId, { code, verified: false });
+      }
+
+      const changed = known !== undefined && known.code !== code;
+      return { code, changed, verified: !changed && known?.verified === true };
+    });
+  }
+
+  /** The user saw `code` (the one shown to them, not the current one: it may have changed again meanwhile). */
+  async acknowledgeSafety(chatId: string, code: string, verified: boolean): Promise<void> {
+    const session = await this.ready();
+    await this.lock(`safety-${session.userId}-${chatId}`, () => session.store.saveSafety(chatId, { code, verified }));
   }
 
   /** The device was removed (from another browser): the next call registers this browser again. */
@@ -581,6 +623,23 @@ function membersOf(state: ClientState): Map<string, number> {
     }
   });
   return members;
+}
+
+/** Every device the messages of the group are encrypted for. */
+function groupDevicesOf(state: ClientState): readonly GroupDevice[] {
+  const devices: GroupDevice[] = [];
+  const decoder = new TextDecoder();
+  for (const node of state.ratchetTree) {
+    if (node?.nodeType !== nodeTypes.leaf) {
+      continue;
+    }
+
+    const credential = node.leaf.credential;
+    const identity = 'identity' in credential ? decoder.decode(credential.identity) : '';
+    devices.push({ userId: identity.slice(0, identity.lastIndexOf(':')), signaturePublicKey: node.leaf.signaturePublicKey });
+  }
+
+  return devices;
 }
 
 function checkCredential(item: CredentialBatchItem, keys: ReadonlyMap<string, ChatDevice>, participants: ReadonlySet<string> | null): string | null {

@@ -19,6 +19,11 @@ public sealed record EventComment
         return new() { Id = id, EventId = eventId, AuthorId = authorId, Text = text, CreatedAt = now };
     }
 
+    public bool IsBy(string userId)
+    {
+        return string.Equals(AuthorId, userId, StringComparison.Ordinal);
+    }
+
     public static CommentView ToView(EventComment comment)
     {
         return new CommentView(comment.Id, comment.EventId, comment.AuthorId, comment.Text, comment.CreatedAt);

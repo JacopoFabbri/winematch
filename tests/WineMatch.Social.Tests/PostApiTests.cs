@@ -111,6 +111,85 @@ public sealed class PostApiTests : IClassFixture<SocialFactory>
     }
 
     [Fact]
+    public async Task Block_HidesCommentsCountsAndTags_InBothDirections_AndOnlyForThoseTwo()
+    {
+        var client = _factory.CreateClient();
+        var (anna, bruno, carla) = (NewUser(), NewUser(), NewUser());
+        _factory.Profiles.Mutual(anna, bruno);
+        _factory.Profiles.Mutual(anna, carla);
+        var post = await CreateAsync(client, anna, NewRequest(tags: [bruno, carla]));
+        var byBruno = await AddCommentAsync(client, post.Id, bruno, "Da Bruno");
+        var byCarla = await AddCommentAsync(client, post.Id, carla, "Da Carla");
+
+        _factory.Profiles.Block(carla, bruno);
+
+        var seenByCarla = await client.GetFromJsonAsync<PostView>($"internal/social/posts/{post.Id}?viewerId={carla}", Json.Options, Ct);
+        var commentsForCarla = await client.GetFromJsonAsync<CommentPage>($"internal/social/posts/{post.Id}/comments?viewerId={carla}", Json.Options, Ct);
+        var seenByBruno = await client.GetFromJsonAsync<PostView>($"internal/social/posts/{post.Id}?viewerId={bruno}", Json.Options, Ct);
+        var commentsForBruno = await client.GetFromJsonAsync<CommentPage>($"internal/social/posts/{post.Id}/comments?viewerId={bruno}", Json.Options, Ct);
+        var seenByAnna = await client.GetFromJsonAsync<PostView>($"internal/social/posts/{post.Id}?viewerId={anna}", Json.Options, Ct);
+
+        Assert.Equal([carla], seenByCarla!.TaggedUserIds);
+        Assert.Equal(1, seenByCarla.CommentCount);
+        Assert.Equal((byCarla.Id, 1), (Assert.Single(commentsForCarla!.Items).Id, commentsForCarla.Total));
+        Assert.Equal([bruno], seenByBruno!.TaggedUserIds);
+        Assert.Equal(byBruno.Id, Assert.Single(commentsForBruno!.Items).Id);
+        Assert.Equal((2, 2), (seenByAnna!.TaggedUserIds.Count, seenByAnna.CommentCount));
+    }
+
+    [Fact]
+    public async Task Tag_NoLongerOpensThePost_WhenAuthorAndTaggedBlockedEachOther()
+    {
+        var client = _factory.CreateClient();
+        var (anna, bruno) = (NewUser(), NewUser());
+        _factory.Profiles.Mutual(anna, bruno);
+        var post = await CreateAsync(client, anna, NewRequest(tags: [bruno]));
+        var before = await client.GetAsync($"internal/social/posts/{post.Id}?viewerId={bruno}", Ct);
+
+        _factory.Profiles.Block(bruno, anna);
+
+        var after = await client.GetAsync($"internal/social/posts/{post.Id}?viewerId={bruno}", Ct);
+        var feed = await client.GetFromJsonAsync<PostPage>($"internal/social/users/{bruno}/feed", Json.Options, Ct);
+        Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+        Assert.Equal(ErrorCodes.PostNotFound, await ProblemReader.CodeAsync(after));
+        Assert.Empty(feed!.Items);
+    }
+
+    [Fact]
+    public async Task OneComment_IsReadOnlyWithItsVisiblePost()
+    {
+        var client = _factory.CreateClient();
+        var (anna, bruno, dario) = (NewUser(), NewUser(), NewUser());
+        _factory.Profiles.Mutual(anna, bruno);
+        var post = await CreateAsync(client, anna, NewRequest());
+        var other = await CreateAsync(client, anna, NewRequest());
+        var comment = await AddCommentAsync(client, post.Id, bruno, "Ciao");
+
+        var found = await client.GetFromJsonAsync<CommentView>($"internal/social/posts/{post.Id}/comments/{comment.Id}?viewerId={anna}", Json.Options, Ct);
+        var wrongPost = await client.GetAsync($"internal/social/posts/{other.Id}/comments/{comment.Id}?viewerId={anna}", Ct);
+        var stranger = await client.GetAsync($"internal/social/posts/{post.Id}/comments/{comment.Id}?viewerId={dario}", Ct);
+
+        Assert.Equal((bruno, "Ciao"), (found!.AuthorId, found.Text));
+        Assert.Equal(ErrorCodes.CommentNotFound, await ProblemReader.CodeAsync(wrongPost));
+        Assert.Equal(ErrorCodes.PostNotFound, await ProblemReader.CodeAsync(stranger));
+    }
+
+    [Fact]
+    public async Task OwnComment_CanBeDeleted_AlsoWhenThePostIsNoLongerVisible()
+    {
+        var client = _factory.CreateClient();
+        var (anna, bruno) = (NewUser(), NewUser());
+        _factory.Profiles.Mutual(anna, bruno);
+        var post = await CreateAsync(client, anna, NewRequest());
+        var comment = await AddCommentAsync(client, post.Id, bruno, "Ciao");
+        _factory.Profiles.Block(anna, bruno);
+
+        var deleted = await client.DeleteAsync($"internal/social/posts/{post.Id}/comments/{comment.Id}?userId={bruno}", Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+    }
+
+    [Fact]
     public async Task ProfileAndFeed_ArePagedNewestFirst_AndPrivateToStrangers()
     {
         var client = _factory.CreateClient();

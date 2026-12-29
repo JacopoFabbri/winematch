@@ -81,6 +81,17 @@ public interface IProfilesClient
 
     Task<BlockedIdsDto> GetBlockedIdsAsync(string userId, CancellationToken ct);
 
+    /// <summary>Whose photo it is, from its id alone. Throws PROFILE_PHOTO_NOT_FOUND (404).</summary>
+    Task<ProfilePhotoOwnerDto> GetPhotoOwnerAsync(Guid photoId, CancellationToken ct);
+
+    /// <summary>Idempotent. Throws SUSPEND_SELF (400).</summary>
+    Task SuspendAsync(string userId, SuspendDto request, CancellationToken ct);
+
+    /// <summary>Idempotent.</summary>
+    Task ReactivateAsync(string userId, CancellationToken ct);
+
+    Task<SuspendedUsersDto> LookupSuspendedAsync(SuspensionLookupDto request, CancellationToken ct);
+
     Task<IReadOnlyList<ProfilePhotoDto>> ListPhotosAsync(string userId, CancellationToken ct);
 
     /// <summary>Throws PROFILE_PHOTO_LIMIT_REACHED or VALIDATION_FAILED.</summary>

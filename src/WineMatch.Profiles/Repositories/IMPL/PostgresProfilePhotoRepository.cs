@@ -19,6 +19,11 @@ public sealed class PostgresProfilePhotoRepository : IProfilePhotoRepository
         return await _db.Photos.AsNoTracking().Where(p => p.UserId == userId).OrderBy(p => p.Position).ToListAsync(ct);
     }
 
+    public Task<ProfilePhoto?> FindAsync(Guid photoId, CancellationToken ct)
+    {
+        return _db.Photos.AsNoTracking().FirstOrDefaultAsync(p => p.Id == photoId, ct);
+    }
+
     public Task<ProfilePhoto?> AddAsync(string userId, AddProfilePhotoRequest request, int max, DateTimeOffset now, CancellationToken ct)
     {
         return InTransactionAsync(c => AddInTransactionAsync(userId, request, max, now, c), ct);

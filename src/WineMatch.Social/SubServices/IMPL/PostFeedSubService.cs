@@ -16,10 +16,10 @@ public sealed class PostFeedSubService : IPostFeedSubService
         _profiles = profiles;
     }
 
-    public async Task<IReadOnlyList<Post>> ListAsync(string viewerId, PostCursor? before, int limit, CancellationToken ct)
+    public async Task<IReadOnlyList<Post>> ListAsync(string viewerId, IReadOnlyList<string> hiddenUserIds, PostCursor? before, int limit, CancellationToken ct)
     {
         var following = await _profiles.ListFollowingIdsAsync(viewerId, ct);
         var authors = new List<string>(following.UserIds) { viewerId };
-        return await _posts.ListFeedAsync(authors, viewerId, before, limit, ct);
+        return await _posts.ListFeedAsync(authors, viewerId, hiddenUserIds, before, limit, ct);
     }
 }

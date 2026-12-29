@@ -9,6 +9,14 @@ public interface IEventCommentSubService
 
     Task<CommentPage> ListAsync(Guid eventId, PageRequest page, CancellationToken ct);
 
-    /// <summary>The author of the comment and the organizer may delete it; otherwise COMMENT_NOT_FOUND.</summary>
-    Task DeleteAsync(SocialEvent item, Guid commentId, string userId, CancellationToken ct);
+    /// <summary>Throws COMMENT_NOT_FOUND (404), also for a comment of another event.</summary>
+    Task<EventComment> GetAsync(Guid eventId, Guid commentId, CancellationToken ct);
+
+    /// <summary>
+    /// The author of a comment may always delete it, also when they no longer see the event; anyone else must be the
+    /// organizer, or gets COMMENT_NOT_FOUND (404).
+    /// </summary>
+    void RequireOrganizer(SocialEvent item, EventComment comment, string userId);
+
+    Task DeleteAsync(EventComment comment, CancellationToken ct);
 }

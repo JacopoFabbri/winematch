@@ -9,8 +9,8 @@ public interface IPostCommentRepository
 
     Task<PostComment?> GetAsync(Guid commentId, CancellationToken ct);
 
-    /// <summary>Oldest first, as a conversation reads.</summary>
-    Task<(IReadOnlyList<PostComment> Items, int Total)> ListAsync(Guid postId, PageRequest page, CancellationToken ct);
+    /// <summary>Oldest first, as a conversation reads; without the comments of <paramref name="hiddenUserIds"/>.</summary>
+    Task<(IReadOnlyList<PostComment> Items, int Total)> ListAsync(Guid postId, IReadOnlyList<string> hiddenUserIds, PageRequest page, CancellationToken ct);
 
     Task<bool> DeleteAsync(Guid commentId, CancellationToken ct);
 

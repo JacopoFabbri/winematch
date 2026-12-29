@@ -47,6 +47,7 @@ builder.Services.AddScoped<IPostStoreSubService, PostStoreSubService>();
 builder.Services.AddScoped<IPostFeedSubService, PostFeedSubService>();
 builder.Services.AddScoped<IPostLikeSubService, PostLikeSubService>();
 builder.Services.AddScoped<IPostCommentSubService, PostCommentSubService>();
+builder.Services.AddScoped<IBlockedUsersSubService, BlockedUsersSubService>();
 builder.Services.AddScoped<ISocialEventsSubService, SocialEventsSubService>();
 builder.Services.AddScoped<IUserDataSubService, UserDataSubService>();
 builder.Services.AddScoped<IPostService, PostService>();

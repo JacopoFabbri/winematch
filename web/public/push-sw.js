@@ -13,6 +13,7 @@ const TEXTS = {
     EventInvited: '{name} ti ha invitato a un evento.',
     EventAnswered: '{name} ha risposto al tuo evento.',
     EventCommented: '{name} ha commentato il tuo evento.',
+    ContentRemoved: 'I moderatori hanno rimosso un tuo contenuto.',
   },
   en: {
     someone: 'Someone',
@@ -26,6 +27,7 @@ const TEXTS = {
     EventInvited: '{name} invited you to an event.',
     EventAnswered: '{name} answered your event.',
     EventCommented: '{name} commented on your event.',
+    ContentRemoved: 'The moderators removed some of your content.',
   },
   fr: {
     someone: "Quelqu'un",
@@ -39,6 +41,7 @@ const TEXTS = {
     EventInvited: '{name} vous a invité à un événement.',
     EventAnswered: '{name} a répondu à votre événement.',
     EventCommented: '{name} a commenté votre événement.',
+    ContentRemoved: 'Les modérateurs ont supprimé un de vos contenus.',
   },
   de: {
     someone: 'Jemand',
@@ -52,6 +55,7 @@ const TEXTS = {
     EventInvited: '{name} hat dich zu einer Veranstaltung eingeladen.',
     EventAnswered: '{name} hat auf deine Veranstaltung geantwortet.',
     EventCommented: '{name} hat deine Veranstaltung kommentiert.',
+    ContentRemoved: 'Die Moderation hat einen deiner Inhalte entfernt.',
   },
   es: {
     someone: 'Alguien',
@@ -65,6 +69,7 @@ const TEXTS = {
     EventInvited: '{name} te ha invitado a un evento.',
     EventAnswered: '{name} ha respondido a tu evento.',
     EventCommented: '{name} ha comentado tu evento.',
+    ContentRemoved: 'Los moderadores han eliminado uno de tus contenidos.',
   },
 };
 

@@ -20,9 +20,16 @@ public sealed class PostAccessSubService : IPostAccessSubService
     public async Task<Post> RequireVisibleAsync(Guid postId, string viewerId, CancellationToken ct)
     {
         var post = await _posts.GetAsync(postId, ct) ?? throw NotFound(postId);
-        if (IsSelf(viewerId, post.AuthorId) || await _posts.IsTaggedAsync(postId, viewerId, ct))
+        if (IsSelf(viewerId, post.AuthorId))
         {
             return post;
+        }
+
+        if (await _posts.IsTaggedAsync(postId, viewerId, ct))
+        {
+            // A block also removes the follows: nothing else could open the post.
+            var blocked = (await _profiles.GetBlockedAsync(viewerId, ct)).All();
+            return blocked.Contains(post.AuthorId, StringComparer.Ordinal) ? throw NotFound(postId) : post;
         }
 
         var relation = await _profiles.GetRelationAsync(viewerId, post.AuthorId, ct);

@@ -1,6 +1,6 @@
 # WineMatch — piano per chiudere gli open point
 
-> **Stato (29/12/2026):** 1.3 fatto, 1.4 in Report-Only, parte tecnica di 1.2 fatta. Raccolta di tutti gli open point di `PIANO.md` (fasi 4-10) e di quelli emersi dopo, divisi
+> **Stato (29/12/2026):** sezione 2 chiusa (opzione A per tutti i punti), 1.3 fatto, 1.4 in Report-Only, parte tecnica di 1.2 fatta. Raccolta di tutti gli open point di `PIANO.md` (fasi 4-10) e di quelli emersi dopo, divisi
 > per tema. Per ognuno: le opzioni e quella consigliata (**★**). Le decisioni spettano all'utente: niente si
 > implementa finché non è scelto. Dopo la scelta, il punto si sposta in `PIANO.md` come fatto o come regola.
 
@@ -59,30 +59,57 @@ telefono (390×844) e PC (1440×900): barra in basso, foglio "Altro", rail. Corr
 
 ## 2. Sicurezza e moderazione
 
-### 2.1 Codice di sicurezza delle chat — P2
-Un server disonesto potrebbe aggiungere un proprio browser a una chat.
-- **A ★** Codice di sicurezza (impronta delle chiavi dei dispositivi del gruppo MLS) da confrontare a voce o con un QR, con avviso quando cambia.
-- **B** Solo un avviso "nuovo dispositivo" in chat: meno sicuro, più semplice.
-- **C** Lasciare così, dichiarato nella privacy.
+Scelta dell'utente (29/12/2026): **opzione A per tutti i cinque punti**. Le parti sotto "da confermare" sono default
+scelti durante lo sviluppo, reversibili.
 
-### 2.2 Metadati delle chat in chiaro — P3
-Chi scrive a chi e quando, letture, "sta scrivendo…".
-- **A ★** Opzione utente per spegnere conferme di lettura e "sta scrivendo…" (il resto serve al server).
-- **B** Lasciare così, dichiarato.
+### ~~2.1 Codice di sicurezza delle chat~~ → ✅ fatto (29/12/2026, opzione A)
+Pulsante "Codice di sicurezza" nella chat: 60 cifre (12 gruppi da 5) e un QR, calcolati nel browser dalle chiavi di firma
+di tutti i dispositivi del gruppo MLS (SHA-512, `core/chat/safety-code.ts`), uguali dai due lati. Si confronta a voce, o
+fotografando il QR dell'altro (la foto resta nel browser); se coincide la chat è "Verificata". Quando il codice cambia
+compare un avviso che resta finché non si tocca "Ho capito" o si rifà il confronto, e la verifica decade.
+Limiti: il primo codice visto su un browser è preso per buono finché non lo si confronta; un server disonesto potrebbe
+anche servire un JavaScript modificato, e da quello il codice non protegge.
+**Da confermare:**
+- il codice cambia (con l'avviso) anche quando si aggiunge o si toglie un **proprio** browser;
+- l'avviso **non blocca l'invio**: un messaggio spedito prima di vederlo arriva anche al dispositivo nuovo. Alternativa:
+  nelle chat verificate chiedere conferma prima del primo invio dopo un cambio (come Signal).
 
-### 2.3 Segnalazioni — P2
-Proprietario ed estratto vengono dal browser di chi segnala; nessuna notifica all'autore; nessuna sospensione dall'app.
-- **A ★** Il gateway legge proprietario ed estratto dal servizio proprietario (non dal browser); notifica all'autore quando un contenuto viene rimosso; pulsante "sospendi account" per l'admin (ruolo tolto in Keycloak con il service account).
-- **B** Solo la verifica lato server; sospensione sempre dalla console Keycloak.
+Il QR è un'immagine generata nell'app (`uqr`, lettura con `jsqr`); se serve altrove diventa un `ui-qr-code` della `ui-kit`.
 
-### 2.4 Ritardi delle cache (blocchi 30 s, foto 1 min) — P3
-- **A ★** Lasciare: con una replica del gateway il ritardo è al più quello indicato.
-- **B** Invalidazione con un evento RabbitMQ (`UserBlocked`, `FollowEnded`) al gateway: ritardo quasi zero.
+### ~~2.2 Metadati delle chat in chiaro~~ → ✅ fatto (29/12/2026, opzione A)
+Due interruttori nella pagina Chat, per tutte le chat: "Conferme di lettura" e "«Sta scrivendo…»", accesi di default
+(tabella `preferences` di Chat, `GET`/`PUT api/v1/chat/preferences`). Con "sta scrivendo…" spento il browser non manda
+nulla. L'ora di lettura il server la salva comunque (serve ai "da leggere") ma non la mostra a nessun altro, nemmeno
+nell'esportazione dei dati dell'altra persona. Chi scrive a chi e quando resta visibile al server: è scritto nella privacy.
+**Da confermare:** vale nei due sensi (chi le spegne non vede quelle degli altri, come in Signal e WhatsApp).
 
-### 2.5 Cosa il blocco non nasconde — P3
-Schede in elenchi già caricati, eventi pubblici, commenti, tag già fatti.
-- **A ★** Nascondere anche commenti e tag della persona bloccata (filtro nel Social); gli eventi pubblici restano.
-- **B** Lasciare così.
+### ~~2.3 Segnalazioni~~ → ✅ fatto (29/12/2026, opzione A)
+- **Proprietario ed estratto** li legge il gateway dal servizio proprietario; il browser manda solo tipo e id (e, per le
+  chat, i messaggi decifrati: non verificabili, l'admin lo vede scritto).
+- **Notifica all'autore** quando un admin rimuove un contenuto (`ContentRemoved`: in app, push, email, 5 lingue, con
+  le stesse preferenze delle altre); dice il tipo di contenuto, non il motivo né chi ha segnalato.
+- **"Sospendi l'account"** e "Riattiva l'account" in `/admin/reports`. Oltre a togliere il ruolo in Keycloak si salva la
+  sospensione in Profiles (tabella `suspensions`): il solo ruolo non bastava, perché resta nel cookie di sessione e una
+  nuova dichiarazione 18+ lo ridarebbe. Chi è sospeso vede "Account sospeso" e può solo uscire o eliminare l'account (l'esportazione dei dati resta aperta nell'API).
+- Corretto insieme: la rimozione di un commento da parte dell'admin falliva in silenzio se l'autore non vedeva più il post.
+
+**Da confermare:**
+- i contenuti e la scheda nella pool di chi è sospeso **restano visibili** (si rimuovono con le segnalazioni);
+- se Profiles non risponde, il controllo della sospensione **lascia passare** (e lo scrive nel log) invece di chiudere il sito a tutti;
+- con più repliche del gateway una sospensione arriva alle altre in al più 30 s;
+- eliminando l'account si cancella anche la sospensione: la stessa persona può registrarsi di nuovo.
+
+Le segnalazioni aperte prima di questa versione conservano proprietario ed estratto mandati dal browser.
+
+### ~~2.4 Ritardi delle cache (blocchi 30 s, foto 1 min)~~ → ✅ si lascia così (29/12/2026, opzione A)
+Con una replica del gateway il ritardo è al più quello indicato. Da riaprire se si aggiungono repliche: invalidazione con
+un evento RabbitMQ (`UserBlocked`, `FollowEnded`).
+
+### ~~2.5 Cosa il blocco non nasconde~~ → ✅ fatto (29/12/2026, opzione A)
+Commenti e tag nei post spariscono tra due persone bloccate, nei due sensi (filtro nel Social, conteggi compresi); un tag
+non apre più il post se autore e taggato si sono bloccati. Gli eventi pubblici restano.
+**Da confermare:** i commenti agli **eventi** e i like non sono filtrati; gli altri utenti continuano a vedere i commenti
+di una persona bloccata dall'autore del post.
 
 ## 3. Catalogo
 

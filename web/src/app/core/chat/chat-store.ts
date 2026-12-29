@@ -36,6 +36,12 @@ export interface StoredMessage {
   readonly content: ChatContent | null;
 }
 
+/** The safety code of a chat the user last saw here, and whether they compared it with the other person. */
+export interface StoredSafety {
+  readonly code: string;
+  readonly verified: boolean;
+}
+
 /** The private chat data of one user on this browser. */
 export interface ChatStore {
   device(): Promise<StoredDevice | undefined>;
@@ -49,6 +55,8 @@ export interface ChatStore {
   deleteGroup(chatId: string): Promise<void>;
   messages(chatId: string): Promise<readonly StoredMessage[]>;
   saveMessage(message: StoredMessage): Promise<void>;
+  safety(chatId: string): Promise<StoredSafety | undefined>;
+  saveSafety(chatId: string, safety: StoredSafety): Promise<void>;
   /** Everything: the device was removed from the account. */
   clear(): Promise<void>;
 }
@@ -74,6 +82,7 @@ const KEY_PACKAGES = 'keyPackages';
 const GROUPS = 'groups';
 const MESSAGES = 'messages';
 const DEVICE_KEY = 'device';
+const SAFETY_KEY = 'safety-';
 
 /** One database per account: two accounts on the same browser never share keys. */
 export async function openIndexedDbChatStore(userId: string): Promise<ChatStore> {
@@ -144,6 +153,14 @@ class IndexedDbChatStore implements ChatStore {
 
   saveMessage(message: StoredMessage): Promise<void> {
     return this.write([MESSAGES], (tx) => tx.objectStore(MESSAGES).put(message));
+  }
+
+  safety(chatId: string): Promise<StoredSafety | undefined> {
+    return this.read<StoredSafety>(KV, (store) => store.get(SAFETY_KEY + chatId));
+  }
+
+  saveSafety(chatId: string, safety: StoredSafety): Promise<void> {
+    return this.write([KV], (tx) => tx.objectStore(KV).put(safety, SAFETY_KEY + chatId));
   }
 
   clear(): Promise<void> {

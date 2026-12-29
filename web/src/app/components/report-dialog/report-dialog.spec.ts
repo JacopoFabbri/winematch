@@ -24,7 +24,7 @@ describe('ReportDialog', () => {
     const api = new FakeModerationApi();
     TestBed.configureTestingModule({ providers: [{ provide: ModerationApi, useValue: api }] });
     const fixture = TestBed.createComponent(ReportDialog);
-    fixture.componentRef.setInput('subject', { targetType: 'Post', targetId: 'p1', ownerId: 'u2', excerpt: 'Testo' });
+    fixture.componentRef.setInput('subject', { targetType: 'Post', targetId: 'p1' });
     fixture.componentRef.setInput('open', true);
     let reported = 0;
     fixture.componentInstance.reported.subscribe(() => reported++);
@@ -39,7 +39,7 @@ describe('ReportDialog', () => {
     dialog.note.set('  pubblicità  ');
     await dialog.send();
 
-    expect(api.sent).toEqual([{ targetType: 'Post', targetId: 'p1', ownerId: 'u2', excerpt: 'Testo', reason: 'Spam', note: 'pubblicità' }]);
+    expect(api.sent).toEqual([{ targetType: 'Post', targetId: 'p1', reason: 'Spam', note: 'pubblicità' }]);
     expect(fixture.componentInstance.open()).toBe(false);
     expect(reported).toBe(1);
   });

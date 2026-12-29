@@ -55,27 +55,29 @@ public sealed class PostCommentSubService : IPostCommentSubService
         return new CreatedComment(existing, false);
     }
 
-    public async Task<CommentPage> ListAsync(Guid postId, PageRequest page, CancellationToken ct)
+    public async Task<CommentPage> ListAsync(Guid postId, IReadOnlyList<string> hiddenUserIds, PageRequest page, CancellationToken ct)
     {
-        var (items, total) = await _comments.ListAsync(postId, page, ct);
+        var (items, total) = await _comments.ListAsync(postId, hiddenUserIds, page, ct);
         return new CommentPage(items.Select(PostComment.ToView).ToList(), page.Page, page.PageSize, total);
     }
 
-    public async Task DeleteAsync(Post post, Guid commentId, string userId, CancellationToken ct)
+    public async Task<PostComment> GetAsync(Guid postId, Guid commentId, CancellationToken ct)
     {
         var comment = await _comments.GetAsync(commentId, ct);
-        if (comment is null || comment.PostId != post.Id || !MayDelete(comment, post, userId))
-        {
-            throw NotFound(commentId);
-        }
-
-        await _comments.DeleteAsync(commentId, ct);
+        return comment is not null && comment.PostId == postId ? comment : throw NotFound(commentId);
     }
 
-    private static bool MayDelete(PostComment comment, Post post, string userId)
+    public void RequirePostAuthor(Post post, PostComment comment, string userId)
     {
-        return string.Equals(comment.AuthorId, userId, StringComparison.Ordinal)
-            || string.Equals(post.AuthorId, userId, StringComparison.Ordinal);
+        if (!string.Equals(post.AuthorId, userId, StringComparison.Ordinal))
+        {
+            throw NotFound(comment.Id);
+        }
+    }
+
+    public Task DeleteAsync(PostComment comment, CancellationToken ct)
+    {
+        return _comments.DeleteAsync(comment.Id, ct);
     }
 
     private static WineMatchException NotFound(Guid commentId)

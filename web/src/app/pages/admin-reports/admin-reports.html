@@ -22,6 +22,9 @@
               <div class="report">
                 <div class="row">
                   <ui-chip tone="soft">{{ summary(report) }}</ui-chip>
+                  @if (report.ownerSuspended) {
+                    <ui-chip tone="danger" i18n>Account sospeso</ui-chip>
+                  }
                   @if (link(report); as target) {
                     <a uiButton variant="ghost" size="sm" [routerLink]="target" target="_blank" i18n>Apri</a>
                   }
@@ -34,17 +37,23 @@
                   <blockquote>{{ report.excerpt }}</blockquote>
                 }
                 @if (report.evidence) {
+                  <small i18n>Messaggi allegati da chi segnala: la chat è cifrata, quindi non possiamo verificarli.</small>
                   <pre class="evidence">{{ report.evidence }}</pre>
                 }
-                @if (report.status === 'Open') {
-                  <div class="actions">
+                <div class="actions">
+                  @if (report.status === 'Open') {
                     @if (canRemove(report)) {
                       <button uiButton type="button" variant="danger" size="sm" [disabled]="busy()" (click)="review(report, 'Remove')" i18n>Rimuovi il contenuto</button>
                     }
                     <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="review(report, 'Resolve')" i18n>Gestita</button>
                     <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="review(report, 'Dismiss')" i18n>Archivia</button>
-                  </div>
-                }
+                  }
+                  @if (report.ownerSuspended) {
+                    <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="setSuspended(report, false)" i18n>Riattiva l'account</button>
+                  } @else if (canSuspend(report)) {
+                    <button uiButton type="button" variant="danger" size="sm" [disabled]="busy()" (click)="setSuspended(report, true)" i18n>Sospendi l'account</button>
+                  }
+                </div>
               </div>
             </ui-card>
           </li>

@@ -55,6 +55,26 @@ namespace WineMatch.Chat.Repositories.Migrations
                     b.ToTable("files", "chat");
                 });
 
+            modelBuilder.Entity("WineMatch.Chat.Models.ChatPreferences", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("ReadReceipts")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("TypingIndicators")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("preferences", "chat");
+                });
+
             modelBuilder.Entity("WineMatch.Chat.Models.Conversation", b =>
                 {
                     b.Property<Guid>("Id")

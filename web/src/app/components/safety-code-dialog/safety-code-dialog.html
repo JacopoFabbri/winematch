@@ -1,0 +1,46 @@
+<ui-dialog i18n-label label="Codice di sicurezza" [(open)]="open" width="28rem">
+  @if (open()) {
+    <div class="stack">
+      <p>{{ intro() }}</p>
+      @if (verified()) {
+        <div>
+          <ui-chip tone="success" i18n>Verificato</ui-chip>
+        </div>
+      }
+      @if (image(); as src) {
+        <img class="qr" [src]="src" width="220" height="220" i18n-alt alt="QR del codice di sicurezza" />
+      }
+      <ol class="digits" i18n-aria-label aria-label="Codice di sicurezza">
+        @for (group of groups(); track $index) {
+          <li>
+            <code>{{ group }}</code>
+          </li>
+        }
+      </ol>
+      @switch (check()) {
+        @case ('match') {
+          <ui-alert tone="success" i18n>I codici sono uguali: la chat è verificata.</ui-alert>
+        }
+        @case ('mismatch') {
+          <ui-alert tone="error" i18n>
+            I codici sono diversi. Aprite entrambi la chat, controllate che sia quella tra voi due e riprovate: se restano
+            diversi, non scrivete nulla di riservato.
+          </ui-alert>
+        }
+        @case ('unreadable') {
+          <ui-alert tone="warning" i18n>Nella foto non c'è un QR leggibile. Avvicinati e riprova.</ui-alert>
+        }
+      }
+      <div class="actions">
+        <input #picker type="file" accept="image/*" capture="environment" hidden (change)="onPhoto($event)" />
+        <button uiButton type="button" variant="secondary" [disabled]="reading()" (click)="picker.click()" i18n>Fotografa il suo QR</button>
+        @if (verified()) {
+          <button uiButton type="button" variant="ghost" (click)="verifiedChange.emit(false)" i18n>Togli la verifica</button>
+        } @else {
+          <button uiButton type="button" variant="primary" (click)="verifiedChange.emit(true)" i18n>I codici sono uguali</button>
+        }
+      </div>
+      <small i18n>Il codice cambia quando uno di voi aggiunge o toglie un browser. La foto non lascia questo dispositivo.</small>
+    </div>
+  }
+</ui-dialog>

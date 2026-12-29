@@ -76,6 +76,16 @@ public sealed class ChatV1Mapper : IChatV1Mapper
         return new SendChatMessageDto(request.DeviceId, request.Kind, request.Epoch, request.Data, request.Welcomes?.Select(ToWelcomeUpload).ToList());
     }
 
+    public ChatPreferencesResult ToPreferences(ChatPreferencesDto preferences)
+    {
+        return new ChatPreferencesResult(preferences.ReadReceipts, preferences.TypingIndicators);
+    }
+
+    public SaveChatPreferencesDto ToSavePreferences(SaveChatPreferencesV1Request request)
+    {
+        return new SaveChatPreferencesDto(request.ReadReceipts, request.TypingIndicators);
+    }
+
     public ChatFileResult ToFile(ChatFileDto file)
     {
         return new ChatFileResult(file.FileId, file.Size);

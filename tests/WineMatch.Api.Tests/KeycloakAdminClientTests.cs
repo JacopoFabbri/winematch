@@ -55,6 +55,20 @@ public sealed class KeycloakAdminClientTests
     }
 
     [Fact]
+    public async Task RemoveRealmRole_SendsTheRoleInADelete_AndToleratesAMissingUser()
+    {
+        var stub = new RoutingHandler();
+        stub.On(HttpMethod.Post, "/realms/WineMatch/protocol/openid-connect/token", HttpStatusCode.OK, Token);
+        stub.On(HttpMethod.Get, "/admin/realms/WineMatch/roles/winematch-user", HttpStatusCode.OK, """{"id":"r-1","name":"winematch-user","composite":false}""");
+        stub.On(HttpMethod.Delete, "/admin/realms/WineMatch/users/u1/role-mappings/realm", HttpStatusCode.NoContent, string.Empty);
+        stub.On(HttpMethod.Delete, "/admin/realms/WineMatch/users/gone/role-mappings/realm", HttpStatusCode.NotFound, """{"error":"User not found"}""");
+
+        await NewClient(stub).RemoveRealmRoleAsync("u1", "winematch-user", Ct);
+        Assert.Contains("\"id\":\"r-1\"", stub.Bodies[^1], StringComparison.Ordinal);
+        await NewClient(stub).RemoveRealmRoleAsync("gone", "winematch-user", Ct);
+    }
+
+    [Fact]
     public async Task RefusedToken_IsIdentityUnavailable()
     {
         var stub = new RoutingHandler();

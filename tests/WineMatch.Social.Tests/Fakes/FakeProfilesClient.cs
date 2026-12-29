@@ -8,10 +8,26 @@ namespace WineMatch.Social.Tests.Fakes;
 public sealed class FakeProfilesClient : IProfilesClient
 {
     private readonly ConcurrentDictionary<(string Follower, string Followee), bool> _follows = new();
+    private readonly ConcurrentDictionary<(string Blocker, string Blocked), bool> _blocks = new();
 
     public void Follow(string follower, string followee)
     {
         _follows[(follower, followee)] = true;
+    }
+
+    /// <summary>Like Profiles: a block also removes the follows between the two.</summary>
+    public void Block(string blocker, string blocked)
+    {
+        _blocks[(blocker, blocked)] = true;
+        _follows.TryRemove((blocker, blocked), out _);
+        _follows.TryRemove((blocked, blocker), out _);
+    }
+
+    public Task<BlockedRef> GetBlockedAsync(string userId, CancellationToken ct)
+    {
+        var blocked = _blocks.Keys.Where(k => k.Blocker == userId).Select(k => k.Blocked).ToList();
+        var blockedBy = _blocks.Keys.Where(k => k.Blocked == userId).Select(k => k.Blocker).ToList();
+        return Task.FromResult(new BlockedRef(blocked, blockedBy));
     }
 
     public void Mutual(string a, string b)

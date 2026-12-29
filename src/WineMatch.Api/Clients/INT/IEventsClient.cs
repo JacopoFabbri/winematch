@@ -50,6 +50,9 @@ public interface IEventsClient
 
     Task<EventCommentPageDto> ListCommentsAsync(Guid eventId, string viewerId, int? page, int? pageSize, CancellationToken ct);
 
+    /// <summary>Throws COMMENT_NOT_FOUND, and EVENT_NOT_FOUND when the viewer may not see the event.</summary>
+    Task<EventCommentDto> GetCommentAsync(Guid eventId, Guid commentId, string viewerId, CancellationToken ct);
+
     Task<EventCommentDto> AddCommentAsync(Guid eventId, string userId, AddCommentDto request, CancellationToken ct);
 
     /// <summary>Throws COMMENT_NOT_FOUND.</summary>

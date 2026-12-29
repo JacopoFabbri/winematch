@@ -1,12 +1,34 @@
 <ui-page width="narrow">
   <ui-page-header [title]="title()" [subtitle]="subtitle()">
+    @if (safety()?.verified) {
+      <ui-chip tone="success" size="sm" i18n>Verificata</ui-chip>
+    }
     <a uiButton variant="ghost" size="sm" routerLink="/chats" i18n>Tutte le chat</a>
     @if (other(); as o) {
       <a uiButton variant="secondary" size="sm" [routerLink]="['/profile', o.userId]" i18n>Vedi la scheda</a>
       <button uiButton type="button" variant="ghost" size="sm" (click)="reportChat()" i18n>Segnala</button>
       <button uiButton type="button" variant="ghost" size="sm" (click)="block()" i18n>Blocca</button>
     }
+    @if (safety()) {
+      <button uiButton type="button" variant="ghost" size="sm" (click)="safetyOpen.set(true)" i18n>Codice di sicurezza</button>
+    }
   </ui-page-header>
+
+  @if (safety(); as s) {
+    @if (s.changed) {
+      <ui-alert tone="warning">
+        <p i18n>
+          Il codice di sicurezza di questa chat è cambiato. Succede quando uno di voi aggiunge o toglie un browser: se non
+          ve lo aspettate, confrontate il codice prima di scrivere cose riservate.
+        </p>
+        <div class="choices">
+          <button uiButton type="button" variant="secondary" size="sm" (click)="safetyOpen.set(true)" i18n>Confronta il codice</button>
+          <button uiButton type="button" variant="ghost" size="sm" (click)="acknowledgeSafety(false)" i18n>Ho capito</button>
+        </div>
+      </ui-alert>
+    }
+    <app-safety-code-dialog [(open)]="safetyOpen" [code]="s.code" [verified]="s.verified" [name]="title()" (verifiedChange)="acknowledgeSafety($event)" />
+  }
 
   @if (error(); as message) {
     <ui-alert tone="error">{{ message }}</ui-alert>

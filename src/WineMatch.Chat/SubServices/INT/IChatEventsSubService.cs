@@ -12,9 +12,11 @@ public interface IChatEventsSubService
 
     Task TransitionAsync(RequiredConversation chat, string senderId, ApplicationTransition transition, DateTimeOffset now, CancellationToken ct);
 
-    Task ReadAsync(RequiredConversation chat, string readerId, DateTimeOffset now, CancellationToken ct);
+    /// <summary>Only to <paramref name="audience"/>: the read receipts may be off.</summary>
+    Task ReadAsync(RequiredConversation chat, string readerId, IReadOnlyList<string> audience, DateTimeOffset now, CancellationToken ct);
 
-    Task TypingAsync(RequiredConversation chat, string userId, DateTimeOffset now, CancellationToken ct);
+    /// <summary>Only to <paramref name="audience"/>: "is typing" may be off.</summary>
+    Task TypingAsync(RequiredConversation chat, string userId, IReadOnlyList<string> audience, DateTimeOffset now, CancellationToken ct);
 
     Task RemovedAsync(RemovedConversation removed, DateTimeOffset now, CancellationToken ct);
 }

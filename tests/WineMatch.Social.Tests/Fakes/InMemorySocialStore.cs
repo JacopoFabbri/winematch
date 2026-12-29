@@ -43,21 +43,21 @@ public sealed class InMemorySocialStore : IPostRepository, IPostLikeRepository, 
         }
     }
 
-    public Task<IReadOnlyList<PostTag>> ListTagsAsync(IReadOnlyList<Guid> postIds, CancellationToken ct)
+    public Task<IReadOnlyList<PostTag>> ListTagsAsync(IReadOnlyList<Guid> postIds, IReadOnlyList<string> hiddenUserIds, CancellationToken ct)
     {
         lock (_gate)
         {
-            IReadOnlyList<PostTag> tags = _tags.Where(t => postIds.Contains(t.PostId)).OrderBy(t => t.UserId, StringComparer.Ordinal).ToList();
+            IReadOnlyList<PostTag> tags = _tags.Where(t => postIds.Contains(t.PostId) && !hiddenUserIds.Contains(t.UserId)).OrderBy(t => t.UserId, StringComparer.Ordinal).ToList();
             return Task.FromResult(tags);
         }
     }
 
-    public Task<IReadOnlyList<PostStats>> ListStatsAsync(IReadOnlyList<Guid> postIds, string viewerId, CancellationToken ct)
+    public Task<IReadOnlyList<PostStats>> ListStatsAsync(IReadOnlyList<Guid> postIds, string viewerId, IReadOnlyList<string> hiddenUserIds, CancellationToken ct)
     {
         lock (_gate)
         {
             IReadOnlyList<PostStats> stats = postIds
-                .Select(id => new PostStats(id, _likes.Count(l => l.PostId == id), _comments.Count(c => c.PostId == id), _likes.Exists(l => l.PostId == id && l.UserId == viewerId)))
+                .Select(id => new PostStats(id, _likes.Count(l => l.PostId == id), _comments.Count(c => c.PostId == id && !hiddenUserIds.Contains(c.AuthorId)), _likes.Exists(l => l.PostId == id && l.UserId == viewerId)))
                 .ToList();
             return Task.FromResult(stats);
         }
@@ -68,9 +68,9 @@ public sealed class InMemorySocialStore : IPostRepository, IPostLikeRepository, 
         return Task.FromResult<IReadOnlyList<Post>>(Page(p => p.AuthorId == authorId, before, limit));
     }
 
-    public Task<IReadOnlyList<Post>> ListFeedAsync(IReadOnlyList<string> authorIds, string viewerId, PostCursor? before, int limit, CancellationToken ct)
+    public Task<IReadOnlyList<Post>> ListFeedAsync(IReadOnlyList<string> authorIds, string viewerId, IReadOnlyList<string> hiddenUserIds, PostCursor? before, int limit, CancellationToken ct)
     {
-        return Task.FromResult<IReadOnlyList<Post>>(Page(p => authorIds.Contains(p.AuthorId) || _tags.Exists(t => t.PostId == p.Id && t.UserId == viewerId), before, limit));
+        return Task.FromResult<IReadOnlyList<Post>>(Page(p => !hiddenUserIds.Contains(p.AuthorId) && (authorIds.Contains(p.AuthorId) || _tags.Exists(t => t.PostId == p.Id && t.UserId == viewerId)), before, limit));
     }
 
     Task<bool> IPostRepository.DeleteAsync(Guid postId, string authorId, CancellationToken ct)
@@ -159,11 +159,11 @@ public sealed class InMemorySocialStore : IPostRepository, IPostLikeRepository, 
         }
     }
 
-    public Task<(IReadOnlyList<PostComment> Items, int Total)> ListAsync(Guid postId, PageRequest page, CancellationToken ct)
+    public Task<(IReadOnlyList<PostComment> Items, int Total)> ListAsync(Guid postId, IReadOnlyList<string> hiddenUserIds, PageRequest page, CancellationToken ct)
     {
         lock (_gate)
         {
-            var all = _comments.Where(c => c.PostId == postId).OrderBy(c => c.CreatedAt).ThenBy(c => c.Id).ToList();
+            var all = _comments.Where(c => c.PostId == postId && !hiddenUserIds.Contains(c.AuthorId)).OrderBy(c => c.CreatedAt).ThenBy(c => c.Id).ToList();
             IReadOnlyList<PostComment> items = all.Skip(page.Skip).Take(page.PageSize).ToList();
             return Task.FromResult((items, all.Count));
         }

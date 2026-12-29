@@ -1,0 +1,16 @@
+// Layout only: the look comes from the ui-kit components.
+.qr {
+  align-self: center;
+  max-width: 100%;
+  height: auto;
+}
+
+.digits {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: center;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

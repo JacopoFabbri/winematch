@@ -13,11 +13,13 @@ public sealed class UserDataSubService : IUserDataSubService
     private readonly IBlockRepository _blocks;
     private readonly IReportRepository _reports;
     private readonly IAgeDeclarationRepository _declarations;
+    private readonly ISuspensionRepository _suspensions;
 
-    public UserDataSubService(IProfileRepository profiles, ITasteCardRepository card, IFollowRepository follows, IProfilePhotoRepository photos, IBlockRepository blocks, IReportRepository reports, IAgeDeclarationRepository declarations)
+    public UserDataSubService(IProfileRepository profiles, ITasteCardRepository card, IFollowRepository follows, IProfilePhotoRepository photos, IBlockRepository blocks, IReportRepository reports, IAgeDeclarationRepository declarations, ISuspensionRepository suspensions)
     {
         _blocks = blocks;
         _declarations = declarations;
+        _suspensions = suspensions;
         _reports = reports;
         _profiles = profiles;
         _card = card;
@@ -35,6 +37,7 @@ public sealed class UserDataSubService : IUserDataSubService
         var photos = await _photos.DeleteUserAsync(userId, ct);
         var profiles = await _profiles.DeleteAsync(userId, ct);
         var declarations = await _declarations.DeleteUserAsync(userId, ct);
-        return new UserDataDeletion(profiles, entries, vintages, follows, photos, blocks, reports, declarations);
+        var suspensions = await _suspensions.DeleteUserAsync(userId, ct);
+        return new UserDataDeletion(profiles, entries, vintages, follows, photos, blocks, reports, declarations, suspensions);
     }
 }

@@ -114,6 +114,12 @@ export interface SentChatMessage {
   readonly chat: Chat;
 }
 
+/** For all the chats of the user; they work both ways: turned off, the others' are not shown either. */
+export interface ChatPreferences {
+  readonly readReceipts: boolean;
+  readonly typingIndicators: boolean;
+}
+
 export interface ChatFile {
   readonly fileId: string;
   readonly size: number;

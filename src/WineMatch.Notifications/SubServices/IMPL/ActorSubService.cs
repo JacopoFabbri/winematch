@@ -16,6 +16,12 @@ public sealed partial class ActorSubService : IActorSubService
 
     public async Task<string?> DisplayNameAsync(string userId, CancellationToken ct)
     {
+        // Nobody to name: WineMatch itself speaks.
+        if (userId.Length == 0)
+        {
+            return null;
+        }
+
         try
         {
             var profile = await _profiles.GetAsync(userId, ct);

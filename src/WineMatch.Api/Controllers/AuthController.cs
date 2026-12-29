@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using WineMatch.Api.Mappers.INT;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Services.INT;
 
 namespace WineMatch.Api.Controllers;
 
@@ -19,11 +19,11 @@ public sealed class AuthController : ControllerBase
     /// <summary>OIDC Initiating User Registration: Keycloak shows the registration form.</summary>
     private const string CreatePrompt = "create";
 
-    private readonly IV1Mapper _mapper;
+    private readonly ISessionService _session;
 
-    public AuthController(IV1Mapper mapper)
+    public AuthController(ISessionService session)
     {
-        _mapper = mapper;
+        _session = session;
     }
 
     /// <summary>
@@ -57,9 +57,9 @@ public sealed class AuthController : ControllerBase
     /// <summary>The caller's session; anonymous callers get <c>authenticated: false</c> instead of a 401.</summary>
     [HttpGet("me")]
     [AllowAnonymous]
-    public ActionResult<CurrentUserResult> Me()
+    public Task<CurrentUserResult> Me(CancellationToken ct)
     {
-        return _mapper.ToCurrentUser(User);
+        return _session.GetAsync(User, ct);
     }
 
     private string SafeReturnUrl(string? returnUrl)

@@ -64,4 +64,27 @@
       </ul>
     </ui-collapsible-panel>
   }
+
+  @if (preferences(); as p) {
+    <ui-collapsible-panel i18n-title title="Cosa vedono gli altri mentre chatti" [(open)]="preferencesOpen">
+      <div class="list">
+        <ui-switch
+          [checked]="p.readReceipts"
+          (checkedChange)="setPreference({ readReceipts: $event })"
+          i18n-hint
+          hint="Se le spegni, non vedi nemmeno quelle degli altri."
+          i18n
+          >Conferme di lettura</ui-switch
+        >
+        <ui-switch
+          [checked]="p.typingIndicators"
+          (checkedChange)="setPreference({ typingIndicators: $event })"
+          i18n-hint
+          hint="Se lo spegni, non vedi nemmeno quando scrivono gli altri."
+          i18n
+          >«Sta scrivendo…»</ui-switch
+        >
+      </div>
+    </ui-collapsible-panel>
+  }
 </ui-page>

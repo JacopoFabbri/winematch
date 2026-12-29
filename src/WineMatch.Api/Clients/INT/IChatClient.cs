@@ -42,6 +42,11 @@ public interface IChatClient
 
     Task MarkReadAsync(string userId, Guid conversationId, CancellationToken ct);
 
+    Task<ChatPreferencesDto> GetPreferencesAsync(string userId, CancellationToken ct);
+
+    /// <summary>Throws <c>VALIDATION_FAILED</c>.</summary>
+    Task<ChatPreferencesDto> SavePreferencesAsync(string userId, SaveChatPreferencesDto request, CancellationToken ct);
+
     Task TypingAsync(string userId, Guid conversationId, CancellationToken ct);
 
     Task<ChatFileDto> RegisterFileAsync(string userId, Guid conversationId, RegisterChatFileDto request, CancellationToken ct);

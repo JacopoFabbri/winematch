@@ -3,8 +3,9 @@ using WineMatch.Social.Models;
 namespace WineMatch.Social.SubServices.INT;
 
 /// <summary>
-/// Who sees a post: its author, the accepted followers of the author and the tagged users. Everyone else gets
-/// POST_NOT_FOUND (404), as if the post did not exist.
+/// Who sees a post: its author, the accepted followers of the author and the tagged users (a tag no longer counts when
+/// the author and the tagged user blocked each other). Everyone else gets POST_NOT_FOUND (404), as if the post did not
+/// exist.
 /// </summary>
 public interface IPostAccessSubService
 {

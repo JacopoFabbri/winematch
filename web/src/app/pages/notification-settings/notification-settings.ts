@@ -64,6 +64,8 @@ export class NotificationSettings implements OnInit {
         return $localize`:@@settings.eventAnswered:Qualcuno partecipa a un tuo evento`;
       case 'EventCommented':
         return $localize`:@@settings.eventCommented:Un commento a un tuo evento`;
+      case 'ContentRemoved':
+        return $localize`:@@settings.contentRemoved:I moderatori rimuovono un tuo contenuto`;
     }
   }
 

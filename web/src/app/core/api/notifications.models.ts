@@ -1,5 +1,7 @@
 /** Mirrors the gateway's notification DTOs (`/api/v1/notifications`). */
 
+import { ReportTarget } from './moderation.models';
+
 export type NotificationType =
   | 'ChatStarted'
   | 'ChatBecamePermanent'
@@ -10,7 +12,8 @@ export type NotificationType =
   | 'PostLiked'
   | 'EventInvited'
   | 'EventAnswered'
-  | 'EventCommented';
+  | 'EventCommented'
+  | 'ContentRemoved';
 
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   'ChatStarted',
@@ -23,6 +26,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   'EventInvited',
   'EventAnswered',
   'EventCommented',
+  'ContentRemoved',
 ];
 
 export interface AppNotification {
@@ -36,6 +40,8 @@ export interface AppNotification {
   readonly postId: string | null;
   /** Invitations, answers and comments of events. */
   readonly eventId?: string | null;
+  /** Only for `ContentRemoved`: what the moderators removed (the content itself is gone). */
+  readonly contentType?: ReportTarget | null;
   readonly createdAt: string;
   readonly readAt: string | null;
 }

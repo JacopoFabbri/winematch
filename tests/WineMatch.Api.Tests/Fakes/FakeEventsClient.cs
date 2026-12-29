@@ -15,6 +15,7 @@ public sealed class FakeEventsClient : IEventsClient
     private static readonly DateTimeOffset Now = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
 
     private readonly Lock _gate = new();
+    private readonly List<EventCommentDto> _comments = [];
     private readonly Dictionary<Guid, EventDto> _events = [];
     private readonly List<(Guid EventId, string InviteeId, string InviterId, string Source)> _invitations = [];
     private readonly HashSet<(string UserId, Guid EventId)> _poolSeen = [];
@@ -262,12 +263,24 @@ public sealed class FakeEventsClient : IEventsClient
         }
     }
 
+    public Task<EventCommentDto> GetCommentAsync(Guid eventId, Guid commentId, string viewerId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            RequireVisible(viewerId, eventId);
+            return Task.FromResult(_comments.Find(c => c.Id == commentId && c.EventId == eventId)
+                ?? throw new WineMatchException(ErrorCodes.CommentNotFound, "missing", StatusCodes.Status404NotFound));
+        }
+    }
+
     public Task<EventCommentDto> AddCommentAsync(Guid eventId, string userId, AddCommentDto request, CancellationToken ct)
     {
         lock (_gate)
         {
             RequireVisible(userId, eventId);
-            return Task.FromResult(new EventCommentDto(request.Id, eventId, userId, request.Text ?? string.Empty, Now));
+            var comment = new EventCommentDto(request.Id, eventId, userId, request.Text ?? string.Empty, Now);
+            _comments.Add(comment);
+            return Task.FromResult(comment);
         }
     }
 

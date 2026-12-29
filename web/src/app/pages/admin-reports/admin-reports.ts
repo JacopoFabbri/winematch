@@ -11,8 +11,8 @@ const STATUSES: readonly ReportStatus[] = ['Open', 'ActionTaken', 'Dismissed'];
 
 /**
  * Admin: the reports, oldest first. "Rimuovi" deletes the content as its author would (photos, posts, comments,
- * events); a profile or a chat cannot be removed from here: the admin acts in the Keycloak console (suspension) and
- * then marks the report as handled.
+ * events) and tells them; a profile or a chat cannot be removed. "Sospendi account" closes WineMatch to the author of
+ * any reported content; the report stays open until the admin decides on it too.
  */
 @Component({
   selector: 'app-admin-reports',
@@ -82,6 +82,31 @@ export class AdminReports implements OnInit {
 
   protected canRemove(report: Report): boolean {
     return report.targetType !== 'Profile' && report.targetType !== 'Chat';
+  }
+
+  /** A deleted profile has nothing left to suspend. */
+  protected canSuspend(report: Report): boolean {
+    return !report.ownerSuspended && report.ownerName !== null;
+  }
+
+  protected async setSuspended(report: Report, suspended: boolean): Promise<void> {
+    const name = report.ownerName ?? report.ownerId;
+    const question = suspended
+      ? $localize`:@@adminReports.suspendConfirm:Sospendere l'account di ${name}:name:? Non potrà più usare WineMatch finché non lo riattivi.`
+      : $localize`:@@adminReports.reactivateConfirm:Riattivare l'account di ${name}:name:?`;
+    if (!confirm(question)) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await (suspended ? this.moderation.suspend(report.ownerId) : this.moderation.reactivate(report.ownerId));
+      this.reports.update((list) => (list ?? []).map((r) => (r.ownerId === report.ownerId ? { ...r, ownerSuspended: suspended } : r)));
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async review(report: Report, decision: ReportDecision): Promise<void> {

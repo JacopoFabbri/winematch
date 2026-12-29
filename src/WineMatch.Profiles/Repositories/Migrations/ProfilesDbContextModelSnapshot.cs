@@ -259,6 +259,25 @@ namespace WineMatch.Profiles.Repositories.Migrations
                     b.ToTable("reports", "profiles");
                 });
 
+            modelBuilder.Entity("WineMatch.Profiles.Models.Suspension", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("SuspendedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SuspendedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("suspensions", "profiles");
+                });
+
             modelBuilder.Entity("WineMatch.Profiles.Models.TasteEntry", b =>
                 {
                     b.Property<string>("UserId")

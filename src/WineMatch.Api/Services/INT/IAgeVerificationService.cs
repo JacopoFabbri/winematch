@@ -11,7 +11,7 @@ public interface IAgeVerificationService
 {
     /// <summary>
     /// Saves the declaration and grants the user role. Throws VALIDATION_FAILED (400, problems on <c>birthDate</c>
-    /// and <c>adult</c>) and IDENTITY_UNAVAILABLE (503, checked before saving anything).
+    /// and <c>adult</c>), ACCOUNT_SUSPENDED (403) and IDENTITY_UNAVAILABLE (503, checked before saving anything).
     /// </summary>
     Task DeclareAsync(string userId, DeclareAgeV1Request request, CancellationToken ct);
 

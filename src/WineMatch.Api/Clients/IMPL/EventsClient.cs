@@ -111,6 +111,11 @@ public sealed class EventsClient : DownstreamClient, IEventsClient
         return GetAsync<EventCommentPageDto>(Event(eventId) + "/comments?viewerId=" + Uri.EscapeDataString(viewerId) + Page(page, pageSize), ct);
     }
 
+    public Task<EventCommentDto> GetCommentAsync(Guid eventId, Guid commentId, string viewerId, CancellationToken ct)
+    {
+        return GetAsync<EventCommentDto>(Event(eventId) + "/comments/" + commentId.ToString("D") + "?viewerId=" + Uri.EscapeDataString(viewerId), ct);
+    }
+
     public Task<EventCommentDto> AddCommentAsync(Guid eventId, string userId, AddCommentDto request, CancellationToken ct)
     {
         return PostAsync<AddCommentDto, EventCommentDto>(Event(eventId) + "/comments?userId=" + Uri.EscapeDataString(userId), request, ct);

@@ -6,6 +6,8 @@ public interface IProfilePhotoRepository
 {
     Task<IReadOnlyList<ProfilePhoto>> ListAsync(string userId, CancellationToken ct);
 
+    Task<ProfilePhoto?> FindAsync(Guid photoId, CancellationToken ct);
+
     /// <summary>
     /// Adds the photo after the others; the existing photo when the id is already there (a repeated call), null when
     /// the user already has <paramref name="max"/> photos.

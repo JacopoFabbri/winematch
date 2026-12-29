@@ -19,6 +19,8 @@ Sorgente dei codici: `src/WineMatch.ServiceDefaults/Errors/ErrorCodes.cs`.
 | `CSRF_HEADER_MISSING` | 403 | Richiesta non GET senza l'header `X-CSRF: 1` |
 | `LOGIN_FAILED` | — | Navigazione: il gateway torna a `/login?error=LOGIN_FAILED` se Keycloak segnala un errore |
 | `ACCOUNT_NO_ACCESS` | 403 | Account senza il ruolo `winematch-user`: manca la verifica dell'età |
+| `ACCOUNT_SUSPENDED` | 403 | Account sospeso da un admin: nessun accesso, nemmeno rifacendo la dichiarazione 18+; restano logout, esportazione e cancellazione dell'account |
+| `SUSPEND_SELF` | 400 | Un admin prova a sospendere sé stesso |
 | `DRINK_NOT_FOUND` | 404 | Bevanda inesistente (per un utente, anche una non visibile: né approvata né importata completa, e non proposta da lui) |
 | `DRINK_LABEL_NOT_FOUND` | 404 | Foto dell'etichetta inesistente, sostituita o di una bevanda che l'utente non vede |
 | `DRINK_NOT_PENDING` | 409 | Proposta già approvata o rifiutata da un altro admin; oppure chi l'ha proposta carica la foto dell'etichetta dopo la revisione |

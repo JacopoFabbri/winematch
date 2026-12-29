@@ -48,15 +48,30 @@ public sealed class KeycloakAdminClient : IIdentityAdminClient
 
     public async Task AddRealmRoleAsync(string userId, string role, CancellationToken ct)
     {
+        using var response = await SendRoleAsync(HttpMethod.Post, userId, role, ct);
+        EnsureSuccess(response);
+    }
+
+    public async Task RemoveRealmRoleAsync(string userId, string role, CancellationToken ct)
+    {
+        using var response = await SendRoleAsync(HttpMethod.Delete, userId, role, ct);
+        if (response.StatusCode != HttpStatusCode.NotFound)
+        {
+            EnsureSuccess(response);
+        }
+    }
+
+    /// <summary>Keycloak wants the whole role (id and name) in the body, both to add and to remove it.</summary>
+    private async Task<HttpResponseMessage> SendRoleAsync(HttpMethod method, string userId, string role, CancellationToken ct)
+    {
         using var read = await RequestAsync(HttpMethod.Get, "roles/" + Uri.EscapeDataString(role), ct);
         using var found = await SendAsync(read, ct);
         EnsureSuccess(found);
         var representation = await found.Content.ReadFromJsonAsync<KeycloakRole>(ct) ?? throw Unavailable("empty role");
 
-        using var add = await RequestAsync(HttpMethod.Post, "users/" + Uri.EscapeDataString(userId) + "/role-mappings/realm", ct);
-        add.Content = JsonContent.Create(new[] { representation });
-        using var added = await SendAsync(add, ct);
-        EnsureSuccess(added);
+        using var change = await RequestAsync(method, "users/" + Uri.EscapeDataString(userId) + "/role-mappings/realm", ct);
+        change.Content = JsonContent.Create(new[] { representation });
+        return await SendAsync(change, ct);
     }
 
     private async Task<HttpRequestMessage> RequestAsync(HttpMethod method, string path, CancellationToken ct)

@@ -19,6 +19,11 @@ public sealed record PostComment
         return new() { Id = id, PostId = postId, AuthorId = authorId, Text = text, CreatedAt = now };
     }
 
+    public bool IsBy(string userId)
+    {
+        return string.Equals(AuthorId, userId, StringComparison.Ordinal);
+    }
+
     public static CommentView ToView(PostComment comment)
     {
         return new CommentView(comment.Id, comment.PostId, comment.AuthorId, comment.Text, comment.CreatedAt);

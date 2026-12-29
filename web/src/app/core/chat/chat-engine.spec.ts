@@ -16,7 +16,7 @@ import {
 } from '../api/chat.models';
 import { AuthService } from '../auth/auth.service';
 import { ChatEngine } from './chat-engine';
-import { CHAT_LOCK, CHAT_STORE_FACTORY, ChatLock, ChatStore, StoredDevice, StoredGroup, StoredKeyPackage, StoredMessage } from './chat-store';
+import { CHAT_LOCK, CHAT_STORE_FACTORY, ChatLock, ChatStore, StoredDevice, StoredGroup, StoredKeyPackage, StoredMessage, StoredSafety } from './chat-store';
 
 /** The Chat service in memory: epochs, per-device welcomes, single-use key packages. */
 class FakeServer {
@@ -140,6 +140,7 @@ class MemoryStore implements ChatStore {
   private readonly packages = new Map<string, StoredKeyPackage>();
   private readonly groups = new Map<string, StoredGroup>();
   private readonly items = new Map<string, StoredMessage>();
+  private readonly codes = new Map<string, StoredSafety>();
 
   async device() {
     return this.dev;
@@ -172,7 +173,14 @@ class MemoryStore implements ChatStore {
   async saveMessage(message: StoredMessage) {
     this.items.set(`${message.chatId}/${message.seq}`, message);
   }
+  async safety(chatId: string) {
+    return this.codes.get(chatId);
+  }
+  async saveSafety(chatId: string, safety: StoredSafety) {
+    this.codes.set(chatId, safety);
+  }
   async clear() {
+    this.codes.clear();
     this.dev = undefined;
     this.packages.clear();
     this.groups.clear();
@@ -328,5 +336,35 @@ describe('ChatEngine (MLS end to end)', () => {
 
     expect(texts(await bruno.messages(chat))).toEqual(['a tutti', 'solo Bruno']);
     expect(texts(await brunoPhone.messages(chat))).toEqual(['a tutti', null]);
+  }, 30000);
+
+  it('the safety code is the same on both sides, and one more device changes it until it is acknowledged', async () => {
+    const server = new FakeServer();
+    const anna = browser(server, 'anna');
+    const bruno = browser(server, 'bruno');
+    await anna.ready();
+    await bruno.ready();
+    const chat = server.start('anna', 'bruno');
+    expect(await anna.safety(chat)).toBeNull();
+
+    await anna.send(chat, { t: 'text', body: 'ciao' });
+    await bruno.sync(chat);
+    const first = await anna.safety(chat);
+    expect(first).toEqual({ code: expect.stringMatching(/^\d{60}$/), changed: false, verified: false });
+    expect((await bruno.safety(chat))!.code).toBe(first!.code);
+    await anna.acknowledgeSafety(chat, first!.code, true);
+    expect((await anna.safety(chat))!.verified).toBe(true);
+
+    // What a dishonest server would do: one more device under Bruno's name.
+    await browser(server, 'bruno').ready();
+    await anna.sync(chat);
+    await bruno.sync(chat);
+    const second = await anna.safety(chat);
+    expect(second!.code).not.toBe(first!.code);
+    expect(second).toMatchObject({ changed: true, verified: false });
+    expect(await bruno.safety(chat)).toEqual(second);
+
+    await anna.acknowledgeSafety(chat, second!.code, false);
+    expect(await anna.safety(chat)).toEqual({ code: second!.code, changed: false, verified: false });
   }, 30000);
 });

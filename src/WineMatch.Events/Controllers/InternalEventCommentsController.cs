@@ -22,6 +22,12 @@ public sealed class InternalEventCommentsController : ControllerBase
         return _comments.ListAsync(eventId, viewerId, page, pageSize, ct);
     }
 
+    [HttpGet("{commentId:guid}")]
+    public Task<CommentView> Get(Guid eventId, Guid commentId, [FromQuery] string viewerId, CancellationToken ct)
+    {
+        return _comments.GetAsync(eventId, commentId, viewerId, ct);
+    }
+
     [HttpPost]
     public Task<CommentView> Add(Guid eventId, [FromQuery] string userId, AddCommentRequest request, CancellationToken ct)
     {

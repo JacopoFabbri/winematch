@@ -108,6 +108,25 @@ public sealed class NotificationsApiTests
     }
 
     [Fact]
+    public async Task RemovedContent_SaysWhatItWas_AndNamesNobody_AndSurvivesTheDeletedPost()
+    {
+        await using var factory = new NotificationsFactory();
+        var client = factory.CreateClient();
+        var postId = Guid.NewGuid();
+
+        await NotifyAsync(factory, NotifyRequest.ContentRemoved(Anna, "Post", postId.ToString()));
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<INotifyService>().PostRemovedAsync(postId, Ct);
+        }
+
+        var page = await client.GetFromJsonAsync<NotificationPage>(Base + "users/anna", Json.Options, Ct);
+        var item = Assert.Single(page!.Items);
+        Assert.Equal(("ContentRemoved", "Post", string.Empty), (item.Type, item.ContentType, item.ActorId));
+        Assert.Null(item.PostId);
+    }
+
+    [Fact]
     public async Task UnknownActor_StillNotifies_AsSomeone()
     {
         await using var factory = new NotificationsFactory();

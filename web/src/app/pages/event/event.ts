@@ -67,19 +67,12 @@ export class EventDetail {
   }
 
   protected reportEvent(event: WineEvent): void {
-    const excerpt = [event.title, event.description].filter(Boolean).join('\n');
-    this.reportSubject.set({ targetType: 'Event', targetId: event.id, ownerId: event.organizer.userId, excerpt });
+    this.reportSubject.set({ targetType: 'Event', targetId: event.id });
     this.reportOpen.set(true);
   }
 
   protected reportComment(comment: PostComment): void {
-    this.reportSubject.set({
-      targetType: 'EventComment',
-      targetId: comment.id,
-      parentId: this.eventId(),
-      ownerId: comment.author.userId,
-      excerpt: comment.text,
-    });
+    this.reportSubject.set({ targetType: 'EventComment', targetId: comment.id, parentId: this.eventId() });
     this.reportOpen.set(true);
   }
 

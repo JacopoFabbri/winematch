@@ -13,7 +13,8 @@ function report(id: string, targetType: ReportTarget, parentId: string | null = 
     targetId: 't-' + id,
     parentId,
     ownerId: 'u2',
-    ownerName: null,
+    ownerName: targetType === 'Chat' ? 'Bruno' : null,
+    ownerSuspended: false,
     reason: 'Spam',
     note: 'Nota ' + id,
     excerpt: null,
@@ -26,6 +27,17 @@ function report(id: string, targetType: ReportTarget, parentId: string | null = 
 
 class FakeModerationApi {
   reviewed: [string, ReportDecision][] = [];
+  suspensions: [string, boolean][] = [];
+
+  suspend(userId: string): Promise<void> {
+    this.suspensions.push([userId, true]);
+    return Promise.resolve();
+  }
+
+  reactivate(userId: string): Promise<void> {
+    this.suspensions.push([userId, false]);
+    return Promise.resolve();
+  }
 
   reports(): Promise<ReportPage> {
     return Promise.resolve({ items: [report('a', 'PostComment', 'post-1'), report('b', 'Chat')], page: 1, pageSize: 20, total: 2 });
@@ -63,5 +75,37 @@ describe('AdminReports', () => {
 
     expect(api.reviewed).toEqual([['b', 'Dismiss']]);
     expect(element.textContent).not.toContain('u2: ciao');
+  });
+
+  it('suspends the author after a confirmation, shows it on all their reports and reactivates', async () => {
+    const api = new FakeModerationApi();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ModerationApi, useValue: api }] });
+    const answers = [false, true, true];
+    const confirmed = vi.spyOn(window, 'confirm').mockImplementation(() => answers.shift() ?? false);
+    const fixture = TestBed.createComponent(AdminReports);
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const buttons = (text: string) => [...element.querySelectorAll('button')].filter((b) => b.textContent?.trim() === text);
+    const click = async (text: string) => {
+      buttons(text)[0].click();
+      await settle();
+      fixture.detectChanges();
+    };
+
+    // The author of the first report no longer exists: nothing to suspend.
+    expect(buttons("Sospendi l'account")).toHaveLength(1);
+    await click("Sospendi l'account");
+    expect(api.suspensions).toEqual([]);
+
+    await click("Sospendi l'account");
+    expect(api.suspensions).toEqual([['u2', true]]);
+    expect(element.textContent).toContain('Account sospeso');
+
+    await click("Riattiva l'account");
+    expect(api.suspensions).toEqual([['u2', true], ['u2', false]]);
+    expect(element.textContent).not.toContain('Account sospeso');
+    confirmed.mockRestore();
   });
 });

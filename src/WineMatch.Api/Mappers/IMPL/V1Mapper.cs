@@ -13,7 +13,7 @@ namespace WineMatch.Api.Mappers.IMPL;
 
 public sealed class V1Mapper : IV1Mapper
 {
-    public CurrentUserResult ToCurrentUser(ClaimsPrincipal user)
+    public CurrentUserResult ToCurrentUser(ClaimsPrincipal user, bool suspended)
     {
         if (user.Identity?.IsAuthenticated != true)
         {
@@ -22,12 +22,13 @@ public sealed class V1Mapper : IV1Mapper
 
         return new CurrentUserResult(
             Authenticated: true,
-            HasAccess: WineMatchRoles.Access.Any(user.IsInRole),
+            HasAccess: !suspended && WineMatchRoles.Access.Any(user.IsInRole),
             UserId: user.FindFirstValue(WineMatchClaims.Subject),
             Username: user.FindFirstValue(WineMatchClaims.PreferredUsername),
             DisplayName: user.FindFirstValue(WineMatchClaims.Name),
             Email: user.FindFirstValue(WineMatchClaims.Email),
-            Roles: user.FindAll(WineMatchClaims.Roles).Select(ValueOf).Where(IsApplicationRole).Order(StringComparer.Ordinal).ToList());
+            Roles: user.FindAll(WineMatchClaims.Roles).Select(ValueOf).Where(IsApplicationRole).Order(StringComparer.Ordinal).ToList(),
+            Suspended: suspended);
     }
 
     public DrinkResult ToDrink(CatalogDrink drink)

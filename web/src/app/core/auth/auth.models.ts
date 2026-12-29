@@ -3,6 +3,8 @@ export interface CurrentUser {
   readonly authenticated: boolean;
   /** False for an account without the WineMatch role: the age check (18+) is not done yet. */
   readonly hasAccess: boolean;
+  /** Suspended by an admin: no access, and no 18+ declaration opens it. */
+  readonly suspended: boolean;
   readonly userId: string | null;
   readonly username: string | null;
   readonly displayName: string | null;
@@ -18,6 +20,7 @@ export interface LogoutResult {
 export const ANONYMOUS_USER: CurrentUser = {
   authenticated: false,
   hasAccess: false,
+  suspended: false,
   userId: null,
   username: null,
   displayName: null,

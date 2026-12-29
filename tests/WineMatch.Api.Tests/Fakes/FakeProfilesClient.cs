@@ -16,6 +16,64 @@ public sealed class FakeProfilesClient : IProfilesClient
     private readonly Dictionary<string, List<ProfilePhotoDto>> _photos = new(StringComparer.Ordinal);
     private readonly HashSet<(string Blocker, string Blocked)> _blocks = [];
     private readonly Dictionary<Guid, ReportDto> _reports = [];
+    private readonly HashSet<string> _suspended = new(StringComparer.Ordinal);
+
+    /// <summary>The suspension lookup fails, as if Profiles were down.</summary>
+    public bool FailSuspensionLookup { get; set; }
+
+    public Task<ProfilePhotoOwnerDto> GetPhotoOwnerAsync(Guid photoId, CancellationToken ct)
+    {
+        lock (_profiles)
+        {
+            foreach (var (userId, photos) in _photos)
+            {
+                if (photos.Exists(p => p.Id == photoId))
+                {
+                    return Task.FromResult(new ProfilePhotoOwnerDto(photoId, userId));
+                }
+            }
+        }
+
+        throw new WineMatchException(ErrorCodes.ProfilePhotoNotFound, "missing", StatusCodes.Status404NotFound);
+    }
+
+    public Task SuspendAsync(string userId, SuspendDto request, CancellationToken ct)
+    {
+        if (userId == request.SuspendedBy)
+        {
+            throw new WineMatchException(ErrorCodes.SuspendSelf, "self", StatusCodes.Status400BadRequest);
+        }
+
+        lock (_suspended)
+        {
+            _suspended.Add(userId);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task ReactivateAsync(string userId, CancellationToken ct)
+    {
+        lock (_suspended)
+        {
+            _suspended.Remove(userId);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<SuspendedUsersDto> LookupSuspendedAsync(SuspensionLookupDto request, CancellationToken ct)
+    {
+        if (FailSuspensionLookup)
+        {
+            throw new WineMatchException(ErrorCodes.ServiceUnavailable, "Profiles down.", StatusCodes.Status503ServiceUnavailable);
+        }
+
+        lock (_suspended)
+        {
+            return Task.FromResult(new SuspendedUsersDto(request.UserIds.Where(_suspended.Contains).ToList()));
+        }
+    }
 
     /// <summary>An accepted follow: <paramref name="follower"/> sees the photos and posts of <paramref name="followee"/>.</summary>
     public void Follow(string follower, string followee)

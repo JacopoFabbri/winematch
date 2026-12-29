@@ -214,6 +214,10 @@ public sealed class EventApiTests : IClassFixture<EventsFactory>
         await client.PostAsJsonAsync($"internal/events/events/{item.Id}/comments?userId={bruno}", new AddCommentRequest(commentId, "Ci sono!"), Json.Options, Ct);
         var byOther = await client.DeleteAsync($"internal/events/events/{item.Id}/comments/{commentId}?userId={carla}", Ct);
         var page = await client.GetFromJsonAsync<CommentPage>($"internal/events/events/{item.Id}/comments?viewerId={carla}", Json.Options, Ct);
+        var one = await client.GetFromJsonAsync<CommentView>($"internal/events/events/{item.Id}/comments/{commentId}?viewerId={carla}", Json.Options, Ct);
+        Assert.Equal((bruno, "Ci sono!"), (one!.AuthorId, one.Text));
+        var unknown = await client.GetAsync($"internal/events/events/{item.Id}/comments/{Guid.NewGuid()}?viewerId={carla}", Ct);
+        Assert.Equal(ErrorCodes.CommentNotFound, await ProblemReader.CodeAsync(unknown));
         var byOrganizer = await client.DeleteAsync($"internal/events/events/{item.Id}/comments/{commentId}?userId={anna}", Ct);
 
         Assert.Equal(HttpStatusCode.OK, added.StatusCode);

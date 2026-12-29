@@ -6,7 +6,7 @@ import { ChatApi } from '../../core/api/chat.api';
 import { Chat as ChatModel, ChatDetail } from '../../core/api/chat.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ChatContent } from '../../core/chat/chat-content';
-import { ChatEngine, ChatReadiness, ChatWaitingError } from '../../core/chat/chat-engine';
+import { ChatEngine, ChatReadiness, ChatSafety, ChatWaitingError } from '../../core/chat/chat-engine';
 import { StoredMessage } from '../../core/chat/chat-store';
 import { LiveEvent, LiveEvents } from '../../core/live/live-events';
 import { UnreadCounts } from '../../core/live/unread-counts';
@@ -35,6 +35,17 @@ class FakeEngine {
   readonly changed = new Subject<string>();
   readiness: ChatReadiness = 'ready';
   sent: ChatContent[] = [];
+  code: ChatSafety | null = null;
+
+  safety(): Promise<ChatSafety | null> {
+    return Promise.resolve(this.code);
+  }
+
+  acknowledgeSafety(_chatId: string, code: string, verified: boolean): Promise<void> {
+    this.code = { code, verified, changed: false };
+    return Promise.resolve();
+  }
+
   list: StoredMessage[] = [
     message(1, 'me', { t: 'text', body: 'ciao Anna' }, '2026-12-01T10:00:00Z'),
     message(2, 'me', { t: 'text', body: 'ci sei?' }, '2026-12-01T10:00:30Z'),
@@ -62,6 +73,7 @@ class FakeEngine {
 class FakeChatApi {
   read = 0;
   typing = 0;
+  typingIndicators = true;
 
   get(): Promise<ChatDetail> {
     return Promise.resolve({ chat: CHAT, devices: [] });
@@ -87,7 +99,7 @@ async function open(engine: FakeEngine, api: FakeChatApi, live: Subject<LiveEven
     providers: [
       provideRouter([]),
       { provide: ChatEngine, useValue: engine },
-      { provide: ChatApi, useValue: { get: () => api.get(), markRead: () => api.markRead(), typing: () => api.sendTyping() } },
+      { provide: ChatApi, useValue: { get: () => api.get(), markRead: () => api.markRead(), typing: () => api.sendTyping(), preferences: () => Promise.resolve({ readReceipts: true, typingIndicators: api.typingIndicators }) } },
       { provide: AuthService, useValue: { user: signal({ userId: 'me' }) } },
       { provide: LiveEvents, useValue: { events: live } },
       { provide: UnreadCounts, useValue: { refresh: () => Promise.resolve() } },
@@ -135,6 +147,33 @@ describe('Chat', () => {
     live.next({ type: 'typing', chatId: 'c1', seq: null, userId: 'anna', notificationId: null, at: '' });
     fixture.detectChanges();
     expect(element.textContent).toContain('Anna sta scrivendo…');
+  });
+
+  it('tells the server about typing only when the user allows it', async () => {
+    for (const allowed of [true, false]) {
+      TestBed.resetTestingModule();
+      const api = new FakeChatApi();
+      api.typingIndicators = allowed;
+      const fixture = await open(new FakeEngine(), api, new Subject());
+      (fixture.nativeElement as HTMLElement).querySelector('textarea')!.dispatchEvent(new Event('input'));
+
+      expect(api.typing).toBe(allowed ? 1 : 0);
+    }
+  });
+
+  it('warns about a changed safety code until the user acknowledges it', async () => {
+    const engine = new FakeEngine();
+    engine.code = { code: '1'.repeat(60), changed: true, verified: false };
+    const fixture = await open(engine, new FakeChatApi(), new Subject());
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Il codice di sicurezza di questa chat è cambiato');
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Ho capito')!.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(engine.code).toEqual({ code: '1'.repeat(60), changed: false, verified: false });
+    expect(element.textContent).not.toContain('è cambiato');
   });
 
   it('explains a browser that is new to the chat and lets it write', async () => {

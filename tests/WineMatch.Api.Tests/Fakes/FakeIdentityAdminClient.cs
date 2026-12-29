@@ -31,6 +31,15 @@ public sealed class FakeIdentityAdminClient : IIdentityAdminClient
         return Task.CompletedTask;
     }
 
+    public List<string> RemovedRoles { get; } = [];
+
+    public Task RemoveRealmRoleAsync(string userId, string role, CancellationToken ct)
+    {
+        Check();
+        RemovedRoles.Add(userId + ":" + role);
+        return Task.CompletedTask;
+    }
+
     private void Check()
     {
         if (!Available)

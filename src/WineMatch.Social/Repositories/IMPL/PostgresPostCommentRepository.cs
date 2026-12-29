@@ -24,9 +24,9 @@ public sealed class PostgresPostCommentRepository : IPostCommentRepository
         return _db.Comments.AsNoTracking().FirstOrDefaultAsync(c => c.Id == commentId, ct);
     }
 
-    public async Task<(IReadOnlyList<PostComment> Items, int Total)> ListAsync(Guid postId, PageRequest page, CancellationToken ct)
+    public async Task<(IReadOnlyList<PostComment> Items, int Total)> ListAsync(Guid postId, IReadOnlyList<string> hiddenUserIds, PageRequest page, CancellationToken ct)
     {
-        var query = _db.Comments.AsNoTracking().Where(c => c.PostId == postId);
+        var query = _db.Comments.AsNoTracking().Where(c => c.PostId == postId && !hiddenUserIds.Contains(c.AuthorId));
         var total = await query.CountAsync(ct);
         var items = await query.OrderBy(c => c.CreatedAt).ThenBy(c => c.Id).Skip(page.Skip).Take(page.PageSize).ToListAsync(ct);
         return (items, total);

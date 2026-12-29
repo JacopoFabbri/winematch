@@ -198,10 +198,17 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
             MlsMessage.Create(mine.Id, otherDevice, MessageKind.Application, 1, [8, 8], now));
         await db.SaveChangesAsync(Ct);
 
+        await db.Participants.Where(p => p.ConversationId == mine.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.LastReadAt, now), Ct);
+        var preferences = new PostgresChatPreferenceRepository(db);
+        await preferences.SaveAsync(ChatPreferences.Create("me", true, true, now), Ct);
+        await preferences.SaveAsync(ChatPreferences.Create("me", false, true, now), Ct);
+
         var export = await new PostgresUserDataExportRepository(NewContext()).ExportAsync("me", Ct);
 
         Assert.Equal(mine.Id, Assert.Single(export.Conversations).Id);
         Assert.Equal(2, export.Participants.Count);
+        Assert.All(export.Participants, HidesTheReadTimeOfOthers);
+        Assert.False(export.Preferences!.ReadReceipts);
         var sent = Assert.Single(export.MessagesSent);
         Assert.Equal((mine.Id, MessageKind.Application), (sent.ConversationId, sent.Kind));
         Assert.Equal(myDevice.DeviceId, Assert.Single(export.Devices).DeviceId);
@@ -229,5 +236,10 @@ public sealed class PostgresRepositoryTests : IAsyncLifetime
     {
         ChatDbContext.ConfigureNpgsql(options);
         options.EnableRetryOnFailure();
+    }
+
+    private static void HidesTheReadTimeOfOthers(Participant participant)
+    {
+        Assert.Equal(participant.UserId == "me", participant.LastReadAt is not null);
     }
 }

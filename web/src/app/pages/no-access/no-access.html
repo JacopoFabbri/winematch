@@ -6,6 +6,17 @@
         <div class="actions">
           <a uiButton variant="primary" routerLink="/" i18n>Vai alla home</a>
         </div>
+      } @else if (auth.user().suspended) {
+        <ui-page-header i18n-title title="Account sospeso" />
+        <ui-alert tone="error" i18n>
+          I moderatori hanno sospeso il tuo account: per ora non puoi usare WineMatch. Puoi uscire oppure eliminare
+          l'account con tutti i suoi dati.
+        </ui-alert>
+        <div class="actions">
+          <button uiButton type="button" variant="secondary" (click)="logout()" i18n>Esci e usa un altro account</button>
+          <button uiButton type="button" variant="ghost" (click)="deleting.set(true)" i18n>Elimina l'account</button>
+        </div>
+        <app-delete-account-dialog [(open)]="deleting" />
       } @else if (auth.isAuthenticated()) {
         <ui-page-header i18n-title title="Verifica dell'età" />
         <ui-alert tone="info" i18n>

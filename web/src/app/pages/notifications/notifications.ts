@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { UiAlert, UiButton, UiCard, UiChip, UiEmptyState, UiPage, UiPageHeader, UiSkeleton } from '@jacopofabbri/ui-kit';
 import { filter } from 'rxjs';
 import { NotificationsApi } from '../../core/api/notifications.api';
+import { ReportTarget } from '../../core/api/moderation.models';
 import { AppNotification } from '../../core/api/notifications.models';
 import { errorMessageOf } from '../../core/errors/error-messages';
 import { LanguageService } from '../../core/i18n/languages';
@@ -63,10 +64,32 @@ export class Notifications implements OnInit {
         return $localize`:@@notifications.eventAnswered:${name}:name: ha risposto al tuo evento.`;
       case 'EventCommented':
         return $localize`:@@notifications.eventCommented:${name}:name: ha commentato il tuo evento.`;
+      case 'ContentRemoved':
+        return this.removedText(item.contentType);
     }
   }
 
-  protected linkOf(item: AppNotification): readonly string[] {
+  private removedText(contentType: ReportTarget | null | undefined): string {
+    switch (contentType) {
+      case 'Post':
+        return $localize`:@@notifications.removedPost:I moderatori hanno rimosso un tuo post.`;
+      case 'PostComment':
+      case 'EventComment':
+        return $localize`:@@notifications.removedComment:I moderatori hanno rimosso un tuo commento.`;
+      case 'Event':
+        return $localize`:@@notifications.removedEvent:I moderatori hanno rimosso un tuo evento.`;
+      case 'ProfilePhoto':
+        return $localize`:@@notifications.removedPhoto:I moderatori hanno rimosso una foto del tuo profilo.`;
+      default:
+        return $localize`:@@notifications.removed:I moderatori hanno rimosso un tuo contenuto.`;
+    }
+  }
+
+  /** Null: there is nothing left to open. */
+  protected linkOf(item: AppNotification): readonly string[] | null {
+    if (item.type === 'ContentRemoved') {
+      return null;
+    }
     if (item.chatId) {
       return ['/chats', item.chatId];
     }

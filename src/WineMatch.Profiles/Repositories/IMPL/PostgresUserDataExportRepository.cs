@@ -24,6 +24,7 @@ public sealed class PostgresUserDataExportRepository : IUserDataExportRepository
         var blocks = await _db.Blocks.AsNoTracking().Where(b => b.BlockerId == userId).OrderBy(b => b.CreatedAt).ToListAsync(ct);
         var reports = await _db.Reports.AsNoTracking().Where(r => r.ReporterId == userId).OrderBy(r => r.CreatedAt).ToListAsync(ct);
         var photos = await _db.Photos.AsNoTracking().Where(p => p.UserId == userId).OrderBy(p => p.Position).ToListAsync(ct);
-        return new UserDataExport(declaration, profile, entries, vintages, follows, blocks, reports, photos);
+        var suspension = await _db.Suspensions.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId, ct);
+        return new UserDataExport(declaration, profile, entries, vintages, follows, blocks, reports, photos, suspension?.SuspendedAt);
     }
 }

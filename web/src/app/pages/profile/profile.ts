@@ -180,8 +180,8 @@ export class Profile {
     }
     this.reportSubject.set(
       photo
-        ? { targetType: 'ProfilePhoto', targetId: photo.id, ownerId: p.userId }
-        : { targetType: 'Profile', targetId: p.userId, ownerId: p.userId, excerpt: [p.displayName, p.bio].filter(Boolean).join('\n') },
+        ? { targetType: 'ProfilePhoto', targetId: photo.id }
+        : { targetType: 'Profile', targetId: p.userId },
     );
     this.reportOpen.set(true);
   }

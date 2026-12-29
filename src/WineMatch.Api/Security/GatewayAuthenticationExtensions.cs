@@ -41,14 +41,14 @@ public static class GatewayAuthenticationExtensions
             .Configure<IOptions<OidcOptions>>(ConfigureOidc);
 
         // The realm is open to registration: every endpoint also needs a WineMatch role (granted after the age check).
-        services.AddSingleton<IAuthorizationHandler, ApplicationAccessHandler>();
+        services.AddScoped<IAuthorizationHandler, ApplicationAccessHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, GatewayAuthorizationResultHandler>();
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
                 .AddRequirements(ApplicationAccessRequirement.Instance)
                 .Build())
-            .AddPolicy(WineMatchPolicies.Admin, policy => policy.RequireRole(WineMatchRoles.Admin))
+            .AddPolicy(WineMatchPolicies.Admin, policy => policy.RequireRole(WineMatchRoles.Admin).AddRequirements(ApplicationAccessRequirement.Instance))
             .AddPolicy(WineMatchPolicies.Account, policy => policy.RequireAuthenticatedUser());
 
         return services;

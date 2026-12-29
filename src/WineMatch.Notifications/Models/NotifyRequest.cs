@@ -1,7 +1,11 @@
 namespace WineMatch.Notifications.Models;
 
-/// <summary>Something to tell a user, built from an event.</summary>
-public sealed record NotifyRequest(string UserId, NotificationType Type, string ActorId, Guid? ConversationId, Guid? PostId, Guid? EventId = null)
+/// <summary>
+/// Something to tell a user, built from an event. <c>ActorId</c> is empty when WineMatch itself speaks (removed
+/// content): nobody is named. <c>ContentType</c> and <c>ContentId</c>: what was removed; not in PostId or EventId,
+/// whose deletion takes their notifications away.
+/// </summary>
+public sealed record NotifyRequest(string UserId, NotificationType Type, string ActorId, Guid? ConversationId, Guid? PostId, Guid? EventId = null, string? ContentType = null, string? ContentId = null)
 {
     /// <summary>
     /// One notification per subject: a person (like, follow request), a chat, a post (tag) or a person on a post (its
@@ -18,6 +22,7 @@ public sealed record NotifyRequest(string UserId, NotificationType Type, string 
                 NotificationType.PostCommented or NotificationType.PostLiked => $"{Type}:{PostId}:{ActorId}",
                 NotificationType.EventInvited => $"{Type}:{EventId}",
                 NotificationType.EventAnswered or NotificationType.EventCommented => $"{Type}:{EventId}:{ActorId}",
+                NotificationType.ContentRemoved => $"{Type}:{ContentId}",
                 _ => $"{Type}:{ConversationId}",
             };
         }
@@ -34,6 +39,7 @@ public sealed record NotifyRequest(string UserId, NotificationType Type, string 
                 NotificationType.FollowRequested => "/follows/requests",
                 NotificationType.PostTagged or NotificationType.PostCommented or NotificationType.PostLiked => $"/posts/{PostId}",
                 NotificationType.EventInvited or NotificationType.EventAnswered or NotificationType.EventCommented => $"/events/{EventId}",
+                NotificationType.ContentRemoved => "/notifications",
                 _ => $"/chats/{ConversationId}",
             };
         }
@@ -82,6 +88,11 @@ public sealed record NotifyRequest(string UserId, NotificationType Type, string 
     public static NotifyRequest EventAnswered(string organizerId, string guestId, Guid eventId)
     {
         return new NotifyRequest(organizerId, NotificationType.EventAnswered, guestId, null, null, eventId);
+    }
+
+    public static NotifyRequest ContentRemoved(string ownerId, string contentType, string contentId)
+    {
+        return new NotifyRequest(ownerId, NotificationType.ContentRemoved, string.Empty, null, null, null, contentType, contentId);
     }
 
     public static NotifyRequest EventCommented(string organizerId, string commenterId, Guid eventId)

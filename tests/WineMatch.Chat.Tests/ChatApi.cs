@@ -100,6 +100,16 @@ internal sealed class ChatApi
         return _http.PostAsync($"{Base}/{path}", null, Ct);
     }
 
+    public Task<HttpResponseMessage> SavePreferencesAsync(bool? readReceipts, bool? typingIndicators)
+    {
+        return _http.PutAsJsonAsync($"{Base}/preferences", new SaveChatPreferencesRequest(readReceipts, typingIndicators), Ct);
+    }
+
+    public Task<ChatPreferencesView?> PreferencesAsync()
+    {
+        return _http.GetFromJsonAsync<ChatPreferencesView>($"{Base}/preferences", Json.Options, Ct);
+    }
+
     public Task<HttpResponseMessage> DeleteAsync(string path)
     {
         return _http.DeleteAsync($"{Base}/{path}", Ct);

@@ -74,6 +74,14 @@ public sealed class ChatDbContext : DbContext
         }
     }
 
+    public DbSet<ChatPreferences> Preferences
+    {
+        get
+        {
+            return Set<ChatPreferences>();
+        }
+    }
+
     public ChatDbContext(DbContextOptions<ChatDbContext> options) : base(options)
     {
     }
@@ -141,6 +149,11 @@ public sealed class ChatDbContext : DbContext
         welcome.HasOne<Conversation>().WithMany().HasForeignKey(w => w.ConversationId).OnDelete(DeleteBehavior.Cascade);
         welcome.HasOne<Device>().WithMany().HasForeignKey(w => w.DeviceId).OnDelete(DeleteBehavior.Cascade);
         welcome.HasIndex(w => w.DeviceId);
+
+        var preferences = modelBuilder.Entity<ChatPreferences>();
+        preferences.ToTable("preferences");
+        preferences.HasKey(p => p.UserId);
+        preferences.Property(p => p.UserId).HasMaxLength(ChatLimits.UserIdMaxLength);
 
         var file = modelBuilder.Entity<ChatFile>();
         file.ToTable("files");

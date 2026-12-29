@@ -6,10 +6,11 @@ using WineMatch.Api.Models.V1;
 using WineMatch.Api.Services.INT;
 using WineMatch.Api.SubServices.INT;
 using WineMatch.ServiceDefaults.Errors;
+using WineMatch.ServiceDefaults.Security;
 
 namespace WineMatch.Api.Services.IMPL;
 
-public sealed class ModerationService : IModerationService
+public sealed partial class ModerationService : IModerationService
 {
     private const string OpenStatus = "Open";
     private const string Dismiss = "Dismiss";
@@ -26,16 +27,40 @@ public sealed class ModerationService : IModerationService
     private readonly IEventsClient _events;
     private readonly IPhotoSubService _photos;
     private readonly IDisplayNameSubService _names;
+    private readonly IReportedContentSubService _content;
+    private readonly IModerationEventsSubService _messages;
+    private readonly ISuspensionSubService _suspensions;
+    private readonly IIdentityAdminClient _identity;
     private readonly IModerationV1Mapper _mapper;
+    private readonly TimeProvider _time;
+    private readonly ILogger<ModerationService> _logger;
 
-    public ModerationService(IProfilesClient profiles, ISocialClient social, IEventsClient events, IPhotoSubService photos, IDisplayNameSubService names, IModerationV1Mapper mapper)
+    public ModerationService(
+        IProfilesClient profiles,
+        ISocialClient social,
+        IEventsClient events,
+        IPhotoSubService photos,
+        IDisplayNameSubService names,
+        IReportedContentSubService content,
+        IModerationEventsSubService messages,
+        ISuspensionSubService suspensions,
+        IIdentityAdminClient identity,
+        IModerationV1Mapper mapper,
+        TimeProvider time,
+        ILogger<ModerationService> logger)
     {
         _profiles = profiles;
         _social = social;
         _events = events;
         _photos = photos;
         _names = names;
+        _content = content;
+        _messages = messages;
+        _suspensions = suspensions;
+        _identity = identity;
         _mapper = mapper;
+        _time = time;
+        _logger = logger;
     }
 
     public async Task<ReportCreatedResult> ReportAsync(string userId, CreateReportV1Request request, CancellationToken ct)
@@ -59,7 +84,8 @@ public sealed class ModerationService : IModerationService
                 extensions: new Dictionary<string, object?> { [ProblemDetailsExtensionKeys.Problems] = problems });
         }
 
-        var report = await _profiles.OpenReportAsync(_mapper.ToCreate(Guid.NewGuid(), userId, request), ct);
+        var content = await _content.ReadAsync(userId, request.TargetType!, request.TargetId, request.ParentId, ct);
+        var report = await _profiles.OpenReportAsync(_mapper.ToCreate(Guid.NewGuid(), userId, request, content), ct);
         return new ReportCreatedResult(report.Id, report.Status);
     }
 
@@ -67,11 +93,13 @@ public sealed class ModerationService : IModerationService
     {
         var wanted = status is not null && Statuses.Contains(status) ? status : OpenStatus;
         var reports = await _profiles.ListReportsAsync(wanted, page, pageSize, ct);
-        var names = await _names.GetAsync(UsersOf(reports.Items), ct);
+        var users = UsersOf(reports.Items);
+        var names = await _names.GetAsync(users, ct);
+        var suspended = await _suspensions.LookupAsync(users, ct);
         var items = new List<ReportResult>(reports.Items.Count);
         foreach (var report in reports.Items)
         {
-            items.Add(_mapper.ToReport(report, names));
+            items.Add(_mapper.ToReport(report, names, suspended));
         }
 
         return new ReportPageResult(items, reports.Page, reports.PageSize, reports.Total);
@@ -88,24 +116,61 @@ public sealed class ModerationService : IModerationService
         }
 
         var report = await _profiles.GetReportAsync(reportId, ct);
-        if (request.Decision == Remove)
+        if (request.Decision == Remove && await RemoveAsync(report, ct))
         {
-            await RemoveAsync(report, ct);
+            // Before closing the report: if that fails, the retry finds the content gone and does not notify twice.
+            await _messages.ContentRemovedAsync(report, _time.GetUtcNow(), ct);
         }
 
         var reviewed = await _profiles.ReviewReportAsync(reportId, new ReviewReportDto(request.Decision == Dismiss ? Dismiss : ActionTaken, adminId), ct);
-        return _mapper.ToReport(reviewed, await _names.GetAsync(UsersOf([reviewed]), ct));
+        var users = UsersOf([reviewed]);
+        return _mapper.ToReport(reviewed, await _names.GetAsync(users, ct), await _suspensions.LookupAsync(users, ct));
+    }
+
+    public async Task SuspendAsync(string adminId, string userId, CancellationToken ct)
+    {
+        await _identity.EnsureAvailableAsync(ct);
+        // The record first: it closes the account at once, also for the sessions whose cookie still has the role.
+        await _suspensions.SuspendAsync(adminId, userId, ct);
+        await _identity.RemoveRealmRoleAsync(userId, WineMatchRoles.User, ct);
+        LogSuspended(userId, adminId);
+    }
+
+    public async Task ReactivateAsync(string adminId, string userId, CancellationToken ct)
+    {
+        await _identity.EnsureAvailableAsync(ct);
+        if (await HasDeclaredAgeAsync(userId, ct))
+        {
+            await _identity.AddRealmRoleAsync(userId, WineMatchRoles.User, ct);
+        }
+
+        await _suspensions.ReactivateAsync(userId, ct);
+        LogReactivated(userId, adminId);
+    }
+
+    /// <summary>Without the 18+ declaration the role stays out: the user declares at the next visit.</summary>
+    private async Task<bool> HasDeclaredAgeAsync(string userId, CancellationToken ct)
+    {
+        try
+        {
+            await _profiles.GetAgeDeclarationAsync(userId, ct);
+            return true;
+        }
+        catch (WineMatchException error) when (error.Code == ErrorCodes.AgeDeclarationNotFound)
+        {
+            return false;
+        }
     }
 
     /// <summary>
     /// Deletes the content as its owner would (same calls and file cleanup), so the owning services need no admin
-    /// path. Content already deleted counts as removed.
+    /// path. False when there was nothing left to delete (content already gone counts as removed, but nobody is told).
     /// </summary>
-    private async Task RemoveAsync(ReportDto report, CancellationToken ct)
+    private async Task<bool> RemoveAsync(ReportDto report, CancellationToken ct)
     {
         if (report.Status != OpenStatus)
         {
-            return;
+            return false;
         }
 
         try
@@ -133,10 +198,13 @@ public sealed class ModerationService : IModerationService
                 default:
                     throw new WineMatchException(ErrorCodes.ReportRemovalUnsupported, $"Report {report.Id} ({report.TargetType}) has no content to remove.", StatusCodes.Status409Conflict);
             }
+
+            return true;
         }
         catch (WineMatchException error) when (error.StatusCode == StatusCodes.Status404NotFound)
         {
             // Already gone (deleted by the owner or for another report).
+            return false;
         }
     }
 
@@ -162,4 +230,10 @@ public sealed class ModerationService : IModerationService
 
         return users;
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Account {UserId} suspended by {AdminId}")]
+    private partial void LogSuspended(string userId, string adminId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Account {UserId} reactivated by {AdminId}")]
+    private partial void LogReactivated(string userId, string adminId);
 }

@@ -11,7 +11,7 @@ public sealed class NotificationsV1Mapper : INotificationsV1Mapper
         List<NotificationResult> items = [];
         foreach (var n in page.Items)
         {
-            items.Add(new NotificationResult(n.Id, n.Type, n.ActorId, names.GetValueOrDefault(n.ActorId), n.ConversationId, n.PostId, n.CreatedAt, n.ReadAt, n.EventId));
+            items.Add(new NotificationResult(n.Id, n.Type, n.ActorId, names.GetValueOrDefault(n.ActorId), n.ConversationId, n.PostId, n.CreatedAt, n.ReadAt, n.EventId, n.ContentType));
         }
 
         return new NotificationPageResult(items, page.Page, page.PageSize, page.Total, page.Unread);

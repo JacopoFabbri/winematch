@@ -83,6 +83,7 @@ builder.Services.AddHostedService<EventInvitedConsumer>();
 builder.Services.AddHostedService<EventAnsweredConsumer>();
 builder.Services.AddHostedService<EventCommentedConsumer>();
 builder.Services.AddHostedService<EventDeletedConsumer>();
+builder.Services.AddHostedService<ContentRemovedConsumer>();
 
 var app = builder.Build();
 

@@ -65,4 +65,15 @@ describe('NoAccess', () => {
     expect(element.textContent).toContain('Valore fuori dall');
     expect(element.textContent).toContain('devi dichiarare di essere maggiorenne');
   });
+
+  it('tells a suspended account so, without the 18+ form', () => {
+    TestBed.inject(AuthService).user.set({ ...ANONYMOUS_USER, authenticated: true, suspended: true, userId: 'u1' });
+    const fixture = TestBed.createComponent(NoAccess);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain('Account sospeso');
+    expect(element.querySelector('input[type=date]')).toBeNull();
+    expect(element.textContent).toContain("Elimina l'account");
+  });
 });

@@ -26,4 +26,9 @@ public sealed class ProfilesClient : DownstreamClient, IProfilesClient
     {
         return await GetAsync<List<UserRef>>(Users + Uri.EscapeDataString(userId) + "/mutuals", ct);
     }
+
+    public Task<BlockedRef> GetBlockedAsync(string userId, CancellationToken ct)
+    {
+        return GetAsync<BlockedRef>("internal/blocks/users/" + Uri.EscapeDataString(userId) + "/ids", ct);
+    }
 }

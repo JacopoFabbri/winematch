@@ -11,7 +11,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage, errorMessageOf, fieldErrorsOf } from '../../core/errors/error-messages';
 
 /**
- * Shown to an account without the WineMatch role: the 18+ self-declaration (birth date and ticked box, decided with
+ * Shown to an account that cannot use WineMatch. Suspended by an admin: it says so. Without the WineMatch role: the 18+ self-declaration (birth date and ticked box, decided with
  * the product owner) opens the application. The account can also be deleted from here (the right to erasure does not
  * wait for the declaration).
  */

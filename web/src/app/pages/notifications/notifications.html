@@ -22,7 +22,9 @@
               @if (!item.readAt) {
                 <ui-chip tone="accent" size="sm" i18n>Nuova</ui-chip>
               }
-              <a uiButton variant="secondary" size="sm" [routerLink]="linkOf(item)" i18n>Apri</a>
+              @if (linkOf(item); as link) {
+                <a uiButton variant="secondary" size="sm" [routerLink]="link" i18n>Apri</a>
+              }
             </div>
           </ui-card>
         </li>

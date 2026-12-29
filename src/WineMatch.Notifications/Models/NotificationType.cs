@@ -31,4 +31,7 @@ public enum NotificationType
 
     /// <summary>Someone commented the user's event.</summary>
     EventCommented,
+
+    /// <summary>An admin removed something the user published, after a report.</summary>
+    ContentRemoved,
 }

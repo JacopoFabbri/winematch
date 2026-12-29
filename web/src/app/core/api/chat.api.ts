@@ -7,6 +7,7 @@ import {
   ChatFile,
   ChatMessageList,
   ChatPage,
+  ChatPreferences,
   ChatWelcome,
   ClaimedKeyPackage,
   KeyPackageCount,
@@ -17,6 +18,7 @@ import {
 
 const DEVICES = '/api/v1/chat/devices';
 const CHATS = '/api/v1/chats';
+const PREFERENCES = '/api/v1/chat/preferences';
 
 /** The chat delivery service: it stores and relays MLS messages it cannot read. */
 @Injectable({ providedIn: 'root' })
@@ -82,6 +84,14 @@ export class ChatApi {
 
   typing(chatId: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${CHATS}/${chatId}/typing`, null));
+  }
+
+  preferences(): Promise<ChatPreferences> {
+    return firstValueFrom(this.http.get<ChatPreferences>(PREFERENCES));
+  }
+
+  savePreferences(preferences: ChatPreferences): Promise<ChatPreferences> {
+    return firstValueFrom(this.http.put<ChatPreferences>(PREFERENCES, preferences));
   }
 
   uploadFile(chatId: string, bytes: Uint8Array): Promise<ChatFile> {

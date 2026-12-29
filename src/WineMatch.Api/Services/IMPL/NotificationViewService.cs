@@ -23,12 +23,18 @@ public sealed class NotificationViewService : INotificationViewService
     public async Task<NotificationPageResult> ListAsync(string userId, int? page, int? pageSize, CancellationToken ct)
     {
         var notifications = await _notifications.ListAsync(userId, page, pageSize, ct);
-        var names = await _names.GetAsync(notifications.Items.Select(ActorIdOf).ToList(), ct);
+        var names = await _names.GetAsync(notifications.Items.Select(ActorIdOf).Where(IsSomeone).ToList(), ct);
         return _mapper.ToPage(notifications, names);
     }
 
     private static string ActorIdOf(NotificationDto notification)
     {
         return notification.ActorId;
+    }
+
+    /// <summary>Empty: WineMatch itself speaks (removed content).</summary>
+    private static bool IsSomeone(string actorId)
+    {
+        return actorId.Length > 0;
     }
 }

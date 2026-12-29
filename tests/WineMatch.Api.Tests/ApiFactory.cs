@@ -14,6 +14,7 @@ using WineMatch.Api.Tests.Fakes;
 using WineMatch.Infra.Storage.INT;
 using WineMatch.ServiceDefaults;
 using WineMatch.ServiceDefaults.Messaging;
+using WineMatch.ServiceDefaults.Messaging.INT;
 using WineMatch.ServiceDefaults.Security;
 
 namespace WineMatch.Api.Tests;
@@ -53,6 +54,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeIdentityAdminClient Identity { get; } = new();
 
     public FakeOpenGraphClient OpenGraph { get; } = new();
+
+    public RecordingMessagePublisher Publisher { get; } = new();
 
     /// <summary>Settings of a single test, over the ones of the factory; set them before the first request.</summary>
     public Dictionary<string, string> Settings { get; } = [];
@@ -101,6 +104,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IEventsClient>(Events);
             services.AddSingleton<IIdentityAdminClient>(Identity);
             services.AddSingleton<IOpenGraphClient>(OpenGraph);
+            services.AddSingleton<IMessagePublisher>(Publisher);
             foreach (var consumer in services.Where(IsConsumer).ToList())
             {
                 services.Remove(consumer);

@@ -1,10 +1,10 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { UiAlert, UiButton, UiCard, UiChip, UiCollapsiblePanel, UiEmptyState, UiPage, UiPageHeader, UiSkeleton } from '@jacopofabbri/ui-kit';
+import { UiAlert, UiButton, UiCard, UiChip, UiCollapsiblePanel, UiEmptyState, UiPage, UiPageHeader, UiSkeleton, UiSwitch } from '@jacopofabbri/ui-kit';
 import { filter } from 'rxjs';
 import { ChatApi } from '../../core/api/chat.api';
-import { Chat, ChatDevice } from '../../core/api/chat.models';
+import { Chat, ChatDevice, ChatPreferences } from '../../core/api/chat.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ChatEngine } from '../../core/chat/chat-engine';
 import { errorMessageOf } from '../../core/errors/error-messages';
@@ -16,7 +16,7 @@ const LIST_EVENTS: ReadonlySet<LiveEvent['type']> = new Set(['message', 'read', 
 /** The user's chats, most recent first, and the browsers that can read them. */
 @Component({
   selector: 'app-chats',
-  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiChip, UiAlert, UiEmptyState, UiSkeleton, UiCollapsiblePanel],
+  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiChip, UiAlert, UiEmptyState, UiSkeleton, UiSwitch, UiCollapsiblePanel],
   templateUrl: './chats.html',
   styleUrl: './chats.scss',
 })
@@ -36,6 +36,8 @@ export class Chats implements OnInit {
   protected readonly devices = signal<readonly ChatDevice[]>([]);
   protected readonly thisDevice = signal<string | null>(null);
   protected readonly devicesOpen = signal(false);
+  protected readonly preferences = signal<ChatPreferences | null>(null);
+  protected readonly preferencesOpen = signal(false);
 
   constructor() {
     inject(LiveEvents)
@@ -47,6 +49,7 @@ export class Chats implements OnInit {
     await this.fetch(1);
     this.loading.set(false);
     void this.loadDevices();
+    void this.loadPreferences();
   }
 
   protected nameOf(chat: Chat): string {
@@ -87,6 +90,28 @@ export class Chats implements OnInit {
     } catch (error) {
       this.error.set(errorMessageOf(error));
     }
+  }
+
+  /** The switch moves at once and goes back if the server refuses. */
+  protected async setPreference(change: Partial<ChatPreferences>): Promise<void> {
+    const before = this.preferences();
+    if (!before) {
+      return;
+    }
+    const wanted = { ...before, ...change };
+    this.error.set(null);
+    this.preferences.set(wanted);
+    try {
+      await this.api.savePreferences(wanted);
+    } catch (error) {
+      this.preferences.set(before);
+      this.error.set(errorMessageOf(error));
+    }
+  }
+
+  private async loadPreferences(): Promise<void> {
+    // Without them the panel is not shown: a switch in the wrong position would be worse.
+    this.preferences.set(await this.api.preferences().catch(() => null));
   }
 
   private async fetch(page: number): Promise<void> {

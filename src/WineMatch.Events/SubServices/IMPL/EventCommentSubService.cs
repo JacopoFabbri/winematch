@@ -61,20 +61,23 @@ public sealed class EventCommentSubService : IEventCommentSubService
         return new CommentPage(items.Select(EventComment.ToView).ToList(), page.Page, page.PageSize, total);
     }
 
-    public async Task DeleteAsync(SocialEvent item, Guid commentId, string userId, CancellationToken ct)
+    public async Task<EventComment> GetAsync(Guid eventId, Guid commentId, CancellationToken ct)
     {
         var comment = await _comments.GetAsync(commentId, ct);
-        if (comment is null || comment.EventId != item.Id || !MayDelete(comment, item, userId))
-        {
-            throw NotFound(commentId);
-        }
-
-        await _comments.DeleteAsync(commentId, ct);
+        return comment is not null && comment.EventId == eventId ? comment : throw NotFound(commentId);
     }
 
-    private static bool MayDelete(EventComment comment, SocialEvent item, string userId)
+    public void RequireOrganizer(SocialEvent item, EventComment comment, string userId)
     {
-        return string.Equals(comment.AuthorId, userId, StringComparison.Ordinal) || item.IsOrganizer(userId);
+        if (!item.IsOrganizer(userId))
+        {
+            throw NotFound(comment.Id);
+        }
+    }
+
+    public Task DeleteAsync(EventComment comment, CancellationToken ct)
+    {
+        return _comments.DeleteAsync(comment.Id, ct);
     }
 
     private static WineMatchException NotFound(Guid commentId)

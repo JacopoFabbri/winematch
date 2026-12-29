@@ -17,6 +17,14 @@ public sealed class InMemoryProfilePhotoRepository : IProfilePhotoRepository
         }
     }
 
+    public Task<ProfilePhoto?> FindAsync(Guid photoId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(_photos.Find(p => p.Id == photoId));
+        }
+    }
+
     public Task<ProfilePhoto?> AddAsync(string userId, AddProfilePhotoRequest request, int max, DateTimeOffset now, CancellationToken ct)
     {
         lock (_gate)

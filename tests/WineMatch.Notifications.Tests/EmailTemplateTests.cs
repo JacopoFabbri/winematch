@@ -25,7 +25,8 @@ public sealed class EmailTemplateTests
         var email = EmailTemplate.For(language, type).Render("anna@example.com", "Bruno", "https://site/x", "https://site/settings");
 
         Assert.Equal("anna@example.com", email.To);
-        Assert.Contains("Bruno", email.Subject, StringComparison.Ordinal);
+        // Removed content names nobody.
+        Assert.Equal(type != NotificationType.ContentRemoved, email.Subject.Contains("Bruno", StringComparison.Ordinal));
         Assert.Contains("https://site/x", email.Body, StringComparison.Ordinal);
         Assert.Contains("https://site/settings", email.Body, StringComparison.Ordinal);
         Assert.DoesNotContain("{", email.Subject + email.Body, StringComparison.Ordinal);

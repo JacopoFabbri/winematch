@@ -42,6 +42,7 @@ public sealed class ProfilesFactory : WebApplicationFactory<Program>
             services.AddSingleton<IReportRepository>(new InMemoryReportRepository());
             services.AddSingleton<IProfilePhotoRepository>(Photos);
             services.AddSingleton<IAgeDeclarationRepository>(new InMemoryAgeDeclarationRepository());
+            services.AddSingleton<ISuspensionRepository>(new InMemorySuspensionRepository());
             services.AddSingleton<ICatalogClient>(Catalog);
             services.AddSingleton<IMessagePublisher>(Publisher);
         });

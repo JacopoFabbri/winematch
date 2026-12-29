@@ -1,10 +1,11 @@
 import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { UiAlert, UiButton, UiCard, UiEmptyState, UiIcon, UiInput, UiPage, UiPageHeader, UiSkeleton } from '@jacopofabbri/ui-kit';
+import { UiAlert, UiButton, UiCard, UiChip, UiEmptyState, UiIcon, UiInput, UiPage, UiPageHeader, UiSkeleton } from '@jacopofabbri/ui-kit';
 import { filter } from 'rxjs';
 import { EventCard } from '../../components/event-card/event-card';
 import { ReportDialog } from '../../components/report-dialog/report-dialog';
+import { SafetyCodeDialog } from '../../components/safety-code-dialog/safety-code-dialog';
 import { ModerationApi } from '../../core/api/moderation.api';
 import { ReportSubject } from '../../core/api/moderation.models';
 import { ChatApi } from '../../core/api/chat.api';
@@ -13,7 +14,7 @@ import { WineEvent } from '../../core/api/events.models';
 import { ChatDetail, Chat as ChatModel } from '../../core/api/chat.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ChatPhoto, MAX_TEXT_LENGTH } from '../../core/chat/chat-content';
-import { ChatEngine, ChatReadiness, ChatWaitingError } from '../../core/chat/chat-engine';
+import { ChatEngine, ChatReadiness, ChatSafety, ChatWaitingError } from '../../core/chat/chat-engine';
 import { decryptPhoto, encryptPhoto } from '../../core/chat/chat-media';
 import { StoredMessage } from '../../core/chat/chat-store';
 import { errorMessageOf } from '../../core/errors/error-messages';
@@ -31,11 +32,11 @@ const MAX_EVIDENCE = 20000;
 
 /**
  * One chat. Messages are decrypted in this browser (MLS); the server sees only ciphertext. Read receipts and
- * "sta scrivendo…" are not encrypted: the server needs them to notify the other side.
+ * "sta scrivendo…" are not encrypted: the server needs them to notify the other side, and the user can turn them off.
  */
 @Component({
   selector: 'app-chat',
-  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiIcon, UiInput, UiAlert, UiEmptyState, UiSkeleton, EventCard, ReportDialog],
+  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiChip, UiIcon, UiInput, UiAlert, UiEmptyState, UiSkeleton, EventCard, ReportDialog, SafetyCodeDialog],
   templateUrl: './chat.html',
   styleUrl: './chat.scss',
 })
@@ -65,6 +66,10 @@ export class Chat implements OnInit, OnDestroy {
   protected readonly typing = signal(false);
   protected readonly photos = signal<ReadonlyMap<string, string>>(new Map());
   protected readonly notice = signal<string | null>(null);
+  protected readonly safety = signal<ChatSafety | null>(null);
+  protected readonly safetyOpen = signal(false);
+  /** Until the preference is known, nothing about typing leaves this browser. */
+  private sendsTyping = false;
   protected readonly reportOpen = signal(false);
   protected readonly reportSubject = signal<ReportSubject | null>(null);
   private readonly moderation = inject(ModerationApi);
@@ -94,6 +99,7 @@ export class Chat implements OnInit, OnDestroy {
   }
 
   async ngOnInit(): Promise<void> {
+    void this.loadPreferences();
     try {
       await this.applyDetail(await this.api.get(this.chatId()));
       await this.sync();
@@ -129,7 +135,7 @@ export class Chat implements OnInit, OnDestroy {
   protected onDraft(event: Event): void {
     this.draft.set((event.target as HTMLTextAreaElement).value);
     const now = Date.now();
-    if (now - this.lastTypingSent > TYPING_SEND_MS) {
+    if (this.sendsTyping && now - this.lastTypingSent > TYPING_SEND_MS) {
       this.lastTypingSent = now;
       this.api.typing(this.chatId()).catch(() => undefined);
     }
@@ -178,6 +184,7 @@ export class Chat implements OnInit, OnDestroy {
     try {
       await work();
       this.readiness.set('ready');
+      await this.checkSafety();
     } catch (error) {
       if (error instanceof ChatWaitingError) {
         this.readiness.set('waiting');
@@ -221,8 +228,33 @@ export class Chat implements OnInit, OnDestroy {
     this.events.set(loaded.filter((e): e is WineEvent => e !== null));
   }
 
+  private async loadPreferences(): Promise<void> {
+    const preferences = await this.api.preferences().catch(() => null);
+    this.sendsTyping = preferences?.typingIndicators === true;
+  }
+
+  /** The user knows the code on the screen (seen, or compared with the other person). */
+  protected async acknowledgeSafety(verified: boolean): Promise<void> {
+    const shown = this.safety();
+    if (!shown) {
+      return;
+    }
+    try {
+      await this.engine.acknowledgeSafety(this.chatId(), shown.code, verified);
+      await this.checkSafety();
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+    }
+  }
+
+  private async checkSafety(): Promise<void> {
+    // Not being able to compute it must not stop the chat; the last known one stays on the screen.
+    this.safety.set(await this.engine.safety(this.chatId()).catch(() => this.safety()));
+  }
+
   private async sync(): Promise<void> {
     this.readiness.set(await this.engine.sync(this.chatId()));
+    await this.checkSafety();
     await this.reloadMessages();
     await this.markRead();
   }
@@ -308,11 +340,10 @@ export class Chat implements OnInit, OnDestroy {
    * decrypted them, so the moderators can judge.
    */
   protected reportChat(): void {
-    const other = this.other();
-    if (!other) {
+    if (!this.other()) {
       return;
     }
-    this.reportSubject.set({ targetType: 'Chat', targetId: this.chatId(), ownerId: other.userId, evidence: this.evidence() });
+    this.reportSubject.set({ targetType: 'Chat', targetId: this.chatId(), evidence: this.evidence() });
     this.reportOpen.set(true);
   }
 
