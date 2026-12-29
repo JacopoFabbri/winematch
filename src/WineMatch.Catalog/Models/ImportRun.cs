@@ -18,6 +18,9 @@ public sealed record ImportRun
     /// <summary>Null when the run went to the end.</summary>
     public string? ErrorCode { get; init; }
 
+    /// <summary>Set when the licence of the source ended: it is never imported again.</summary>
+    public DateTimeOffset? StoppedAt { get; init; }
+
     public static ImportRun Started(DrinkSource source, DateTimeOffset now)
     {
         return new() { Source = source, StartedAt = now };

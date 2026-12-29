@@ -20,6 +20,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   SUSPEND_SELF: $localize`:@@error.SUSPEND_SELF:Non puoi sospendere il tuo account.`,
   DRINK_NOT_FOUND: $localize`:@@error.DRINK_NOT_FOUND:Bevanda non trovata.`,
   DRINK_NOT_PENDING: $localize`:@@error.DRINK_NOT_PENDING:Questa proposta è già stata valutata.`,
+  DRINK_CATEGORY_IN_USE: $localize`:@@error.DRINK_CATEGORY_IN_USE:Questa bevanda è già in una scheda o in un post: la categoria non si può più cambiare.`,
   DRINK_NOT_APPROVED: $localize`:@@error.DRINK_NOT_APPROVED:La bevanda è ancora in attesa di approvazione.`,
   DRINK_LABEL_NOT_FOUND: $localize`:@@error.DRINK_LABEL_NOT_FOUND:Foto dell'etichetta non trovata.`,
   PROFILE_NOT_FOUND: $localize`:@@error.PROFILE_NOT_FOUND:Profilo non trovato.`,

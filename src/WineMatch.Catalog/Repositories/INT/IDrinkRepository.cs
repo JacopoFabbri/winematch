@@ -41,7 +41,8 @@ public interface IDrinkRepository
 
     /// <summary>
     /// Stores the photo id (<see cref="LabelImageState.Stored"/>); a photo of a user also clears the credit of the
-    /// imported one. Returns the previous id, or null when the drink is missing.
+    /// imported one. Returns the previous id, or null when the drink is missing or, for a copied photo, when its source
+    /// was stopped meanwhile.
     /// </summary>
     Task<LabelImageChange?> SetImageAsync(Guid id, Guid imageId, bool fromUser, CancellationToken ct);
 
@@ -68,7 +69,31 @@ public interface IDrinkRepository
     /// <summary>Moves a pending drink to <paramref name="status"/>; false if it is missing or no longer pending.</summary>
     Task<bool> TryReviewAsync(Guid id, DrinkStatus status, DateTimeOffset now, CancellationToken ct);
 
-    /// <summary>Inserts the drinks whose id is not stored yet; returns how many were inserted.</summary>
+    /// <summary>
+    /// Writes the corrected fields of a pending drink. False if it is missing, no longer pending, or used in cards and
+    /// posts under another category.
+    /// </summary>
+    Task<bool> TryCorrectAsync(Drink corrected, CancellationToken ct);
+
+    /// <summary>Marks the source as stopped and takes its photos not yet stored out of the download queue.</summary>
+    Task StopSourceAsync(DrinkSource source, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>
+    /// Stored photos to delete with the source: those copied from it, and any photo of a drink nobody uses. A photo an
+    /// admin uploaded for a used drink stays.
+    /// </summary>
+    Task<IReadOnlyList<SourceImage>> ListSourceImagesAsync(DrinkSource source, int limit, CancellationToken ct);
+
+    /// <summary>The drinks with these photos stay without photo and credit.</summary>
+    Task ClearSourceImagesAsync(DrinkSource source, IReadOnlyList<Guid> imageIds, CancellationToken ct);
+
+    /// <summary>Deletes the drinks of the source with no stored photo that no card or post uses.</summary>
+    Task<SourceRemoval> DeleteUnusedAsync(DrinkSource source, CancellationToken ct);
+
+    /// <summary>
+    /// Inserts the drinks of the seed whose id is not stored yet, unless an import already brought the same drink
+    /// (category, name and producer); returns how many were inserted.
+    /// </summary>
     Task<int> AddMissingAsync(IReadOnlyList<Drink> drinks, CancellationToken ct);
 
     /// <summary>Deletes the proposals of the user that are not approved and removes the user from the approved ones.</summary>

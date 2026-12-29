@@ -21,6 +21,13 @@ public sealed class ImportStoreSubService : IImportStoreSubService
         var inserted = 0;
         foreach (var batch in candidates.Chunk(BatchSize))
         {
+            // The source may be stopped while its candidates are being read or stored.
+            var run = await _drinks.GetImportRunAsync(batch[0].Source, ct);
+            if (run?.StoppedAt is not null)
+            {
+                break;
+            }
+
             var drinks = new List<Drink>(batch.Length);
             foreach (var candidate in batch)
             {

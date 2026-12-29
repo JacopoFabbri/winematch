@@ -228,7 +228,7 @@
     "5282686811240308419": "Aprobar",
     "4758957063343139635": "Rechazar",
     "8046501917961343981": "Ninguna bebida pendiente.",
-    "adminDrinks.requeued": "Fotos puestas de nuevo en cola: {$count}. La descarga se reanuda en 10 minutos.",
+    "adminDrinks.requeued": "Fotos puestas de nuevo en cola: {$count}. La descarga se reanuda en pocos minutos.",
     "7151683150427959893": "De la más antigua. Abre el contenido antes de decidir.",
     "1526321013488080576": "Estado",
     "8167274690213408728": "Abrir",
@@ -598,6 +598,12 @@
     "notifications.removedPhoto": "Los moderadores han eliminado una foto de tu perfil.",
     "notifications.removed": "Los moderadores han eliminado uno de tus contenidos.",
     "7157215812117525730": "Chats, datos no cifrados: quién escribe a quién y cuándo, confirmaciones de lectura y «está escribiendo…». Las dos últimas se desactivan en la página de chats.",
-    "3397335875557643947": "Seguridad: bloqueos, denuncias (con el texto denunciado y, en los chats, los mensajes que decides adjuntar), suspensiones de la cuenta."
+    "3397335875557643947": "Seguridad: bloqueos, denuncias (con el texto denunciado y, en los chats, los mensajes que decides adjuntar), suspensiones de la cuenta.",
+    "error.DRINK_CATEGORY_IN_USE": "Esta bebida ya está en una ficha o en una publicación: la categoría ya no se puede cambiar.",
+    "adminDrinks.correct": "Corregir",
+    "correctDrink.title": "Corregir la bebida",
+    "correctDrink.category": "Categoría",
+    "correctDrink.cancel": "Cancelar",
+    "correctDrink.save": "Guardar"
   }
 }

@@ -144,9 +144,14 @@ public sealed class PostgresDrinkRepository : IDrinkRepository
         }
         else
         {
-            await _db.Drinks.Where(d => d.Id == id).ExecuteUpdateAsync(
+            // No source address any more: the source was stopped while the gateway was downloading.
+            var updated = await _db.Drinks.Where(d => d.Id == id && d.ImageSourceUrl != null).ExecuteUpdateAsync(
                 s => s.SetProperty(d => d.ImageId, imageId).SetProperty(d => d.ImageState, LabelImageState.Stored),
                 ct);
+            if (updated == 0)
+            {
+                return null;
+            }
         }
 
         return new LabelImageChange(current.ImageState == LabelImageState.Stored ? current.ImageId : null);
@@ -218,15 +223,84 @@ public sealed class PostgresDrinkRepository : IDrinkRepository
         return updated == 1;
     }
 
+    public async Task<bool> TryCorrectAsync(Drink corrected, CancellationToken ct)
+    {
+        var updated = await _db.Drinks
+            .Where(d => d.Id == corrected.Id && d.Status == DrinkStatus.Pending && (d.Popularity == 0 || d.Category == corrected.Category))
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(d => d.Category, corrected.Category)
+                    .SetProperty(d => d.Name, corrected.Name)
+                    .SetProperty(d => d.Producer, corrected.Producer)
+                    .SetProperty(d => d.Country, corrected.Country)
+                    .SetProperty(d => d.SearchText, corrected.SearchText)
+                    .SetProperty(d => d.DedupKey, corrected.DedupKey)
+                    .SetProperty(d => d.ImportedName, corrected.ImportedName),
+                ct);
+        return updated == 1;
+    }
+
+    public async Task StopSourceAsync(DrinkSource source, DateTimeOffset now, CancellationToken ct)
+    {
+        var updated = await _db.ImportRuns.Where(r => r.Source == source)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.StoppedAt, r => r.StoppedAt ?? now), ct);
+        if (updated == 0 && !await _db.TryInsertAsync(ImportRun.Started(source, now) with { StoppedAt = now }, ct))
+        {
+            await StopSourceAsync(source, now, ct);
+            return;
+        }
+
+        await _db.Drinks
+            .Where(d => d.Source == source && (d.ImageState == LabelImageState.Pending || d.ImageState == LabelImageState.Failed))
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.ImageState, LabelImageState.None).SetProperty(d => d.ImageSourceUrl, (string?)null), ct);
+    }
+
+    public async Task<IReadOnlyList<SourceImage>> ListSourceImagesAsync(DrinkSource source, int limit, CancellationToken ct)
+    {
+        return await _db.Drinks.AsNoTracking()
+            .Where(d => d.Source == source && d.ImageState == LabelImageState.Stored && d.ImageId != null && (d.ImageSourceUrl != null || d.Popularity == 0))
+            .OrderBy(d => d.Id)
+            .Take(limit)
+            .Select(d => new SourceImage(d.Id, d.ImageId!.Value))
+            .ToListAsync(ct);
+    }
+
+    public async Task ClearSourceImagesAsync(DrinkSource source, IReadOnlyList<Guid> imageIds, CancellationToken ct)
+    {
+        var ids = imageIds.ToArray();
+        await _db.Drinks
+            .Where(d => d.Source == source && d.ImageId != null && ids.Contains(d.ImageId.Value))
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(d => d.ImageId, (Guid?)null)
+                    .SetProperty(d => d.ImageState, LabelImageState.None)
+                    .SetProperty(d => d.ImageSourceUrl, (string?)null)
+                    .SetProperty(d => d.ImageCredit, (string?)null)
+                    .SetProperty(d => d.ImageLicense, (string?)null)
+                    .SetProperty(d => d.ImagePage, (string?)null),
+                ct);
+    }
+
+    public async Task<SourceRemoval> DeleteUnusedAsync(DrinkSource source, CancellationToken ct)
+    {
+        var deleted = await _db.Drinks
+            .Where(d => d.Source == source && d.Popularity == 0 && d.ImageState != LabelImageState.Stored)
+            .ExecuteDeleteAsync(ct);
+        return new SourceRemoval(deleted, await _db.Drinks.CountAsync(d => d.Source == source && d.Popularity > 0, ct));
+    }
+
     public async Task<int> AddMissingAsync(IReadOnlyList<Drink> drinks, CancellationToken ct)
     {
         var ids = drinks.Select(IdOf).ToArray();
         var present = await _db.Drinks.AsNoTracking().Where(d => ids.Contains(d.Id)).Select(d => d.Id).ToListAsync(ct);
         var known = present.ToHashSet();
+        var keys = drinks.Select(DedupKeyOf).ToArray();
+        var imported = (await _db.Drinks.AsNoTracking()
+            .Where(d => d.ExternalId != null && keys.Contains(d.DedupKey))
+            .Select(d => new DrinkKey(d.Category, d.DedupKey))
+            .ToListAsync(ct)).Select(KeyTextOf).ToHashSet(StringComparer.Ordinal);
         var inserted = 0;
         foreach (var drink in drinks)
         {
-            if (known.Contains(drink.Id))
+            if (known.Contains(drink.Id) || imported.Contains(new DrinkKey(drink.Category, drink.DedupKey).Text))
             {
                 continue;
             }

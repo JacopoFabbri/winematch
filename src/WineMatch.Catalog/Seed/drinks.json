@@ -678,5 +678,385 @@
     "country": "HU",
     "region": null,
     "abv": 40
+  },
+  {
+    "id": "602660d8-8af5-5c55-ba0b-ceb76a871f58",
+    "category": "Amaro",
+    "name": "Amara",
+    "producer": "Rossa",
+    "style": "Amaro d'arancia rossa",
+    "country": "IT",
+    "region": "Sicilia",
+    "abv": null
+  },
+  {
+    "id": "17d2ccff-21a5-50e0-8d61-9a24c3f06136",
+    "category": "Amaro",
+    "name": "Amaro Nepèta",
+    "producer": "Nepèta",
+    "style": "Amaro siciliano",
+    "country": "IT",
+    "region": "Sicilia",
+    "abv": null
+  },
+  {
+    "id": "d4a8f4fc-3d92-58e2-8318-7d6a74c6365b",
+    "category": "Amaro",
+    "name": "Amaro Silano",
+    "producer": "Bosco",
+    "style": "Amaro calabrese",
+    "country": "IT",
+    "region": "Calabria",
+    "abv": null
+  },
+  {
+    "id": "c074f669-8137-533f-8293-2db30be90571",
+    "category": "Amaro",
+    "name": "Elisir San Marzano",
+    "producer": "Borsci",
+    "style": "Elisir",
+    "country": "IT",
+    "region": "Puglia",
+    "abv": null
+  },
+  {
+    "id": "c776c580-4be0-58ef-9848-b9ffcf082d26",
+    "category": "Amaro",
+    "name": "Amaro Lucano Anniversario",
+    "producer": "Amaro Lucano",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Basilicata",
+    "abv": null
+  },
+  {
+    "id": "12aec52d-ada1-5df9-8816-a3b22fe12ea8",
+    "category": "Amaro",
+    "name": "Amaro Formidabile",
+    "producer": "Formidabile",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Lazio",
+    "abv": null
+  },
+  {
+    "id": "f341135f-090b-58ec-b2cf-22f5e08ee6eb",
+    "category": "Amaro",
+    "name": "Amaro dell'Erborista",
+    "producer": "Varnelli",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Marche",
+    "abv": null
+  },
+  {
+    "id": "17c73e3e-5368-5b0d-8d84-7b37680bde49",
+    "category": "Amaro",
+    "name": "Amaro Santoni",
+    "producer": "Gabriello Santoni",
+    "style": "Amaro al rabarbaro",
+    "country": "IT",
+    "region": "Toscana",
+    "abv": null
+  },
+  {
+    "id": "dc949e27-d316-5821-90a6-5b2c3c35df32",
+    "category": "Amaro",
+    "name": "China Clementi",
+    "producer": "Clementi",
+    "style": "Elixir di china",
+    "country": "IT",
+    "region": "Toscana",
+    "abv": null
+  },
+  {
+    "id": "0fdaa2aa-9d09-5ecc-a770-2f63cf18a1ea",
+    "category": "Amaro",
+    "name": "Amaro del Ciclista",
+    "producer": "Casoni",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Emilia-Romagna",
+    "abv": null
+  },
+  {
+    "id": "9a4fcbc7-8a1e-56f3-a343-2d8546f62b9a",
+    "category": "Amaro",
+    "name": "Amaro Camatti",
+    "producer": "Camatti",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Liguria",
+    "abv": null
+  },
+  {
+    "id": "c4875525-05ab-59f5-a951-0ddf09c61092",
+    "category": "Amaro",
+    "name": "Amaro Santa Maria al Monte",
+    "producer": "Nicola Vignale",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Liguria",
+    "abv": null
+  },
+  {
+    "id": "98794783-28eb-506e-b3cf-8481749ad976",
+    "category": "Amaro",
+    "name": "Amaro San Simone",
+    "producer": "San Simone",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Piemonte",
+    "abv": null
+  },
+  {
+    "id": "7f9afddf-20cf-5c54-894c-58c7aba0a8f2",
+    "category": "Amaro",
+    "name": "Amaro Sibona",
+    "producer": "Sibona",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Piemonte",
+    "abv": null
+  },
+  {
+    "id": "f878b4e6-f72f-5ccc-926a-966d132d90de",
+    "category": "Amaro",
+    "name": "Cardamaro",
+    "producer": "Bosca",
+    "style": "Amaro al cardo",
+    "country": "IT",
+    "region": "Piemonte",
+    "abv": null
+  },
+  {
+    "id": "7c9f624b-3e81-54a8-93ad-b3f7fc11c87a",
+    "category": "Amaro",
+    "name": "China Martini",
+    "producer": "Martini",
+    "style": "Elixir di china",
+    "country": "IT",
+    "region": "Piemonte",
+    "abv": null
+  },
+  {
+    "id": "0b039121-d845-5467-b6cc-1ddf22b637d4",
+    "category": "Amaro",
+    "name": "Dente di Leone",
+    "producer": "La Valdôtaine",
+    "style": "Amaro alpino",
+    "country": "IT",
+    "region": "Valle d'Aosta",
+    "abv": null
+  },
+  {
+    "id": "69636e53-1fcc-5c3f-9975-50d9b9359aec",
+    "category": "Amaro",
+    "name": "Amaro 18 Isolabella",
+    "producer": "Isolabella",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Lombardia",
+    "abv": null
+  },
+  {
+    "id": "8fb31f6f-a2f4-5353-87d9-0fa6382329bd",
+    "category": "Amaro",
+    "name": "Amaro Lazzaroni",
+    "producer": "Lazzaroni",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Lombardia",
+    "abv": null
+  },
+  {
+    "id": "500b94c4-ef12-565d-9204-5147132888b2",
+    "category": "Amaro",
+    "name": "Brancamenta",
+    "producer": "Fratelli Branca",
+    "style": "Amaro alla menta",
+    "country": "IT",
+    "region": "Lombardia",
+    "abv": null
+  },
+  {
+    "id": "97e94eab-f650-594f-9c41-8f89b5861901",
+    "category": "Amaro",
+    "name": "Braulio Riserva",
+    "producer": "Braulio",
+    "style": "Amaro alpino",
+    "country": "IT",
+    "region": "Lombardia",
+    "abv": null
+  },
+  {
+    "id": "ffacce5f-b80f-5e1c-973c-9ffbc12cd852",
+    "category": "Amaro",
+    "name": "Cynar 70",
+    "producer": "Cynar",
+    "style": "Amaro al carciofo",
+    "country": "IT",
+    "region": null,
+    "abv": null
+  },
+  {
+    "id": "95ec20ad-af0f-5126-9823-402675552729",
+    "category": "Amaro",
+    "name": "Amaro Sfumato Rabarbaro",
+    "producer": "Cappelletti",
+    "style": "Rabarbaro",
+    "country": "IT",
+    "region": "Trentino-Alto Adige",
+    "abv": null
+  },
+  {
+    "id": "347eef40-56cc-5159-bc48-5b414e3b9bbd",
+    "category": "Amaro",
+    "name": "Amaro Pasubio",
+    "producer": "Cappelletti",
+    "style": "Vino amaro",
+    "country": "IT",
+    "region": "Trentino-Alto Adige",
+    "abv": null
+  },
+  {
+    "id": "498914b2-0c11-5edd-8f16-9617b5c22432",
+    "category": "Amaro",
+    "name": "Amaro Alta Verde",
+    "producer": "Cappelletti",
+    "style": "Amaro all'assenzio",
+    "country": "IT",
+    "region": "Trentino-Alto Adige",
+    "abv": null
+  },
+  {
+    "id": "ef957db0-a547-5a2b-8ad9-53c42b0d9785",
+    "category": "Amaro",
+    "name": "Elisir Novasalus",
+    "producer": "Cappelletti",
+    "style": "Vino amaro",
+    "country": "IT",
+    "region": "Trentino-Alto Adige",
+    "abv": null
+  },
+  {
+    "id": "473c881f-fa3c-59a5-ba78-44225b945fe9",
+    "category": "Amaro",
+    "name": "Amaro Abano",
+    "producer": "Luxardo",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Veneto",
+    "abv": null
+  },
+  {
+    "id": "6cf98d13-afea-5f04-b3cb-10cf96c92a15",
+    "category": "Amaro",
+    "name": "Fernet Luxardo",
+    "producer": "Luxardo",
+    "style": "Fernet",
+    "country": "IT",
+    "region": "Veneto",
+    "abv": null
+  },
+  {
+    "id": "6b46229c-8d93-5b80-97da-45341a21b4e4",
+    "category": "Amaro",
+    "name": "Amaro Tosolini",
+    "producer": "Bepi Tosolini",
+    "style": "Amaro",
+    "country": "IT",
+    "region": "Friuli-Venezia Giulia",
+    "abv": null
+  },
+  {
+    "id": "e8ff57c0-0bc0-504e-980b-4f20d8de0d19",
+    "category": "Amaro",
+    "name": "Becherovka",
+    "producer": "Jan Becher",
+    "style": "Liquore d'erbe",
+    "country": "CZ",
+    "region": null,
+    "abv": null
+  },
+  {
+    "id": "dc5f0a8c-72ce-5b12-b6de-34bd3f3dc897",
+    "category": "Amaro",
+    "name": "Fernet Stock",
+    "producer": "Stock",
+    "style": "Fernet",
+    "country": "CZ",
+    "region": null,
+    "abv": null
+  },
+  {
+    "id": "99375995-4fb2-5623-a08b-608c05618335",
+    "category": "Amaro",
+    "name": "Kuemmerling",
+    "producer": "Kuemmerling",
+    "style": "Kräuterlikör",
+    "country": "DE",
+    "region": null,
+    "abv": null
+  },
+  {
+    "id": "d9fddbbb-f561-53e0-b313-e47c5c3182bc",
+    "category": "Amaro",
+    "name": "Killepitsch",
+    "producer": "Busch",
+    "style": "Kräuterlikör",
+    "country": "DE",
+    "region": null,
+    "abv": null
+  },
+  {
+    "id": "7ae65dc3-b33f-5b59-a8f0-b4ca7eae9bbd",
+    "category": "Amaro",
+    "name": "Appenzeller Alpenbitter",
+    "producer": "Appenzeller Alpenbitter",
+    "style": "Alpenbitter",
+    "country": "CH",
+    "region": null,
+    "abv": null
+  },
+  {
+    "id": "60919562-64ec-5a74-9d06-3727ebf3110d",
+    "category": "Amaro",
+    "name": "Unicum Szilva",
+    "producer": "Zwack",
+    "style": "Herbal bitter",
+    "country": "HU",
+    "region": null,
+    "abv": null
+  },
+  {
+    "id": "1530737e-7f75-5557-b9c9-085ffdbd1b73",
+    "category": "Amaro",
+    "name": "Riga Black Balsam",
+    "producer": "Latvijas Balzams",
+    "style": "Balsam",
+    "country": "LV",
+    "region": null,
+    "abv": null
+  },
+  {
+    "id": "5902894f-26e4-57e1-b472-4fe0ad0e21c5",
+    "category": "Amaro",
+    "name": "Amer Picon",
+    "producer": "Picon",
+    "style": "Amer",
+    "country": "FR",
+    "region": null,
+    "abv": null
+  },
+  {
+    "id": "18cc230b-c0ab-5090-86ff-4c3202861aca",
+    "category": "Amaro",
+    "name": "Suze",
+    "producer": "Suze",
+    "style": "Gentiane",
+    "country": "FR",
+    "region": null,
+    "abv": null
   }
 ]

@@ -61,6 +61,7 @@ public sealed class CatalogDbContext : DbContext
         drink.Property(d => d.SearchText).HasMaxLength(Drink.SearchTextMaxLength);
         drink.Property(d => d.DedupKey).HasMaxLength(Drink.DedupKeyMaxLength);
         drink.Property(d => d.ExternalId).HasMaxLength(Drink.ExternalIdMaxLength);
+        drink.Property(d => d.ImportedName).HasMaxLength(Drink.NameMaxLength);
         drink.Property(d => d.ImageState).HasConversion<string>().HasMaxLength(EnumMaxLength);
         drink.Property(d => d.ImageSourceUrl).HasMaxLength(Drink.ImageUrlMaxLength);
         drink.Property(d => d.ImageCredit).HasMaxLength(Drink.ImageCreditMaxLength);

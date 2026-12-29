@@ -131,8 +131,9 @@ Come in `README.md` ("Account di prova in produzione"): `prova` e `prova2` creat
 
 - Il Catalog importa solo con `Catalog__Import__Enabled=true`, già nel Deployment `catalog` di `apps/winematch/services.yaml`
   (preparato, da pushare insieme alla release): il primo import parte entro un'ora dall'avvio e poi ogni 30 giorni.
-- Il gateway copia le foto delle etichette con i default (`LabelImages__FetchEvery` 10 min, un download al secondo):
-  con tutta l'Europa ci vogliono alcune ore la prima volta. `LabelImages__FetchEvery=00:00:00` lo spegne.
+- Il gateway copia le foto delle etichette a lotti di 50, un download al secondo: ogni minuto in produzione
+  (`LabelImages__FetchEvery=00:01:00` nel Deployment `api`, al più ≈3.000 foto l'ora), ogni 10 minuti di default.
+  `LabelImages__FetchEvery=00:00:00` lo spegne.
 - Nessun volume nuovo: le foto vanno in `api-files` (`label-photos/`), circa 60 KB a bevanda (1,2-2,4 GB in tutto).
   `local-path-retain` non permette di allargare il PVC, ma il limite di 10 Gi non è applicato (cartella del nodo).
 - Controlli: `kubectl -n winematch logs deploy/catalog | Select-String import`; `kubectl -n data exec postgres-0 --
@@ -156,3 +157,23 @@ contiene PostgreSQL e le altre app.
 `flux suspend image update winematch -n winematch`, `newTag` alla versione buona in `apps/winematch/kustomization.yaml`,
 commit e push; `flux resume image update winematch -n winematch` dopo una versione più alta con la correzione.
 Per togliere l'app: la riga da `apps/kustomization.yaml` (namespace, volumi e broker restano: `prune: disabled`).
+
+## 10. Fine della licenza di una fonte del catalogo
+
+**Non si annulla.** Toglie ciò che viene da Open Food Facts o da Wikidata: ferma per sempre i suoi import, cancella le
+foto copiate e le bevande che nessuna scheda e nessun post usa. Le bevande usate restano, senza la foto della fonte; una
+foto caricata da un admin su una bevanda usata resta. Dal sito, con un account admin, nella console del browser:
+
+```js
+await (await fetch('/api/v1/admin/drinks/sources/OpenFoodFacts/removal', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-CSRF': '1' },
+  body: JSON.stringify({ confirmation: 'REMOVE OpenFoodFacts' }),
+})).json();
+```
+
+- Ogni chiamata toglie al più 2.000 foto: si ripete finché la risposta ha `complete: true`.
+- "Usata" segue i conteggi di Profiles e Social, che arrivano a ogni modifica e una volta al giorno. Prima di chiamarlo
+  si controlla che il broker funzioni e che i conteggi siano recenti:
+  `select max("CardCountAt"), max("PostCountAt") from catalog.drinks;`
+- Per riprendere una fonte fermata: `update catalog.import_runs set "StoppedAt" = null where "Source" = 'OpenFoodFacts';`

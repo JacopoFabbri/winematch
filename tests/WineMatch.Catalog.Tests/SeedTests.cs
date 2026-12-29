@@ -17,8 +17,10 @@ public sealed class SeedTests
         foreach (var drink in seed)
         {
             var request = new ProposeDrinkRequest(drink.Id, "seed", drink.Category, drink.Name, drink.Producer, drink.Style, drink.Country, drink.Region, drink.Abv);
-            draft.Validate(request);
+            draft.Validate(request.ToFields());
         }
+
+        Assert.Equal(seed.Count, seed.Select(s => (s.Category, Drink.DedupKeyOf(s.Name, s.Producer))).Distinct().Count());
     }
 
     [Fact]

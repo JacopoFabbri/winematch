@@ -64,6 +64,14 @@ export interface Page<T> {
   readonly total: number;
 }
 
+/** What an admin corrects on a drink in review; a null producer or country clears it. */
+export interface CorrectDrinkRequest {
+  readonly category: DrinkCategory;
+  readonly name: string | null;
+  readonly producer: string | null;
+  readonly country: string | null;
+}
+
 export interface ProposeDrinkRequest {
   readonly category: DrinkCategory;
   readonly name: string | null;

@@ -55,7 +55,7 @@ public sealed class DrinkService : IDrinkService
 
     public Task<DrinkView> ProposeAsync(ProposeDrinkRequest request, CancellationToken ct)
     {
-        var draft = _draft.Validate(request);
+        var draft = _draft.Validate(request.ToFields());
         return _proposals.ProposeAsync(request.Id, draft, request.UserId, _time.GetUtcNow(), ct);
     }
 
@@ -99,6 +99,13 @@ public sealed class DrinkService : IDrinkService
     public Task<LabelImageFailures> RequeueFailedLabelImagesAsync(CancellationToken ct)
     {
         return _labelImages.RequeueFailedAsync(ct);
+    }
+
+    public async Task<DrinkView> CorrectAsync(Guid id, CorrectDrinkRequest request, CancellationToken ct)
+    {
+        var current = await _review.GetPendingAsync(id, ct);
+        var draft = _draft.Validate(request.ToFields(current));
+        return await _review.CorrectAsync(current, draft, ct);
     }
 
     public Task<DrinkView> ReviewAsync(Guid id, ReviewDrinkRequest request, CancellationToken ct)

@@ -228,7 +228,7 @@
     "5282686811240308419": "Valider",
     "4758957063343139635": "Refuser",
     "8046501917961343981": "Aucune boisson en attente.",
-    "adminDrinks.requeued": "Photos remises en file d'attente : {$count}. Le téléchargement reprend d'ici 10 minutes.",
+    "adminDrinks.requeued": "Photos remises en file d'attente : {$count}. Le téléchargement reprend d'ici quelques minutes.",
     "7151683150427959893": "Du plus ancien au plus récent. Ouvre le contenu avant de décider.",
     "1526321013488080576": "État",
     "8167274690213408728": "Ouvrir",
@@ -598,6 +598,12 @@
     "notifications.removedPhoto": "Les modérateurs ont supprimé une photo de ton profil.",
     "notifications.removed": "Les modérateurs ont supprimé un de tes contenus.",
     "7157215812117525730": "Discussions, données non chiffrées : qui écrit à qui et quand, confirmations de lecture et « est en train d'écrire… ». Les deux dernières se désactivent depuis la page des discussions.",
-    "3397335875557643947": "Sécurité : blocages, signalements (avec le texte signalé et, pour les discussions, les messages que tu choisis de joindre), suspensions du compte."
+    "3397335875557643947": "Sécurité : blocages, signalements (avec le texte signalé et, pour les discussions, les messages que tu choisis de joindre), suspensions du compte.",
+    "error.DRINK_CATEGORY_IN_USE": "Cette boisson est déjà dans une fiche ou une publication : la catégorie ne peut plus changer.",
+    "adminDrinks.correct": "Corriger",
+    "correctDrink.title": "Corriger la boisson",
+    "correctDrink.category": "Catégorie",
+    "correctDrink.cancel": "Annuler",
+    "correctDrink.save": "Enregistrer"
   }
 }

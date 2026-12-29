@@ -114,6 +114,11 @@ public sealed class InMemoryDrinkRepository : IDrinkRepository
                 return Task.FromResult<LabelImageChange?>(null);
             }
 
+            if (!fromUser && drink.ImageSourceUrl is null)
+            {
+                return Task.FromResult<LabelImageChange?>(null);
+            }
+
             var previous = drink.ImageState == LabelImageState.Stored ? drink.ImageId : null;
             _drinks[id] = fromUser
                 ? drink with { ImageId = imageId, ImageState = LabelImageState.Stored, ImageSourceUrl = null, ImageCredit = null, ImageLicense = null, ImagePage = null }
@@ -192,7 +197,7 @@ public sealed class InMemoryDrinkRepository : IDrinkRepository
     {
         lock (_gate)
         {
-            SavedRuns.Add(run);
+            SavedRuns.Add(run with { StoppedAt = SavedRuns.LastOrDefault(r => r.Source == run.Source)?.StoppedAt ?? run.StoppedAt });
             return Task.CompletedTask;
         }
     }
@@ -216,6 +221,66 @@ public sealed class InMemoryDrinkRepository : IDrinkRepository
         }
     }
 
+    public Task<bool> TryCorrectAsync(Drink corrected, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            if (!_drinks.TryGetValue(corrected.Id, out var drink) || drink.Status != DrinkStatus.Pending || (drink.Popularity > 0 && drink.Category != corrected.Category))
+            {
+                return Task.FromResult(false);
+            }
+
+            _drinks[drink.Id] = corrected;
+            return Task.FromResult(true);
+        }
+    }
+
+    public async Task StopSourceAsync(DrinkSource source, DateTimeOffset now, CancellationToken ct)
+    {
+        await SaveImportRunAsync(ImportRun.Started(source, now) with { StoppedAt = now }, ct);
+        lock (_gate)
+        {
+            foreach (var drink in _drinks.Values.Where(d => d.Source == source && d.ImageState is (LabelImageState.Pending or LabelImageState.Failed)).ToList())
+            {
+                _drinks[drink.Id] = drink with { ImageState = LabelImageState.None, ImageSourceUrl = null };
+            }
+        }
+    }
+
+    public Task<IReadOnlyList<SourceImage>> ListSourceImagesAsync(DrinkSource source, int limit, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            IReadOnlyList<SourceImage> found = [.. _drinks.Values
+                .Where(d => d.Source == source && d.ImageState == LabelImageState.Stored && (d.ImageSourceUrl is not null || d.Popularity == 0))
+                .Take(limit).Select(d => new SourceImage(d.Id, d.ImageId!.Value))];
+            return Task.FromResult(found);
+        }
+    }
+
+    public Task ClearSourceImagesAsync(DrinkSource source, IReadOnlyList<Guid> imageIds, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            foreach (var drink in _drinks.Values.Where(d => d.Source == source && d.ImageId is { } id && imageIds.Contains(id)).ToList())
+            {
+                _drinks[drink.Id] = drink with { ImageId = null, ImageState = LabelImageState.None, ImageSourceUrl = null, ImageCredit = null, ImageLicense = null, ImagePage = null };
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+
+    public Task<SourceRemoval> DeleteUnusedAsync(DrinkSource source, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var unused = _drinks.Values.Where(d => d.Source == source && d.Popularity == 0 && d.ImageState != LabelImageState.Stored).ToList();
+            unused.ForEach(d => _drinks.Remove(d.Id));
+            return Task.FromResult(new SourceRemoval(unused.Count, _drinks.Values.Count(d => d.Source == source && d.Popularity > 0)));
+        }
+    }
+
     public Task<int> AddMissingAsync(IReadOnlyList<Drink> drinks, CancellationToken ct)
     {
         lock (_gate)
@@ -223,6 +288,11 @@ public sealed class InMemoryDrinkRepository : IDrinkRepository
             var inserted = 0;
             foreach (var drink in drinks)
             {
+                if (_drinks.Values.Any(d => d.ExternalId is not null && d.Category == drink.Category && d.DedupKey == drink.DedupKey))
+                {
+                    continue;
+                }
+
                 if (_drinks.TryAdd(drink.Id, drink))
                 {
                     inserted++;

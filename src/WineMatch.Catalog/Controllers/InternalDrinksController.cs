@@ -96,6 +96,13 @@ public sealed class InternalDrinksController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>An admin corrects a pending drink before approving it.</summary>
+    [HttpPut("{id:guid}")]
+    public Task<DrinkView> Correct(Guid id, CorrectDrinkRequest request, CancellationToken ct)
+    {
+        return _drinks.CorrectAsync(id, request, ct);
+    }
+
     [HttpPost("{id:guid}/review")]
     public Task<DrinkView> Review(Guid id, ReviewDrinkRequest request, CancellationToken ct)
     {

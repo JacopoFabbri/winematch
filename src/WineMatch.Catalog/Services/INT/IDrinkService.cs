@@ -32,6 +32,12 @@ public interface IDrinkService
 
     Task<LabelImageFailures> RequeueFailedLabelImagesAsync(CancellationToken ct);
 
+    /// <summary>
+    /// Corrects a pending drink before the review. Throws <c>VALIDATION_FAILED</c> with the <c>problems</c>,
+    /// <c>DRINK_NOT_FOUND</c>, <c>DRINK_NOT_PENDING</c> or <c>DRINK_CATEGORY_IN_USE</c>.
+    /// </summary>
+    Task<DrinkView> CorrectAsync(Guid id, CorrectDrinkRequest request, CancellationToken ct);
+
     /// <summary>Throws <c>DRINK_NOT_FOUND</c> or <c>DRINK_NOT_PENDING</c>.</summary>
     Task<DrinkView> ReviewAsync(Guid id, ReviewDrinkRequest request, CancellationToken ct);
 

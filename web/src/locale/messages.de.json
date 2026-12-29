@@ -228,7 +228,7 @@
     "5282686811240308419": "Freigeben",
     "4758957063343139635": "Ablehnen",
     "8046501917961343981": "Keine wartenden Getränke.",
-    "adminDrinks.requeued": "Fotos wieder in die Warteschlange gestellt: {$count}. Der Download startet innerhalb von 10 Minuten neu.",
+    "adminDrinks.requeued": "Fotos wieder in die Warteschlange gestellt: {$count}. Der Download startet in wenigen Minuten neu.",
     "7151683150427959893": "Älteste zuerst. Öffne den Inhalt, bevor du entscheidest.",
     "1526321013488080576": "Status",
     "8167274690213408728": "Öffnen",
@@ -598,6 +598,12 @@
     "notifications.removedPhoto": "Die Moderation hat ein Foto aus deinem Profil entfernt.",
     "notifications.removed": "Die Moderation hat einen deiner Inhalte entfernt.",
     "7157215812117525730": "Chats, unverschlüsselte Daten: wer wem wann schreibt, Lesebestätigungen und „schreibt gerade …“. Die letzten beiden lassen sich auf der Chat-Seite ausschalten.",
-    "3397335875557643947": "Sicherheit: Blockierungen, Meldungen (mit dem gemeldeten Text und bei Chats den Nachrichten, die du anhängst), Kontosperrungen."
+    "3397335875557643947": "Sicherheit: Blockierungen, Meldungen (mit dem gemeldeten Text und bei Chats den Nachrichten, die du anhängst), Kontosperrungen.",
+    "error.DRINK_CATEGORY_IN_USE": "Dieses Getränk ist bereits in einer Karte oder einem Beitrag: Die Kategorie lässt sich nicht mehr ändern.",
+    "adminDrinks.correct": "Korrigieren",
+    "correctDrink.title": "Getränk korrigieren",
+    "correctDrink.category": "Kategorie",
+    "correctDrink.cancel": "Abbrechen",
+    "correctDrink.save": "Speichern"
   }
 }

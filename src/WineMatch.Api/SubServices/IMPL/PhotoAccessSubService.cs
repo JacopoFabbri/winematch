@@ -10,15 +10,20 @@ namespace WineMatch.Api.SubServices.IMPL;
 
 public sealed class PhotoAccessSubService : IPhotoAccessSubService
 {
+    /// <summary>Viewer of the photos everyone sees: no account has an empty id.</summary>
+    private const string Everyone = "";
+
     private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(1);
 
+    private readonly ICatalogClient _catalog;
     private readonly IProfilesClient _profiles;
     private readonly ISocialClient _social;
     private readonly IEventsClient _events;
     private readonly IMemoryCache _cache;
 
-    public PhotoAccessSubService(IProfilesClient profiles, ISocialClient social, IEventsClient events, IMemoryCache cache)
+    public PhotoAccessSubService(ICatalogClient catalog, IProfilesClient profiles, ISocialClient social, IEventsClient events, IMemoryCache cache)
     {
+        _catalog = catalog;
         _profiles = profiles;
         _social = social;
         _events = events;
@@ -78,6 +83,26 @@ public sealed class PhotoAccessSubService : IPhotoAccessSubService
         }
 
         _cache.Set(key, true, CacheDuration);
+    }
+
+    public async Task RequireLabelAsync(string viewerId, bool isAdmin, Guid drinkId, Guid imageId, CancellationToken ct)
+    {
+        var key = new PhotoAccessKey(Everyone, imageId);
+        if (_cache.TryGetValue(key, out _))
+        {
+            return;
+        }
+
+        var drink = await _catalog.GetAsync(drinkId, ct);
+        if (!drink.IsVisibleTo(viewerId, isAdmin) || drink.ImageId != imageId)
+        {
+            throw new WineMatchException(ErrorCodes.DrinkLabelNotFound, $"No visible label photo for drink {drinkId}.", StatusCodes.Status404NotFound);
+        }
+
+        if (drink.Listed)
+        {
+            _cache.Set(key, true, CacheDuration);
+        }
     }
 
     private static bool ContainsEventPhoto(IReadOnlyList<EventPhotoDto> photos, Guid photoId)

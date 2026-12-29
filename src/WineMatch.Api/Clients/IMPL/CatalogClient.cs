@@ -10,6 +10,7 @@ namespace WineMatch.Api.Clients.IMPL;
 public sealed class CatalogClient : DownstreamClient, ICatalogClient
 {
     private const string Base = "internal/drinks";
+    private const string Sources = "internal/drink-sources/";
 
     public CatalogClient(HttpClient http) : base(http)
     {
@@ -80,6 +81,31 @@ public sealed class CatalogClient : DownstreamClient, ICatalogClient
     public Task<CatalogLabelImageFailures> RequeueFailedLabelImagesAsync(CancellationToken ct)
     {
         return PostContentAsync<CatalogLabelImageFailures>(Base + "/label-images/failed/requeue", new ByteArrayContent([]), ct);
+    }
+
+    public Task<CatalogDrink> CorrectAsync(Guid id, CatalogCorrectRequest request, CancellationToken ct)
+    {
+        return PutAsync<CatalogCorrectRequest, CatalogDrink>($"{Base}/{id:D}", request, ct);
+    }
+
+    public Task StopSourceAsync(string source, CancellationToken ct)
+    {
+        return PostAsync(Sources + Uri.EscapeDataString(source) + "/stop", ct);
+    }
+
+    public Task<CatalogSourceImageList> ListSourceImagesAsync(string source, int limit, CancellationToken ct)
+    {
+        return GetAsync<CatalogSourceImageList>(Sources + Uri.EscapeDataString(source) + "/images" + Query(("limit", Number(limit))), ct);
+    }
+
+    public Task ClearSourceImagesAsync(string source, CatalogClearSourceImagesRequest request, CancellationToken ct)
+    {
+        return PostAsync(Sources + Uri.EscapeDataString(source) + "/images/cleared", request, ct);
+    }
+
+    public Task<CatalogSourceRemoval> DeleteUnusedDrinksAsync(string source, CancellationToken ct)
+    {
+        return DeleteAsync<CatalogSourceRemoval>(Sources + Uri.EscapeDataString(source) + "/drinks", ct);
     }
 
     public Task<CatalogDrink> ReviewAsync(Guid id, CatalogReviewRequest request, CancellationToken ct)

@@ -48,6 +48,7 @@ public sealed class FakeCatalogClient : ICatalogClient
     {
         lock (_drinks)
         {
+            Gets++;
             if (_drinks.TryGetValue(id, out var drink))
             {
                 return Task.FromResult(drink);
@@ -105,6 +106,45 @@ public sealed class FakeCatalogClient : ICatalogClient
             var items = _drinks.Values.Where(d => d.Status == CatalogDrink.PendingStatus).ToList();
             return Task.FromResult(new CatalogDrinkPage(items, 1, 20, items.Count));
         }
+    }
+
+    /// <summary>Calls of <see cref="GetAsync"/>: shows what the gateway caches.</summary>
+    public int Gets { get; private set; }
+
+    public Task<CatalogDrink> CorrectAsync(Guid id, CatalogCorrectRequest request, CancellationToken ct)
+    {
+        lock (_drinks)
+        {
+            var drink = _drinks[id] with { Category = request.Category, Name = request.Name!, Producer = request.Producer, Country = request.Country };
+            _drinks[id] = drink;
+            return Task.FromResult(drink);
+        }
+    }
+
+    public List<string> StoppedSources { get; } = [];
+
+    public List<CatalogSourceImage> SourceImages { get; } = [];
+
+    public Task StopSourceAsync(string source, CancellationToken ct)
+    {
+        StoppedSources.Add(source);
+        return Task.CompletedTask;
+    }
+
+    public Task<CatalogSourceImageList> ListSourceImagesAsync(string source, int limit, CancellationToken ct)
+    {
+        return Task.FromResult(new CatalogSourceImageList([.. SourceImages.Take(limit)]));
+    }
+
+    public Task ClearSourceImagesAsync(string source, CatalogClearSourceImagesRequest request, CancellationToken ct)
+    {
+        SourceImages.RemoveAll(i => request.ImageIds.Contains(i.ImageId));
+        return Task.CompletedTask;
+    }
+
+    public Task<CatalogSourceRemoval> DeleteUnusedDrinksAsync(string source, CancellationToken ct)
+    {
+        return Task.FromResult(new CatalogSourceRemoval(5, 1));
     }
 
     public Task<CatalogDrink> ReviewAsync(Guid id, CatalogReviewRequest request, CancellationToken ct)

@@ -27,6 +27,11 @@ public sealed class ImportRunSubService : IImportRunSubService
             return true;
         }
 
+        if (run.StoppedAt is not null)
+        {
+            return false;
+        }
+
         var complete = run.FinishedAt is not null && run.ErrorCode is null;
         var since = run.FinishedAt ?? run.StartedAt;
         return now - since >= (complete ? _options.Interval : _options.RetryAfter);

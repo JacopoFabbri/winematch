@@ -50,6 +50,7 @@
                   <app-drink-photo-credit [drink]="drink" />
                 </div>
                 <div class="actions">
+                  <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="correcting.set(drink)" i18n="@@adminDrinks.correct">Correggi</button>
                   <button uiButton type="button" variant="primary" size="sm" [disabled]="busy()" (click)="review(drink, 'Approve')" i18n>Approva</button>
                   <button uiButton type="button" variant="danger" size="sm" [disabled]="busy()" (click)="review(drink, 'Reject')" i18n>Rifiuta</button>
                 </div>
@@ -64,4 +65,6 @@
       </ui-card>
     }
   }
+
+  <app-correct-drink-dialog [(drink)]="correcting" (corrected)="replace($event)" />
 </ui-page>

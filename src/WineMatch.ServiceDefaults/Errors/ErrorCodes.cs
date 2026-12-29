@@ -32,6 +32,9 @@ public static class ErrorCodes
     /// <summary>The drink was already approved or rejected by another admin.</summary>
     public const string DrinkNotPending = "DRINK_NOT_PENDING";
 
+    /// <summary>The category of a drink in a card or a post does not change: they store it.</summary>
+    public const string DrinkCategoryInUse = "DRINK_CATEGORY_IN_USE";
+
     /// <summary>
     /// Only listed drinks enter a taste card or a post: approved, or imported and complete. A drink proposed by a
     /// user waits for the admin review.
