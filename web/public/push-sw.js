@@ -10,6 +10,9 @@ const TEXTS = {
     PostTagged: '{name} ti ha taggato in un post.',
     PostCommented: '{name} ha commentato il tuo post.',
     PostLiked: 'A {name} piace il tuo post.',
+    EventInvited: '{name} ti ha invitato a un evento.',
+    EventAnswered: '{name} ha risposto al tuo evento.',
+    EventCommented: '{name} ha commentato il tuo evento.',
   },
   en: {
     someone: 'Someone',
@@ -20,6 +23,9 @@ const TEXTS = {
     PostTagged: '{name} tagged you in a post.',
     PostCommented: '{name} commented on your post.',
     PostLiked: '{name} likes your post.',
+    EventInvited: '{name} invited you to an event.',
+    EventAnswered: '{name} answered your event.',
+    EventCommented: '{name} commented on your event.',
   },
   fr: {
     someone: "Quelqu'un",
@@ -30,6 +36,9 @@ const TEXTS = {
     PostTagged: '{name} vous a identifié dans une publication.',
     PostCommented: '{name} a commenté votre publication.',
     PostLiked: '{name} aime votre publication.',
+    EventInvited: '{name} vous a invité à un événement.',
+    EventAnswered: '{name} a répondu à votre événement.',
+    EventCommented: '{name} a commenté votre événement.',
   },
   de: {
     someone: 'Jemand',
@@ -40,6 +49,9 @@ const TEXTS = {
     PostTagged: '{name} hat dich in einem Beitrag markiert.',
     PostCommented: '{name} hat deinen Beitrag kommentiert.',
     PostLiked: '{name} gefällt dein Beitrag.',
+    EventInvited: '{name} hat dich zu einer Veranstaltung eingeladen.',
+    EventAnswered: '{name} hat auf deine Veranstaltung geantwortet.',
+    EventCommented: '{name} hat deine Veranstaltung kommentiert.',
   },
   es: {
     someone: 'Alguien',
@@ -50,6 +62,9 @@ const TEXTS = {
     PostTagged: '{name} te ha etiquetado en una publicación.',
     PostCommented: '{name} ha comentado tu publicación.',
     PostLiked: 'A {name} le gusta tu publicación.',
+    EventInvited: '{name} te ha invitado a un evento.',
+    EventAnswered: '{name} ha respondido a tu evento.',
+    EventCommented: '{name} ha comentado tu evento.',
   },
 };
 

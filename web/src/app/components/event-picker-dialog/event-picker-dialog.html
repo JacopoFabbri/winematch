@@ -1,0 +1,26 @@
+<ui-dialog [label]="label" [(open)]="open">
+  @if (open()) {
+    <div class="picker">
+      <h2>{{ label }}</h2>
+      @if (error(); as message) {
+        <ui-alert tone="error">{{ message }}</ui-alert>
+      }
+      @if (events(); as list) {
+        @for (e of list; track e.id) {
+          <button uiButton type="button" variant="secondary" class="choice" [disabled]="busy()" (click)="choose(e)">
+            <span>
+              <strong>{{ e.title }}</strong><br />
+              <small>{{ whenOf(e) }} · {{ e.city.name }}</small>
+            </span>
+          </button>
+        } @empty {
+          <ui-empty-state i18n-message message="Nessun evento a cui invitare.">
+            <a uiButton variant="primary" size="sm" routerLink="/events/new" i18n>Crea un evento</a>
+          </ui-empty-state>
+        }
+      } @else {
+        <ui-skeleton height="6rem" />
+      }
+    </div>
+  }
+</ui-dialog>

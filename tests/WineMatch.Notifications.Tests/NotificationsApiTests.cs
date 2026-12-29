@@ -254,6 +254,29 @@ public sealed class NotificationsApiTests
     }
 
     [Fact]
+    public async Task EventNotifications_AreOnePerPersonAndEvent_OpenTheEvent_AndADeletedEventTakesThemAway()
+    {
+        await using var factory = new NotificationsFactory();
+        var item = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        await NotifyAsync(factory, NotifyRequest.EventAnswered(Anna, Bruno, item));
+        await NotifyAsync(factory, NotifyRequest.EventAnswered(Anna, Bruno, item));
+        await NotifyAsync(factory, NotifyRequest.EventCommented(Anna, Bruno, item));
+        await NotifyAsync(factory, NotifyRequest.EventInvited(Bruno, Anna, item));
+        await NotifyAsync(factory, NotifyRequest.EventInvited(Bruno, Anna, other));
+
+        var before = factory.Store.Notifications.Count;
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<INotifyService>().EventRemovedAsync(item, Ct);
+        }
+
+        Assert.Equal(4, before);
+        Assert.Equal(other, Assert.Single(factory.Store.Notifications).EventId);
+        Assert.Equal("/events/" + item, NotifyRequest.EventInvited(Bruno, Anna, item).Path);
+    }
+
+    [Fact]
     public async Task DeleteUserData_RemovesTheirs_AndWhereTheyAreTheActor()
     {
         await using var factory = new NotificationsFactory();

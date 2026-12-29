@@ -20,6 +20,11 @@
   @if (loading()) {
     <ui-skeleton height="16rem" />
   } @else if (chat()) {
+    @for (e of events(); track e.id) {
+      <app-event-card [event]="e">
+        <small i18n>Invito a un evento: rispondi dalla pagina dell'evento.</small>
+      </app-event-card>
+    }
     <ol class="thread" i18n-aria-label aria-label="Messaggi">
       @for (message of messages(); track message.seq) {
         <li [class.mine]="message.senderUserId === me">

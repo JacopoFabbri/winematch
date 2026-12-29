@@ -21,6 +21,7 @@ public static class ResourceNames
     public const string Notifications = "notifications";
 
     public const string Social = "social";
+    public const string Events = "events";
 
     public const string Api = "api";
     public const string Web = "web";

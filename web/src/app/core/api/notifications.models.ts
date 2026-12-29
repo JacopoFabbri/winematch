@@ -7,7 +7,10 @@ export type NotificationType =
   | 'FollowRequested'
   | 'PostTagged'
   | 'PostCommented'
-  | 'PostLiked';
+  | 'PostLiked'
+  | 'EventInvited'
+  | 'EventAnswered'
+  | 'EventCommented';
 
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   'ChatStarted',
@@ -17,6 +20,9 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   'PostTagged',
   'PostCommented',
   'PostLiked',
+  'EventInvited',
+  'EventAnswered',
+  'EventCommented',
 ];
 
 export interface AppNotification {
@@ -28,6 +34,8 @@ export interface AppNotification {
   readonly chatId: string | null;
   /** Tags, comments and likes of posts. */
   readonly postId: string | null;
+  /** Invitations, answers and comments of events. */
+  readonly eventId?: string | null;
   readonly createdAt: string;
   readonly readAt: string | null;
 }

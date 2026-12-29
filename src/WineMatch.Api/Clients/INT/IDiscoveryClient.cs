@@ -8,6 +8,9 @@ public interface IDiscoveryClient
     /// <summary>Throws <c>PROFILE_NOT_FOUND</c>.</summary>
     Task<PoolPageDto> GetPoolAsync(string userId, int? limit, CancellationToken ct);
 
+    /// <summary>Users without a profile are left out.</summary>
+    Task<IReadOnlyList<UserAffinityDto>> GetAffinitiesAsync(string userId, AffinityRequestDto request, CancellationToken ct);
+
     Task MarkSeenAsync(string userId, MarkSeenDto request, CancellationToken ct);
 
     Task<PoolSettingsDto> GetSettingsAsync(string userId, CancellationToken ct);

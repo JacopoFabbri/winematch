@@ -42,6 +42,13 @@ const MESSAGES: Readonly<Record<string, string>> = {
   PHOTO_TOO_LARGE: $localize`:@@error.PHOTO_TOO_LARGE:La foto è troppo grande (massimo 15 MB).`,
   POST_NOT_FOUND: $localize`:@@error.POST_NOT_FOUND:Post non trovato.`,
   POSTS_PRIVATE: $localize`:@@error.POSTS_PRIVATE:I post sono visibili solo ai follower accettati.`,
+  EVENT_NOT_FOUND: $localize`:@@error.EVENT_NOT_FOUND:Evento non trovato: forse è stato eliminato o è privato.`,
+  EVENT_PHOTO_LIMIT_REACHED: $localize`:@@error.EVENT_PHOTO_LIMIT_REACHED:Un evento può avere al massimo 6 foto.`,
+  EVENT_PHOTO_REQUIRED: $localize`:@@error.EVENT_PHOTO_REQUIRED:Un evento deve avere almeno una foto.`,
+  EVENT_INVITE_FORBIDDEN: $localize`:@@error.EVENT_INVITE_FORBIDDEN:Non puoi invitare altre persone a questo evento.`,
+  EVENT_ANSWERS_DISABLED: $localize`:@@error.EVENT_ANSWERS_DISABLED:L'organizzatore non ha attivato le risposte per questo evento.`,
+  EVENT_GUESTS_PRIVATE: $localize`:@@error.EVENT_GUESTS_PRIVATE:La lista degli invitati è visibile solo all'organizzatore.`,
+  EVENT_IMPORT_HOST_NOT_ALLOWED: $localize`:@@error.EVENT_IMPORT_HOST_NOT_ALLOWED:Si possono importare solo link di Instagram o Facebook.`,
   COMMENT_NOT_FOUND: $localize`:@@error.COMMENT_NOT_FOUND:Commento non trovato.`,
 };
 

@@ -14,4 +14,7 @@ public interface IPoolRankingSubService
 
     /// <summary>The seed of a viewer for a day: the different cards change from one day to the next, not between two requests.</summary>
     int SeedFor(string viewerId, DateOnly today);
+
+    /// <summary>The affinity of each candidate with the viewer, in the order of <paramref name="candidates"/>.</summary>
+    IReadOnlyList<UserAffinity> Affinities(TasteVector viewer, IReadOnlyList<Candidate> candidates);
 }

@@ -43,7 +43,8 @@ public sealed partial class TestAccountSocialSeedHostedService : BackgroundServi
                 await using var scope = _scopes.CreateAsyncScope();
                 var seed = scope.ServiceProvider.GetRequiredService<ITestAccountSocialSeedSubService>();
                 var result = await seed.SeedAsync(options.ProvaUserId, options.Prova2UserId, stoppingToken);
-                LogSeeded(result.Photos, result.Posts);
+                var events = await scope.ServiceProvider.GetRequiredService<ITestAccountEventSeedSubService>().SeedAsync(options.ProvaUserId, options.Prova2UserId, stoppingToken);
+                LogSeeded(result.Photos, result.Posts, events.Events);
                 return;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -61,8 +62,8 @@ public sealed partial class TestAccountSocialSeedHostedService : BackgroundServi
         return started.Task.WaitAsync(stoppingToken);
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Test accounts social seed: {Photos} photos, {Posts} posts inserted")]
-    private partial void LogSeeded(int photos, int posts);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Test accounts social seed: {Photos} photos, {Posts} posts, {Events} events inserted")]
+    private partial void LogSeeded(int photos, int posts, int events);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Test accounts social seed failed (attempt {Attempt}); retrying")]
     private partial void LogRetry(Exception exception, int attempt);

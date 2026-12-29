@@ -1,0 +1,13 @@
+.picker {
+  display: grid;
+  gap: var(--ui-space-2);
+}
+
+.picker h2 {
+  margin: 0;
+}
+
+.choice {
+  justify-content: flex-start;
+  text-align: start;
+}

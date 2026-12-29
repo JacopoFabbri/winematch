@@ -59,9 +59,17 @@ export interface Chat {
   readonly unread: number;
 }
 
+/** An event sent in the chat from the pool: outside the encrypted messages, shown above them. */
+export interface ChatEvent {
+  readonly eventId: string;
+  readonly senderUserId: string;
+  readonly sentAt: string;
+}
+
 export interface ChatDetail {
   readonly chat: Chat;
   readonly devices: readonly ChatDevice[];
+  readonly events?: readonly ChatEvent[];
 }
 
 export interface ChatPage {

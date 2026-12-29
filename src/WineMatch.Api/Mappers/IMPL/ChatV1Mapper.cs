@@ -6,6 +6,11 @@ namespace WineMatch.Api.Mappers.IMPL;
 
 public sealed class ChatV1Mapper : IChatV1Mapper
 {
+    public ChatEventResult ToEvent(ConversationEventDto item)
+    {
+        return new ChatEventResult(item.EventId, item.SenderUserId, item.SentAt);
+    }
+
     public ChatDeviceResult ToDevice(ChatDeviceDto device)
     {
         return new ChatDeviceResult(device.DeviceId, device.UserId, device.SignaturePublicKey, device.CreatedAt, device.LastSeenAt);

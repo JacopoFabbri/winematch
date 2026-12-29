@@ -48,6 +48,13 @@ public sealed class PoolService : IPoolService
         return new PoolPage(picks);
     }
 
+    public async Task<IReadOnlyList<UserAffinity>> GetAffinitiesAsync(string userId, AffinityRequest request, CancellationToken ct)
+    {
+        var viewer = await RequireViewerAsync(userId, ct);
+        var candidates = await _store.ListAsync(request.UserIds ?? [], ct);
+        return _ranking.Affinities(viewer.Vector, candidates);
+    }
+
     public Task MarkSeenAsync(string userId, MarkSeenRequest request, CancellationToken ct)
     {
         return _query.MarkSeenAsync(userId, request, _time.GetUtcNow(), ct);

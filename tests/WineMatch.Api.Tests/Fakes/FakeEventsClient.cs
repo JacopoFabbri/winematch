@@ -1,0 +1,318 @@
+using WineMatch.Api.Clients.INT;
+using WineMatch.Api.Models.Events;
+using WineMatch.Api.Models.Social;
+using WineMatch.ServiceDefaults.Errors;
+
+namespace WineMatch.Api.Tests.Fakes;
+
+/// <summary>
+/// Events in memory with the visibility and invitation rules of the Events service (public: everyone; private: the
+/// organizer and the guests), failing with the codes it answers.
+/// </summary>
+public sealed class FakeEventsClient : IEventsClient
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+
+    private readonly Lock _gate = new();
+    private readonly Dictionary<Guid, EventDto> _events = [];
+    private readonly List<(Guid EventId, string InviteeId, string InviterId, string Source)> _invitations = [];
+    private readonly HashSet<(string UserId, Guid EventId)> _poolSeen = [];
+
+    /// <summary>The next create fails as Events would for invalid fields.</summary>
+    public bool FailNextCreate { get; set; }
+
+    public IReadOnlyList<(Guid EventId, string InviteeId, string InviterId, string Source)> Invitations
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _invitations];
+            }
+        }
+    }
+
+    public bool WasSeenInPool(string userId, Guid eventId)
+    {
+        lock (_gate)
+        {
+            return _poolSeen.Contains((userId, eventId));
+        }
+    }
+
+    public Task<EventDto> CreateAsync(string userId, SaveEventDto request, CancellationToken ct)
+    {
+        if (FailNextCreate)
+        {
+            FailNextCreate = false;
+            throw new WineMatchException(ErrorCodes.ValidationFailed, "invalid");
+        }
+
+        var photos = new List<EventPhotoDto>();
+        foreach (var photo in request.Photos ?? [])
+        {
+            photos.Add(new EventPhotoDto(photo.PhotoId, photos.Count, photo.Width, photo.Height));
+        }
+
+        var item = new EventDto(
+            request.Id,
+            userId,
+            request.Title ?? string.Empty,
+            request.Description,
+            request.StartsAt,
+            request.EndsAt,
+            request.Visibility ?? "Public",
+            request.City!,
+            request.Place,
+            request.Options ?? new EventOptionsDto(false, false, false, false),
+            request.SourceUrl,
+            photos,
+            new EventCountsDto(0, 0, 0, 0, 0),
+            null,
+            null,
+            true,
+            true,
+            Now);
+        lock (_gate)
+        {
+            _events[item.Id] = item;
+        }
+
+        return Task.FromResult(item);
+    }
+
+    public Task<EventDto> UpdateAsync(string userId, Guid eventId, SaveEventDto request, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var item = RequireOwn(userId, eventId) with { Title = request.Title ?? string.Empty, Description = request.Description };
+            _events[eventId] = item;
+            return Task.FromResult(item);
+        }
+    }
+
+    public Task<DeletedEventDto> DeleteAsync(string userId, Guid eventId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var item = RequireOwn(userId, eventId);
+            _events.Remove(eventId);
+            return Task.FromResult(new DeletedEventDto(item.Photos.Select(p => p.PhotoId).ToList()));
+        }
+    }
+
+    public Task<EventDto> AddPhotoAsync(string userId, Guid eventId, EventPhotoRefDto photo, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var item = RequireOwn(userId, eventId);
+            item = item with { Photos = [.. item.Photos, new EventPhotoDto(photo.PhotoId, item.Photos.Count, photo.Width, photo.Height)] };
+            _events[eventId] = item;
+            return Task.FromResult(item);
+        }
+    }
+
+    public Task<EventDto> DeletePhotoAsync(string userId, Guid eventId, Guid photoId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var item = RequireOwn(userId, eventId);
+            item = item with { Photos = item.Photos.Where(p => p.PhotoId != photoId).ToList() };
+            _events[eventId] = item;
+            return Task.FromResult(item);
+        }
+    }
+
+    public Task<EventDto> GetAsync(Guid eventId, string viewerId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(ForViewer(RequireVisible(viewerId, eventId), viewerId));
+        }
+    }
+
+    public Task<EventPageDto> SearchAsync(string viewerId, EventSearchQuery query, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var items = _events.Values.Where(e => e.Visibility == "Public" && (query.CountryCode is null || e.City.CountryCode == query.CountryCode)).OrderBy(e => e.StartsAt).Select(e => ForViewer(e, viewerId)).ToList();
+            return Task.FromResult(new EventPageDto(items, null));
+        }
+    }
+
+    public Task<EventListPageDto> ListByOrganizerAsync(string organizerId, string viewerId, int? page, int? pageSize, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var items = _events.Values.Where(e => e.OrganizerId == organizerId && CanSee(e, viewerId)).Select(e => ForViewer(e, viewerId)).ToList();
+            return Task.FromResult(new EventListPageDto(items, page ?? 1, pageSize ?? 20, items.Count));
+        }
+    }
+
+    public Task<InviteResultDto> InviteAsync(Guid eventId, string inviterId, InviteDto request, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var item = RequireVisible(inviterId, eventId);
+            if (!CanInvite(item, inviterId))
+            {
+                throw new WineMatchException(ErrorCodes.EventInviteForbidden, "not allowed", StatusCodes.Status403Forbidden);
+            }
+
+            if (_invitations.Any(i => i.EventId == eventId && i.InviteeId == request.InviteeId))
+            {
+                return Task.FromResult(new InviteResultDto(false));
+            }
+
+            _invitations.Add((eventId, request.InviteeId, inviterId, request.Source));
+            return Task.FromResult(new InviteResultDto(true));
+        }
+    }
+
+    public Task<EventDto> AnswerAsync(Guid eventId, string userId, AnswerDto request, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var item = RequireVisible(userId, eventId);
+            if (!item.Options.Answers)
+            {
+                throw new WineMatchException(ErrorCodes.EventAnswersDisabled, "off", StatusCodes.Status409Conflict);
+            }
+
+            return Task.FromResult(ForViewer(item, userId) with { ViewerAnswer = request.Answer });
+        }
+    }
+
+    public Task<EventDto> ClearAnswerAsync(Guid eventId, string userId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(ForViewer(RequireVisible(userId, eventId), userId));
+        }
+    }
+
+    public Task<GuestListDto> ListGuestsAsync(Guid eventId, string viewerId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var item = RequireVisible(viewerId, eventId);
+            if (item.OrganizerId != viewerId)
+            {
+                throw new WineMatchException(ErrorCodes.EventGuestsPrivate, "private", StatusCodes.Status403Forbidden);
+            }
+
+            var guests = _invitations.Where(i => i.EventId == eventId).Select(i => new GuestDto(i.InviteeId, null, i.InviterId)).ToList();
+            return Task.FromResult(new GuestListDto(guests));
+        }
+    }
+
+    public Task<InvitationPageDto> ListInvitationsAsync(string userId, int? page, int? pageSize, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var items = _invitations
+                .Where(i => i.InviteeId == userId && i.Source == "Forward" && _events.ContainsKey(i.EventId))
+                .Select(i => new InvitationDto(ForViewer(_events[i.EventId], userId), i.InviterId, i.Source, Now))
+                .ToList();
+            return Task.FromResult(new InvitationPageDto(items, page ?? 1, pageSize ?? 20, items.Count));
+        }
+    }
+
+    public Task<IReadOnlyList<EventDto>> ListInvitableAsync(string userId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<EventDto>>(_events.Values.Where(e => CanSee(e, userId) && CanInvite(e, userId)).Select(e => ForViewer(e, userId)).ToList());
+        }
+    }
+
+    public Task<IReadOnlyList<EventDto>> ListForPoolAsync(string userId, string? countryCode, string? cityOsmId, int limit, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var items = _events.Values
+                .Where(e => e.Visibility == "Public" && e.OrganizerId != userId && (countryCode is null || e.City.CountryCode == countryCode) && !_poolSeen.Contains((userId, e.Id)))
+                .Take(limit)
+                .Select(e => ForViewer(e, userId))
+                .ToList();
+            return Task.FromResult<IReadOnlyList<EventDto>>(items);
+        }
+    }
+
+    public Task MarkPoolSeenAsync(string userId, MarkPoolEventsSeenDto request, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            foreach (var id in request.EventIds)
+            {
+                _poolSeen.Add((userId, id));
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<EventCommentPageDto> ListCommentsAsync(Guid eventId, string viewerId, int? page, int? pageSize, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            RequireVisible(viewerId, eventId);
+            return Task.FromResult(new EventCommentPageDto([], page ?? 1, pageSize ?? 20, 0));
+        }
+    }
+
+    public Task<EventCommentDto> AddCommentAsync(Guid eventId, string userId, AddCommentDto request, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            RequireVisible(userId, eventId);
+            return Task.FromResult(new EventCommentDto(request.Id, eventId, userId, request.Text ?? string.Empty, Now));
+        }
+    }
+
+    public Task DeleteCommentAsync(Guid eventId, Guid commentId, string userId, CancellationToken ct)
+    {
+        return Task.CompletedTask;
+    }
+
+    private EventDto RequireVisible(string viewerId, Guid eventId)
+    {
+        if (_events.TryGetValue(eventId, out var item) && CanSee(item, viewerId))
+        {
+            return item;
+        }
+
+        throw new WineMatchException(ErrorCodes.EventNotFound, "missing", StatusCodes.Status404NotFound);
+    }
+
+    private EventDto RequireOwn(string userId, Guid eventId)
+    {
+        if (_events.TryGetValue(eventId, out var item) && item.OrganizerId == userId)
+        {
+            return item;
+        }
+
+        throw new WineMatchException(ErrorCodes.EventNotFound, "missing", StatusCodes.Status404NotFound);
+    }
+
+    private bool IsInvited(Guid eventId, string userId)
+    {
+        return _invitations.Any(i => i.EventId == eventId && i.InviteeId == userId);
+    }
+
+    private bool CanSee(EventDto item, string viewerId)
+    {
+        return item.Visibility == "Public" || item.OrganizerId == viewerId || IsInvited(item.Id, viewerId);
+    }
+
+    private bool CanInvite(EventDto item, string userId)
+    {
+        return item.Visibility == "Public" || item.OrganizerId == userId || (item.Options.GuestsCanInvite && IsInvited(item.Id, userId));
+    }
+
+    private EventDto ForViewer(EventDto item, string viewerId)
+    {
+        var inviter = _invitations.Where(i => i.EventId == item.Id && i.InviteeId == viewerId).Select(i => i.InviterId).FirstOrDefault();
+        return item with { ViewerInvitedBy = inviter, ViewerCanInvite = CanInvite(item, viewerId), ViewerCanSeeGuests = item.OrganizerId == viewerId };
+    }
+}

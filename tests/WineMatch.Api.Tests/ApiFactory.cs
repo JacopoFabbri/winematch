@@ -45,6 +45,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public FakeSocialClient Social { get; }
 
+    public FakeEventsClient Events { get; } = new();
+
+    public FakeOpenGraphClient OpenGraph { get; } = new();
+
     public ApiFactory()
     {
         Social = new FakeSocialClient(Profiles);
@@ -74,6 +78,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<INotificationsClient>(Notifications);
             services.AddSingleton<IFileStorage>(Files);
             services.AddSingleton<ISocialClient>(Social);
+            services.AddSingleton<IEventsClient>(Events);
+            services.AddSingleton<IOpenGraphClient>(OpenGraph);
             foreach (var consumer in services.Where(IsConsumer).ToList())
             {
                 services.Remove(consumer);

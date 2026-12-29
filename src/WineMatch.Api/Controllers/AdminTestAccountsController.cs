@@ -20,21 +20,24 @@ public sealed class AdminTestAccountsController : V1ControllerBase
 {
     private readonly IProfilesClient _profiles;
     private readonly ITestAccountSocialSeedSubService _social;
+    private readonly ITestAccountEventSeedSubService _events;
     private readonly IV1Mapper _mapper;
 
-    public AdminTestAccountsController(IProfilesClient profiles, ITestAccountSocialSeedSubService social, IV1Mapper mapper)
+    public AdminTestAccountsController(IProfilesClient profiles, ITestAccountSocialSeedSubService social, ITestAccountEventSeedSubService events, IV1Mapper mapper)
     {
         _profiles = profiles;
         _social = social;
+        _events = events;
         _mapper = mapper;
     }
 
-    /// <summary>Profiles, cards and mutual follow first; then the placeholder photos and sample posts.</summary>
+    /// <summary>Profiles, cards and mutual follow first; then the placeholder photos, sample posts and sample events.</summary>
     [HttpPost]
     public async Task<TestAccountsResult> Seed(TestAccountsV1Request request, CancellationToken ct)
     {
         var profiles = _mapper.ToTestAccountsResult(await _profiles.SeedTestAccountsAsync(_mapper.ToTestAccounts(request), ct));
         var social = await _social.SeedAsync(request.ProvaUserId, request.Prova2UserId, ct);
-        return profiles with { Photos = social.Photos, Posts = social.Posts };
+        var events = await _events.SeedAsync(request.ProvaUserId, request.Prova2UserId, ct);
+        return profiles with { Photos = social.Photos, Posts = social.Posts, Events = events.Events };
     }
 }

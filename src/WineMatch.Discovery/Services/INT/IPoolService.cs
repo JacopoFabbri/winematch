@@ -8,6 +8,9 @@ public interface IPoolService
     Task<PoolPage> GetPoolAsync(string userId, int? limit, CancellationToken ct);
 
     /// <summary>The cards never come back. Throws <c>VALIDATION_FAILED</c>.</summary>
+    /// <summary>How close the cards of <c>request.UserIds</c> are to the viewer's (the pool ranks events by their organizer).</summary>
+    Task<IReadOnlyList<UserAffinity>> GetAffinitiesAsync(string userId, AffinityRequest request, CancellationToken ct);
+
     Task MarkSeenAsync(string userId, MarkSeenRequest request, CancellationToken ct);
 
     /// <summary>Throws <c>PROFILE_NOT_FOUND</c>.</summary>

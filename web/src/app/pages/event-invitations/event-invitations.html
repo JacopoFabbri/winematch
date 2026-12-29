@@ -1,0 +1,28 @@
+<ui-page width="narrow">
+  <ui-page-header i18n-title title="Inviti ricevuti" i18n-subtitle subtitle="Gli eventi che qualcuno ti ha girato.">
+    <a uiButton variant="ghost" routerLink="/events" i18n>Tutti gli eventi</a>
+  </ui-page-header>
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  @if (loading()) {
+    <ui-skeleton height="16rem" />
+  } @else {
+    @for (item of items(); track item.event.id) {
+      <app-event-card [event]="item.event">
+        <small>{{ inviter(item) }}</small>
+      </app-event-card>
+    } @empty {
+      <ui-card>
+        <ui-empty-state i18n-message message="Nessun invito per ora." />
+      </ui-card>
+    }
+    @if (hasMore()) {
+      <div class="more">
+        <button uiButton type="button" variant="secondary" [disabled]="busy()" (click)="loadMore()" i18n>Altri inviti</button>
+      </div>
+    }
+  }
+</ui-page>

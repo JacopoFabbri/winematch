@@ -44,6 +44,11 @@ public sealed partial class PhotoSubService : IPhotoSubService
         return StoreAsync(content, PhotoLimits.ProfileVariants, KeyOfProfile(photoId), ct);
     }
 
+    public Task<StoredPhoto> StoreEventPhotoAsync(Guid eventId, Guid photoId, byte[] content, CancellationToken ct)
+    {
+        return StoreAsync(content, PhotoLimits.PostVariants, KeyOfEvent(eventId, photoId), ct);
+    }
+
     public Task<StoredPhoto> StorePostPhotoAsync(Guid postId, byte[] content, CancellationToken ct)
     {
         return StoreAsync(content, PhotoLimits.PostVariants, KeyOfPost(postId), ct);
@@ -116,6 +121,11 @@ public sealed partial class PhotoSubService : IPhotoSubService
     private static Func<string, string> KeyOfPost(Guid postId)
     {
         return _ => PhotoLimits.PostKey(postId);
+    }
+
+    private static Func<string, string> KeyOfEvent(Guid eventId, Guid photoId)
+    {
+        return _ => PhotoLimits.EventKey(eventId, photoId);
     }
 
     private static WineMatchException Invalid(string reason, Exception? inner)

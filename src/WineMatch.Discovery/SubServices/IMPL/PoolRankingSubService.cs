@@ -47,6 +47,17 @@ public sealed class PoolRankingSubService : IPoolRankingSubService
         return unchecked((int)hash);
     }
 
+    public IReadOnlyList<UserAffinity> Affinities(TasteVector viewer, IReadOnlyList<Candidate> candidates)
+    {
+        List<UserAffinity> affinities = [];
+        foreach (var candidate in candidates)
+        {
+            affinities.Add(ScoredCandidate.Create(candidate.UserId, viewer.CosineWith(candidate.Vector)).ToAffinity());
+        }
+
+        return affinities;
+    }
+
     /// <summary>Different cards at the positions where floor(i·d/n) steps up: evenly spread, never all at the end.</summary>
     private static List<PoolPick> Interleave(List<ScoredCandidate> similar, List<ScoredCandidate> different)
     {

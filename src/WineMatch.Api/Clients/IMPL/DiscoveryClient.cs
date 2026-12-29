@@ -20,6 +20,11 @@ public sealed class DiscoveryClient : DownstreamClient, IDiscoveryClient
         return GetAsync<PoolPageDto>(User(userId) + "/pool" + query, ct);
     }
 
+    public async Task<IReadOnlyList<UserAffinityDto>> GetAffinitiesAsync(string userId, AffinityRequestDto request, CancellationToken ct)
+    {
+        return await PostAsync<AffinityRequestDto, List<UserAffinityDto>>(User(userId) + "/affinities", request, ct);
+    }
+
     public Task MarkSeenAsync(string userId, MarkSeenDto request, CancellationToken ct)
     {
         return PostAsync(User(userId) + "/seen", request, ct);

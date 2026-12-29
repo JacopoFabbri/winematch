@@ -1,0 +1,70 @@
+<ui-page>
+  <ui-page-header i18n-title title="Eventi" [subtitle]="where()">
+    <a uiButton variant="ghost" routerLink="/events/invitations" i18n>Inviti ricevuti</a>
+    <a uiButton variant="primary" routerLink="/events/new" i18n>Crea evento</a>
+  </ui-page-header>
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  <ui-card>
+    <form class="filters" (ngSubmit)="search()">
+      <ui-search-field
+        i18n-label
+        label="Città"
+        i18n-placeholder
+        placeholder="Cerca una città"
+        [(value)]="cityQuery"
+        [busy]="busy()"
+        (search)="searchCities($event)"
+      />
+      <ui-field i18n-label label="Dal">
+        <input uiInput type="date" name="from" [ngModel]="from()" (ngModelChange)="from.set($event)" />
+      </ui-field>
+      <ui-field i18n-label label="Al">
+        <input uiInput type="date" name="to" [ngModel]="to()" (ngModelChange)="to.set($event)" />
+      </ui-field>
+      <div class="actions">
+        @if (cityOsmId()) {
+          <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="wholeCountry()" i18n>Tutto il paese</button>
+        }
+        @if (countryCode()) {
+          <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="everywhere()" i18n>Tutto il mondo</button>
+        }
+        <button uiButton type="submit" variant="secondary" size="sm" [disabled]="busy()" i18n>Cerca</button>
+      </div>
+    </form>
+    @if (places(); as list) {
+      <div class="results" role="list">
+        @for (place of list; track place.city.osmId) {
+          <button uiButton type="button" variant="secondary" role="listitem" (click)="chooseCity(place)">{{ placeLabel(place) }}</button>
+        } @empty {
+          <ui-empty-state i18n-message message="Nessuna città trovata." />
+        }
+      </div>
+    }
+  </ui-card>
+
+  @if (loading()) {
+    <ui-skeleton height="16rem" />
+  } @else {
+    <div class="grid">
+      @for (e of events(); track e.id) {
+        <app-event-card [event]="e" />
+      }
+    </div>
+    @if (!events().length) {
+      <ui-card>
+        <ui-empty-state i18n-message message="Nessun evento in programma qui. Creane uno tu!">
+          <a uiButton variant="primary" size="sm" routerLink="/events/new" i18n>Crea evento</a>
+        </ui-empty-state>
+      </ui-card>
+    }
+    @if (next()) {
+      <div class="more">
+        <button uiButton type="button" variant="secondary" [disabled]="busy()" (click)="loadMore()" i18n>Altri eventi</button>
+      </div>
+    }
+  }
+</ui-page>

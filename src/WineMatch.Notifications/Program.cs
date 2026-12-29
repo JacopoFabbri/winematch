@@ -76,6 +76,10 @@ builder.Services.AddHostedService<PostCommentedConsumer>();
 builder.Services.AddHostedService<PostLikedConsumer>();
 builder.Services.AddHostedService<PostUnlikedConsumer>();
 builder.Services.AddHostedService<PostDeletedConsumer>();
+builder.Services.AddHostedService<EventInvitedConsumer>();
+builder.Services.AddHostedService<EventAnsweredConsumer>();
+builder.Services.AddHostedService<EventCommentedConsumer>();
+builder.Services.AddHostedService<EventDeletedConsumer>();
 
 var app = builder.Build();
 

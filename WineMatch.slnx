@@ -10,6 +10,7 @@
     <Project Path="src/WineMatch.AppHost/WineMatch.AppHost.csproj" />
     <Project Path="src/WineMatch.ServiceDefaults/WineMatch.ServiceDefaults.csproj" />
     <Project Path="src/WineMatch.Social/WineMatch.Social.csproj" />
+    <Project Path="src/WineMatch.Events/WineMatch.Events.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WineMatch.Api.Tests/WineMatch.Api.Tests.csproj" />
@@ -21,5 +22,6 @@
     <Project Path="tests/WineMatch.Profiles.Tests/WineMatch.Profiles.Tests.csproj" />
     <Project Path="tests/WineMatch.ServiceDefaults.Tests/WineMatch.ServiceDefaults.Tests.csproj" />
     <Project Path="tests/WineMatch.Social.Tests/WineMatch.Social.Tests.csproj" />
+    <Project Path="tests/WineMatch.Events.Tests/WineMatch.Events.Tests.csproj" />
   </Folder>
 </Solution>

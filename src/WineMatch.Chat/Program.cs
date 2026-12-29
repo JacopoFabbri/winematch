@@ -44,6 +44,8 @@ builder.Services.AddHttpClient<IProfilesClient, ProfilesClient>(ConfigureProfile
 builder.Services.AddScoped<IDeviceRepository, PostgresDeviceRepository>();
 builder.Services.AddScoped<IKeyPackageRepository, PostgresKeyPackageRepository>();
 builder.Services.AddScoped<IConversationRepository, PostgresConversationRepository>();
+builder.Services.AddScoped<IConversationEventRepository, PostgresConversationEventRepository>();
+builder.Services.AddScoped<IConversationEventSubService, ConversationEventSubService>();
 builder.Services.AddScoped<IMessageRepository, PostgresMessageRepository>();
 builder.Services.AddScoped<IChatFileRepository, PostgresChatFileRepository>();
 builder.Services.AddScoped<IDeviceSubService, DeviceSubService>();

@@ -74,6 +74,7 @@ public sealed class NotificationsDbContext : DbContext
         notification.HasIndex(n => new { n.UserId, n.GroupKey }).IsUnique();
         // A deleted post takes its notifications with it.
         notification.HasIndex(n => n.PostId);
+        notification.HasIndex(n => n.EventId);
         // The bell: newest first, and the unread count.
         notification.HasIndex(n => new { n.UserId, n.CreatedAt });
         notification.HasIndex(n => n.ActorId);

@@ -18,19 +18,33 @@
     <ui-skeleton height="20rem" />
   } @else if (current(); as card) {
     <ui-swipe-deck [directions]="directions" [stamps]="stamps" (swiped)="onSwiped($event)">
-      <app-profile-card [profile]="card.profile" [top]="card.top" [affinity]="card.affinity">
-        <small>{{ kindLabel(card) }}</small>
-      </app-profile-card>
-      @if (next(); as behind) {
-        <app-profile-card uiDeckBehind [profile]="behind.profile" [top]="behind.top" [affinity]="behind.affinity" />
+      @if (card.event; as e) {
+        <app-event-card [event]="e" [linked]="false">
+          <small>{{ kindLabel(card) }}</small>
+        </app-event-card>
+      } @else if (card.profile; as p) {
+        <app-profile-card [profile]="p" [top]="card.top" [affinity]="card.affinity">
+          <small>{{ kindLabel(card) }}</small>
+        </app-profile-card>
+      }
+      <!-- One element per branch, so the deck projects it into its "behind" slot. -->
+      @if (nextEvent(); as e) {
+        <app-event-card uiDeckBehind [event]="e" [linked]="false" />
+      } @else if (nextProfile(); as behind) {
+        <app-profile-card uiDeckBehind [profile]="behind.profile!" [top]="behind.top" [affinity]="behind.affinity" />
       }
     </ui-swipe-deck>
 
     <div class="actions">
       <button uiButton type="button" variant="secondary" (click)="fling('left')" i18n>Avanti</button>
-      <a uiButton variant="ghost" [routerLink]="['/profile', card.profile.userId]" i18n>Vedi la scheda</a>
-      <button uiButton type="button" variant="secondary" (click)="write(card.profile.userId)" i18n>Scrivi</button>
-      <button uiButton type="button" variant="primary" (click)="fling('right')" i18n>Mi piace</button>
+      @if (card.event; as e) {
+        <a uiButton variant="primary" [routerLink]="['/events', e.id]" i18n>Apri l'evento</a>
+      } @else if (card.profile; as p) {
+        <a uiButton variant="ghost" [routerLink]="['/profile', p.userId]" i18n>Vedi la scheda</a>
+        <button uiButton type="button" variant="secondary" (click)="write(p.userId)" i18n>Scrivi</button>
+        <button uiButton type="button" variant="secondary" (click)="inviting.set(p.userId)" i18n>Invita a un evento</button>
+        <button uiButton type="button" variant="primary" (click)="fling('right')" i18n>Mi piace</button>
+      }
     </div>
   } @else if (fetching()) {
     <ui-skeleton height="20rem" />
@@ -40,6 +54,10 @@
         <button uiButton type="button" variant="secondary" (click)="filtersOpen.set(true)" i18n>Cambia filtri</button>
       </ui-empty-state>
     </ui-card>
+  }
+
+  @if (inviting(); as userId) {
+    <app-event-picker-dialog [open]="true" (openChange)="$event || inviting.set(null)" [userId]="userId" (sent)="onInviteSent($event)" />
   }
 
   @if (settings(); as s) {

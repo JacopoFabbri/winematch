@@ -46,7 +46,7 @@ public sealed class InMemoryNotificationStore : INotificationRepository, IPrefer
                 return Task.FromResult(notification.Id);
             }
 
-            var refreshed = _notifications[index] with { CreatedAt = notification.CreatedAt, ReadAt = null, ActorId = notification.ActorId };
+            var refreshed = _notifications[index] with { CreatedAt = notification.CreatedAt, ReadAt = null, ActorId = notification.ActorId, PostId = notification.PostId, EventId = notification.EventId };
             _notifications[index] = refreshed;
             return Task.FromResult(refreshed.Id);
         }
@@ -101,6 +101,16 @@ public sealed class InMemoryNotificationStore : INotificationRepository, IPrefer
         lock (_lock)
         {
             _notifications.RemoveAll(n => n.PostId == postId);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteEventAsync(Guid eventId, CancellationToken ct)
+    {
+        lock (_lock)
+        {
+            _notifications.RemoveAll(n => n.EventId == eventId);
         }
 
         return Task.CompletedTask;

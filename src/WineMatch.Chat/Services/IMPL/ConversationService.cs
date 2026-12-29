@@ -12,6 +12,7 @@ public sealed class ConversationService : IConversationService
     private readonly IChatFileSubService _files;
     private readonly IChatEventsSubService _events;
     private readonly IProfileCheckSubService _profiles;
+    private readonly IConversationEventSubService _attached;
     private readonly TimeProvider _time;
 
     public ConversationService(
@@ -21,6 +22,7 @@ public sealed class ConversationService : IConversationService
         IChatFileSubService files,
         IChatEventsSubService events,
         IProfileCheckSubService profiles,
+        IConversationEventSubService attached,
         TimeProvider time)
     {
         _conversations = conversations;
@@ -29,6 +31,7 @@ public sealed class ConversationService : IConversationService
         _files = files;
         _events = events;
         _profiles = profiles;
+        _attached = attached;
         _time = time;
     }
 
@@ -44,6 +47,32 @@ public sealed class ConversationService : IConversationService
         if (expired is not null)
         {
             await _events.RemovedAsync(expired, now, ct);
+        }
+
+        return await DetailAsync(userId, chat, ct);
+    }
+
+    public async Task<ConversationDetail> SendEventInviteAsync(string userId, SendEventInviteRequest request, CancellationToken ct)
+    {
+        var now = _time.GetUtcNow();
+        if (!string.IsNullOrWhiteSpace(request.UserId) && !string.Equals(request.UserId, userId, StringComparison.Ordinal))
+        {
+            await _profiles.RequireProfileAsync(request.UserId, ct);
+        }
+
+        var (chat, expired) = await _conversations.StartDirectAsync(userId, request.UserId, now, ct);
+        if (expired is not null)
+        {
+            await _events.RemovedAsync(expired, now, ct);
+        }
+
+        var conversationId = chat.Conversation.Id;
+        var hadContent = await _messages.HasApplicationMessageAsync(conversationId, ct) || await _attached.AnyAsync(conversationId, ct);
+        if (await _attached.AttachAsync(chat, userId, request.EventId, now, ct))
+        {
+            var isStarter = string.Equals(userId, chat.Conversation.StartedBy, StringComparison.Ordinal);
+            await _events.TransitionAsync(chat, userId, new ApplicationTransition(isStarter && !hadContent, false), now, ct);
+            await _events.MessageSentAsync(chat, 0, MessageKind.Application, userId, now, ct);
         }
 
         return await DetailAsync(userId, chat, ct);
@@ -74,7 +103,9 @@ public sealed class ConversationService : IConversationService
         var participantDevices = await _devices.ListAsync(chat.ParticipantIds, ct);
         var send = _messages.Validate(request, chat.Conversation, participantDevices);
 
-        var hadApplicationMessage = send.Kind == MessageKind.Application && await _messages.HasApplicationMessageAsync(conversationId, ct);
+        // An event sent from the pool was already the starter's first content: no second ChatStarted.
+        var hadApplicationMessage = send.Kind == MessageKind.Application
+            && (await _messages.HasApplicationMessageAsync(conversationId, ct) || await _attached.AnyAsync(conversationId, ct));
         var seq = await _messages.StoreAsync(conversationId, device, send, now, ct);
         var transition = ApplicationTransition.None;
         if (send.Kind == MessageKind.Application)
@@ -126,6 +157,7 @@ public sealed class ConversationService : IConversationService
     {
         var view = await _conversations.ViewAsync(userId, chat.Conversation.Id, ct);
         var devices = await _devices.ListAsync(chat.ParticipantIds, ct);
-        return new ConversationDetail(view, devices);
+        var attached = await _attached.ListAsync(chat.Conversation.Id, ct);
+        return new ConversationDetail(view, devices, attached);
     }
 }

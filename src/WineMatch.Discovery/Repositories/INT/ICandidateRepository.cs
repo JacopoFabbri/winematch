@@ -6,6 +6,8 @@ public interface ICandidateRepository
 {
     Task<Candidate?> GetAsync(string userId, CancellationToken ct);
 
+    Task<List<Candidate>> ListAsync(IReadOnlyList<string> userIds, CancellationToken ct);
+
     Task<bool> ExistsAsync(string userId, CancellationToken ct);
 
     /// <summary>Inserts or replaces the row, unless the stored one reflects a newer change of Profiles.</summary>

@@ -109,6 +109,13 @@ var social = builder.AddDotnetProject(ResourceNames.Social, "../WineMatch.Social
     .WaitFor(rabbitmq)
     .WaitFor(profiles);
 
+// Events, their invitations, answers and comments; the gateway checks the profiles and stores the photos.
+var events = builder.AddDotnetProject(ResourceNames.Events, "../WineMatch.Events/WineMatch.Events.csproj")
+    .WithReference(database)
+    .WithReference(rabbitmq)
+    .WaitFor(database)
+    .WaitFor(rabbitmq);
+
 // The encrypted chat attachments and the photos: a folder of the user profile, outside the repository, kept across runs.
 var chatFilesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WineMatch", "dev-files");
 
@@ -124,6 +131,7 @@ var api = builder.AddDotnetProject(ResourceNames.Api, "../WineMatch.Api/WineMatc
     .WithReference(chat)
     .WithReference(notifications)
     .WithReference(social)
+    .WithReference(events)
     .WithReference(rabbitmq)
     .WithEnvironment("TestAccounts__ProvaUserId", ProvaUserId)
     .WithEnvironment("TestAccounts__Prova2UserId", Prova2UserId)
@@ -136,7 +144,8 @@ var api = builder.AddDotnetProject(ResourceNames.Api, "../WineMatch.Api/WineMatc
     .WaitFor(discovery)
     .WaitFor(chat)
     .WaitFor(notifications)
-    .WaitFor(social);
+    .WaitFor(social)
+    .WaitFor(events);
 
 // Fixed origin http://localhost:4300 (in the realm's redirect URIs); the dev server proxies /api to the gateway, so the
 // browser sees one origin and the session cookie works without CORS.

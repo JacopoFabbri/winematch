@@ -14,6 +14,8 @@ public sealed class ChatFactory : WebApplicationFactory<Program>
 {
     public InMemoryChatStore Store { get; } = new();
 
+    public InMemoryConversationEventStore Events { get; } = new();
+
     public FakeProfilesClient Profiles { get; } = new();
 
     public RecordingMessagePublisher Publisher { get; } = new();
@@ -36,6 +38,7 @@ public sealed class ChatFactory : WebApplicationFactory<Program>
             services.AddSingleton<IConversationRepository>(Store);
             services.AddSingleton<IMessageRepository>(Store);
             services.AddSingleton<IChatFileRepository>(Store);
+            services.AddSingleton<IConversationEventRepository>(Events);
             services.AddSingleton<IProfilesClient>(Profiles);
             services.AddSingleton<IMessagePublisher>(Publisher);
         });

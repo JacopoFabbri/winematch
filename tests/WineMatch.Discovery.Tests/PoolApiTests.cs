@@ -67,6 +67,21 @@ public sealed class PoolApiTests : IClassFixture<DiscoveryFactory>
     }
 
     [Fact]
+    public async Task Affinities_AreThoseOfThePool_AndSkipUsersWithoutProfile()
+    {
+        var client = _factory.CreateClient();
+        var country = NewCountry();
+        var viewer = await AddUserAsync(client, country, drinks: 3);
+        var other = await AddUserAsync(client, country, drinks: 3);
+        var pick = Assert.Single(await GetPicksAsync(client, viewer), p => p.UserId == other);
+
+        var response = await client.PostAsJsonAsync($"internal/discovery/users/{viewer}/affinities", new AffinityRequest([other, Builders.NewUser()]), Json.Options, Ct);
+        var affinities = await response.Content.ReadFromJsonAsync<List<UserAffinity>>(Json.Options, Ct);
+
+        Assert.Equal([new UserAffinity(other, pick.Affinity)], affinities);
+    }
+
+    [Fact]
     public async Task Settings_DefaultFromProfile_ThenSaved()
     {
         var client = _factory.CreateClient();
@@ -150,6 +165,12 @@ public sealed class PoolApiTests : IClassFixture<DiscoveryFactory>
         var response = await client.GetAsync($"internal/discovery/users/{userId}/settings", Ct);
         response.EnsureSuccessStatusCode();
         return userId;
+    }
+
+    private static async Task<IReadOnlyList<PoolPick>> GetPicksAsync(HttpClient client, string viewer)
+    {
+        var page = await client.GetFromJsonAsync<PoolPage>($"internal/discovery/users/{viewer}/pool?limit=30", Json.Options, Ct);
+        return page!.Items;
     }
 
     private static async Task<List<string>> GetPoolAsync(HttpClient client, string viewer)

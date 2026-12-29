@@ -34,7 +34,7 @@ public sealed class PoolController : V1ControllerBase
     [HttpPost("seen")]
     public async Task<IActionResult> MarkSeen(MarkSeenV1Request request, CancellationToken ct)
     {
-        await _discovery.MarkSeenAsync(CurrentUserId, new MarkSeenDto(request.UserIds), ct);
+        await _pool.MarkSeenAsync(CurrentUserId, request, ct);
         return NoContent();
     }
 

@@ -1,9 +1,12 @@
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using WineMatch.Api.Clients;
 using WineMatch.Api.Clients.IMPL;
 using WineMatch.Api.Models.Chat;
+using WineMatch.Api.Models.Events;
 using WineMatch.Api.Models.Notifications;
 using WineMatch.Api.Models.Profiles;
 using WineMatch.Api.Models.Social;
@@ -254,6 +257,126 @@ public sealed class ClientTests
         Assert.Contains("osm_tag=shop:wine", stub.Last!.RequestUri!.Query, StringComparison.Ordinal);
         Assert.Contains("&lat=45.4&lon=9.1", stub.Last.RequestUri.Query, StringComparison.Ordinal);
         Assert.Equal(("N42", "Enoteca", "Milano", "IT", "wine"), (venues[0].OsmId, venues[0].Name, venues[0].City, venues[0].CountryCode, venues[0].Kind));
+    }
+
+    [Fact]
+    public async Task Events_Get_EscapesTheViewer_AndReadsTheBodyAsTheServiceWritesIt()
+    {
+        var stub = new StubHandler("""{"id":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","organizerId":"o","title":"Festa","description":null,"startsAt":"2027-03-01T19:00:00+00:00","endsAt":null,"visibility":"Private","city":{"osmId":"R1","name":"Milano","countryCode":"IT"},"place":{"id":"N1","name":"Enoteca","city":"Milano","countryCode":"IT","latitude":45.1,"longitude":9.2},"options":{"answers":true,"guestListVisible":false,"guestsCanInvite":true,"groupChat":false},"sourceUrl":null,"photos":[{"photoId":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","position":0,"width":10,"height":20}],"counts":{"going":1,"maybe":2,"notGoing":3,"invited":4,"comments":5},"viewerAnswer":"Maybe","viewerInvitedBy":"o","viewerCanInvite":true,"viewerCanSeeGuests":false,"createdAt":"2026-12-01T09:00:00+00:00"}""");
+        var client = new EventsClient(new HttpClient(stub) { BaseAddress = new Uri("http://events/") });
+        var id = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
+
+        var item = await client.GetAsync(id, "a b", Ct);
+
+        Assert.Equal("/internal/events/events/6d6fefc5-cb95-5cce-957b-968bf463f6ab?viewerId=a%20b", stub.Last!.RequestUri!.PathAndQuery);
+        Assert.Equal(("Private", "R1", "N1", true, "Maybe"), (item.Visibility, item.City.OsmId, item.Place!.Id, item.Options.GuestsCanInvite, item.ViewerAnswer));
+        Assert.Equal(new EventCountsDto(1, 2, 3, 4, 5), item.Counts);
+        Assert.Equal(new EventPhotoDto(id, 0, 10, 20), item.Photos[0]);
+    }
+
+    [Fact]
+    public async Task Events_Search_PassesTheFiltersAndTheCursor()
+    {
+        var stub = new StubHandler("""{"items":[],"next":null}""");
+        var client = new EventsClient(new HttpClient(stub) { BaseAddress = new Uri("http://events/") });
+        var id = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
+
+        await client.SearchAsync("v", new EventSearchQuery("IT", "R 1", new DateOnly(2027, 3, 1), null, new DateTimeOffset(2027, 3, 1, 19, 0, 0, TimeSpan.Zero), id, 10), Ct);
+
+        Assert.Equal("/internal/events/events?viewerId=v&countryCode=IT&cityOsmId=R%201&from=2027-03-01&afterAt=2027-03-01T19%3A00%3A00.0000000%2B00%3A00&afterId=6d6fefc5-cb95-5cce-957b-968bf463f6ab&limit=10", stub.Last!.RequestUri!.PathAndQuery);
+    }
+
+    [Fact]
+    public async Task Events_Invite_PostsTheInviter_AndAnswer_UsesPut()
+    {
+        var stub = new StubHandler("""{"created":true}""");
+        var client = new EventsClient(new HttpClient(stub) { BaseAddress = new Uri("http://events/") });
+        var id = Guid.Parse("6d6fefc5-cb95-5cce-957b-968bf463f6ab");
+
+        var invited = await client.InviteAsync(id, "a/b", new InviteDto("c", "Forward"), Ct);
+
+        Assert.Equal("/internal/events/events/6d6fefc5-cb95-5cce-957b-968bf463f6ab/invitations?userId=a%2Fb", stub.Last!.RequestUri!.PathAndQuery);
+        Assert.Contains("\"source\":\"Forward\"", stub.LastBody, StringComparison.Ordinal);
+        Assert.True(invited.Created);
+    }
+
+    [Fact]
+    public async Task OpenGraph_ReadsTheTags_InEitherAttributeOrder_AndDecodesThem()
+    {
+        var html = """<html><head><meta content="Festa &amp; vino" property="og:title"><meta property='og:description' content='Sabato'><meta name="og:image" content="https://x.cdninstagram.com/a.jpg"></head></html>""";
+        var stub = new StubHandler(html, mediaType: "text/html");
+        var client = new OpenGraphClient(new HttpClient(stub), NullLogger<OpenGraphClient>.Instance);
+
+        var page = await client.ReadPageAsync(new Uri("https://www.instagram.com/p/x/"), new HostAllowList(["instagram.com"]), 1024 * 1024, Ct);
+
+        Assert.Equal(new ImportedPage("Festa & vino", "Sabato", "https://x.cdninstagram.com/a.jpg"), page);
+    }
+
+    [Fact]
+    public async Task OpenGraph_RedirectToAnotherHost_IsNotFollowed()
+    {
+        var stub = new RedirectHandler(new Uri("http://169.254.169.254/latest/meta-data/"));
+        var client = new OpenGraphClient(new HttpClient(stub), NullLogger<OpenGraphClient>.Instance);
+
+        var page = await client.ReadPageAsync(new Uri("https://www.instagram.com/p/x/"), new HostAllowList(["instagram.com"]), 1024 * 1024, Ct);
+
+        Assert.Null(page);
+        Assert.Equal(1, stub.Calls);
+    }
+
+    [Fact]
+    public async Task OpenGraph_PageOverTheLimit_IsNotRead()
+    {
+        var stub = new StubHandler(new string('x', 5000), mediaType: "text/html");
+        var client = new OpenGraphClient(new HttpClient(stub), NullLogger<OpenGraphClient>.Instance);
+
+        var page = await client.ReadPageAsync(new Uri("https://www.instagram.com/p/x/"), new HostAllowList(["instagram.com"]), 1000, Ct);
+
+        Assert.Null(page);
+    }
+
+    [Theory]
+    [InlineData("8.8.8.8", true)]
+    [InlineData("2a03:2880:f12f:83:face:b00c:0:25de", true)]
+    [InlineData("127.0.0.1", false)]
+    [InlineData("10.42.0.5", false)]
+    [InlineData("172.20.1.1", false)]
+    [InlineData("192.168.1.1", false)]
+    [InlineData("169.254.169.254", false)]
+    [InlineData("100.64.0.1", false)]
+    [InlineData("0.0.0.0", false)]
+    [InlineData("::1", false)]
+    [InlineData("fd00::1", false)]
+    [InlineData("fe80::1", false)]
+    [InlineData("::ffff:10.0.0.1", false)]
+    public void PublicAddress_RefusesPrivateRanges(string address, bool expected)
+    {
+        Assert.Equal(expected, PublicAddressConnector.IsPublic(IPAddress.Parse(address)));
+    }
+
+    [Theory]
+    [InlineData("https://www.instagram.com/p/x", true)]
+    [InlineData("https://instagram.com/p/x", true)]
+    [InlineData("http://www.instagram.com/p/x", false)]
+    [InlineData("https://www.instagram.com:8443/p/x", false)]
+    [InlineData("https://instagram.com.evil.com/p/x", false)]
+    [InlineData("https://notinstagram.com/p/x", false)]
+    public void HostAllowList_AcceptsOnlyHttpsHostsAndSubdomains(string url, bool expected)
+    {
+        Assert.Equal(expected, new HostAllowList(["instagram.com"]).Allows(new Uri(url)));
+    }
+
+    private sealed class RedirectHandler(Uri location) : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Calls++;
+            var response = new HttpResponseMessage(HttpStatusCode.Found);
+            response.Headers.Location = location;
+            return Task.FromResult(response);
+        }
     }
 
     private sealed class StubHandler(string body, HttpStatusCode status = HttpStatusCode.OK, string mediaType = "application/json") : HttpMessageHandler

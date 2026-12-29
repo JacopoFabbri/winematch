@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { Page, PoolPage, PoolSettings, Profile, ReceivedLike, SavePoolSettingsRequest } from '../../core/api/api.models';
 import { PoolApi } from '../../core/api/pool.api';
 import { ProfilesApi } from '../../core/api/profiles.api';
-import { testCard, testProfile } from '../../core/test-data';
+import { testCard, testEvent, testProfile } from '../../core/test-data';
 import { Pool } from './pool';
 
 const SETTINGS: PoolSettings = {
@@ -21,14 +21,16 @@ class FakePoolApi {
   pages: PoolPage[] = [];
   readonly liked: string[] = [];
   readonly seen: string[] = [];
+  readonly seenEvents: string[] = [];
   calls = 0;
 
   next(): Promise<PoolPage> {
     this.calls++;
     return Promise.resolve(this.pages.shift() ?? { items: [] });
   }
-  markSeen(userIds: readonly string[]): Promise<void> {
+  markSeen(userIds: readonly string[], eventIds: readonly string[] = []): Promise<void> {
     this.seen.push(...userIds);
+    this.seenEvents.push(...eventIds);
     return Promise.resolve();
   }
   like(userId: string): Promise<void> {
@@ -76,6 +78,21 @@ function textOf(fixture: { nativeElement: unknown }): string {
 type Swipeable = { onSwiped(direction: 'left' | 'right'): Promise<void> };
 
 describe('Pool', () => {
+  it('shows an event card among the profiles, and either swipe marks the event seen without a like', async () => {
+    const pool = new FakePoolApi();
+    pool.pages = [{ items: [{ profile: null, top: [], affinity: 40, kind: 'Event', event: testEvent('e1') }, testCard('a')] }];
+    const fixture = await create(pool);
+
+    expect(textOf(fixture)).toContain('Event e1');
+    expect(textOf(fixture)).toContain('Un evento vicino a te');
+    await (fixture.componentInstance as unknown as Swipeable).onSwiped('right');
+    fixture.detectChanges();
+
+    expect(pool.seenEvents).toEqual(['e1']);
+    expect(pool.liked).toEqual([]);
+    expect(textOf(fixture)).toContain('User a');
+  });
+
   it('shows the first card and the filters in use', async () => {
     const pool = new FakePoolApi();
     pool.pages = [{ items: [testCard('a'), testCard('b', 'Different')] }];

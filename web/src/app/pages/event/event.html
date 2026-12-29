@@ -1,0 +1,105 @@
+<ui-page width="narrow">
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+
+  @if (loading()) {
+    <ui-skeleton height="20rem" />
+  } @else if (event(); as e) {
+    <app-event-card [event]="e" [linked]="false">
+      @if (otherPhotos().length) {
+        <div class="photos">
+          @for (p of otherPhotos(); track p.id) {
+            <a uiImageTile [href]="p.url" target="_blank" rel="noopener" [src]="p.url" alt="" [width]="p.width" [height]="p.height"></a>
+          }
+        </div>
+      }
+      @if (e.description) {
+        <p class="description">{{ e.description }}</p>
+      }
+      @if (e.sourceUrl) {
+        <small><a [href]="e.sourceUrl" target="_blank" rel="noopener noreferrer" i18n>Post originale</a></small>
+      }
+      @if (inviterLabel(e); as by) {
+        <small>{{ by }}</small>
+      }
+
+      @if (e.options.answers) {
+        <div class="answers" role="group" i18n-aria-label aria-label="La tua risposta">
+          @for (a of answers; track a) {
+            <button
+              uiButton
+              type="button"
+              size="sm"
+              [variant]="e.viewerAnswer === a ? 'primary' : 'secondary'"
+              [attr.aria-pressed]="e.viewerAnswer === a"
+              [disabled]="busy()"
+              (click)="answer(a)"
+            >
+              {{ answerLabel(a) }} ({{ countOf(e, a) }})
+            </button>
+          }
+        </div>
+      }
+
+      <div class="actions">
+        @if (e.canInvite) {
+          <button uiButton type="button" variant="secondary" size="sm" (click)="forwarding.set(true)" i18n>Invita qualcuno</button>
+        }
+        @if (e.isOrganizer) {
+          <a uiButton variant="ghost" size="sm" [routerLink]="['/events', e.id, 'edit']" i18n>Modifica</a>
+          <button uiButton type="button" variant="danger" size="sm" [disabled]="busy()" (click)="deleteEvent()" i18n>Elimina evento</button>
+        }
+      </div>
+    </app-event-card>
+
+    @if (guests(); as list) {
+      <ui-card>
+        <section class="guests" i18n-aria-label aria-label="Invitati">
+          <h2 i18n>Invitati</h2>
+          @for (g of list; track g.user.userId) {
+            <div class="guest">
+              <a [routerLink]="['/profile', g.user.userId]">{{ guestName(g) }}</a>
+              @if (g.answer) {
+                <ui-chip tone="soft" size="sm">{{ answerLabel(g.answer) }}</ui-chip>
+              }
+            </div>
+          } @empty {
+            <p i18n>Ancora nessun invitato.</p>
+          }
+        </section>
+      </ui-card>
+    }
+
+    <ui-card>
+      <section class="comments" i18n-aria-label aria-label="Commenti">
+        @for (c of comments(); track c.id) {
+          <div class="comment">
+            <div class="body">
+              <a [routerLink]="['/profile', c.author.userId]">{{ nameOf(c) }}</a>
+              <small>{{ dateOf(c) }}</small>
+              <p>{{ c.text }}</p>
+            </div>
+            @if (c.canDelete) {
+              <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="deleteComment(c)" i18n>Elimina</button>
+            }
+          </div>
+        } @empty {
+          <p i18n>Ancora nessun commento.</p>
+        }
+        @if (hasMore()) {
+          <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="loadMore()" i18n>Commenti precedenti</button>
+        }
+
+        <form class="new" (ngSubmit)="comment()">
+          <ui-field i18n-label label="Il tuo commento">
+            <textarea uiInput name="text" rows="2" [maxlength]="maxComment" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
+          </ui-field>
+          <button uiButton type="submit" variant="primary" size="sm" [disabled]="busy() || !text().trim()" i18n>Commenta</button>
+        </form>
+      </section>
+    </ui-card>
+
+    <app-forward-dialog [(open)]="forwarding" [eventId]="e.id" (forwarded)="onForwarded()" />
+  }
+</ui-page>

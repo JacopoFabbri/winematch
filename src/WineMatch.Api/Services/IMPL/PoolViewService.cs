@@ -2,9 +2,11 @@ using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Mappers.INT;
 using WineMatch.Api.Models.Catalog;
 using WineMatch.Api.Models.Discovery;
+using WineMatch.Api.Models.Events;
 using WineMatch.Api.Models.Profiles;
 using WineMatch.Api.Models.V1;
 using WineMatch.Api.Services.INT;
+using WineMatch.Api.SubServices.INT;
 
 namespace WineMatch.Api.Services.IMPL;
 
@@ -16,18 +18,37 @@ public sealed class PoolViewService : IPoolViewService
     /// <summary>The batch limit of the Catalog.</summary>
     private const int CatalogBatchSize = 100;
 
+    /// <summary>About one card in ten is an event: the events are picked among this many upcoming ones.</summary>
+    private const int EventCandidates = 20;
+    private const int CardsPerEvent = 10;
+    private const string EventKind = "Event";
+
     private readonly IDiscoveryClient _discovery;
     private readonly IProfilesClient _profiles;
     private readonly ICatalogClient _catalog;
+    private readonly IEventsClient _events;
+    private readonly IDisplayNameSubService _names;
     private readonly IV1Mapper _mapper;
+    private readonly IEventsV1Mapper _eventMapper;
     private readonly TimeProvider _time;
 
-    public PoolViewService(IDiscoveryClient discovery, IProfilesClient profiles, ICatalogClient catalog, IV1Mapper mapper, TimeProvider time)
+    public PoolViewService(
+        IDiscoveryClient discovery,
+        IProfilesClient profiles,
+        ICatalogClient catalog,
+        IEventsClient events,
+        IDisplayNameSubService names,
+        IV1Mapper mapper,
+        IEventsV1Mapper eventMapper,
+        TimeProvider time)
     {
         _discovery = discovery;
         _profiles = profiles;
         _catalog = catalog;
+        _events = events;
+        _names = names;
         _mapper = mapper;
+        _eventMapper = eventMapper;
         _time = time;
     }
 
@@ -48,7 +69,21 @@ public sealed class PoolViewService : IPoolViewService
             }
         }
 
+        await AddEventsAsync(userId, items, ct);
         return new PoolPageResult(items);
+    }
+
+    public async Task MarkSeenAsync(string userId, MarkSeenV1Request request, CancellationToken ct)
+    {
+        if (request.UserIds is { Count: > 0 } userIds)
+        {
+            await _discovery.MarkSeenAsync(userId, new MarkSeenDto(userIds), ct);
+        }
+
+        if (request.EventIds is { Count: > 0 } eventIds)
+        {
+            await _events.MarkPoolSeenAsync(userId, new MarkPoolEventsSeenDto(eventIds), ct);
+        }
     }
 
     public async Task<ReceivedLikePageResult> ListReceivedLikesAsync(string userId, int? page, int? pageSize, CancellationToken ct)
@@ -68,6 +103,53 @@ public sealed class PoolViewService : IPoolViewService
         }
 
         return new ReceivedLikePageResult(items, likes.Page, likes.PageSize, likes.Total);
+    }
+
+    /// <summary>
+    /// Upcoming public events of the pool's city or country, the ones whose organizer's taste is closest first, one
+    /// every <see cref="CardsPerEvent"/> cards (at least one when there are events), spread through the page.
+    /// </summary>
+    private async Task AddEventsAsync(string userId, List<PoolCardResult> items, CancellationToken ct)
+    {
+        var settings = await _discovery.GetSettingsAsync(userId, ct);
+        var candidates = await _events.ListForPoolAsync(userId, settings.CountryCode, settings.CityOsmId, EventCandidates, ct);
+        if (candidates.Count == 0)
+        {
+            return;
+        }
+
+        var organizers = candidates.Select(OrganizerOf).Distinct(StringComparer.Ordinal).ToList();
+        var affinities = (await _discovery.GetAffinitiesAsync(userId, new AffinityRequestDto(organizers), ct)).ToDictionary(AffinityUserIdOf, AffinityOf, StringComparer.Ordinal);
+        var wanted = Math.Max(1, (items.Count + (CardsPerEvent / 2)) / CardsPerEvent);
+        var picked = candidates.OrderByDescending(e => OrganizerAffinity(affinities, e)).Take(wanted).ToList();
+        var names = await _names.GetAsync(picked.Select(OrganizerOf).ToList(), ct);
+        var step = Math.Max(1, items.Count / picked.Count);
+        for (var i = picked.Count - 1; i >= 0; i--)
+        {
+            var item = picked[i];
+            var card = new PoolCardResult(null, [], OrganizerAffinity(affinities, item), EventKind, _eventMapper.ToEvent(item, names, userId));
+            items.Insert(Math.Min(items.Count, (i * step) + (step / 2)), card);
+        }
+    }
+
+    private static string OrganizerOf(EventDto item)
+    {
+        return item.OrganizerId;
+    }
+
+    private static string AffinityUserIdOf(UserAffinityDto affinity)
+    {
+        return affinity.UserId;
+    }
+
+    private static int AffinityOf(UserAffinityDto affinity)
+    {
+        return affinity.Affinity;
+    }
+
+    private static int OrganizerAffinity(Dictionary<string, int> affinities, EventDto item)
+    {
+        return affinities.GetValueOrDefault(item.OrganizerId);
     }
 
     private async Task<Dictionary<string, ProfileCardDto>> CardsAsync(List<string> userIds, CancellationToken ct)

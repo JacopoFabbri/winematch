@@ -1,0 +1,36 @@
+<ui-card>
+  <article class="event">
+    @if (photo(); as p) {
+      @if (linked()) {
+        <a uiImageTile [routerLink]="['/events', event().id]" [src]="p.url" [alt]="photoAlt()" [width]="p.width" [height]="p.height"></a>
+      } @else {
+        <ui-cover [src]="p.url" [alt]="photoAlt()" [ratio]="p.width + ' / ' + p.height" />
+      }
+    }
+
+    <div class="head">
+      @if (linked()) {
+        <a class="title" [routerLink]="['/events', event().id]">{{ event().title }}</a>
+      } @else {
+        <h1 class="title">{{ event().title }}</h1>
+      }
+      <small>{{ when() }}</small>
+      <small><span aria-hidden="true">📍</span> {{ where() }}</small>
+    </div>
+
+    <div class="chips">
+      @if (event().visibility === 'Private') {
+        <ui-chip tone="neutral" size="sm" i18n>Privato</ui-chip>
+      }
+      @if (event().options.answers) {
+        <ui-chip tone="soft" size="sm">{{ going() }}</ui-chip>
+      }
+      @if (answer(); as a) {
+        <ui-chip tone="accent" size="sm">{{ a }}</ui-chip>
+      }
+      <small i18n>Organizza {{ organizer() }}</small>
+    </div>
+
+    <ng-content />
+  </article>
+</ui-card>

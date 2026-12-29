@@ -1,0 +1,70 @@
+.import,
+.stack {
+  display: grid;
+  gap: var(--ui-space-3);
+}
+
+.import {
+  justify-items: end;
+}
+
+.import ui-field {
+  justify-self: stretch;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--ui-space-3);
+}
+
+.chosen {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+
+.result {
+  text-align: start;
+}
+
+.options {
+  display: grid;
+  gap: var(--ui-space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.photos {
+  display: grid;
+  gap: var(--ui-space-2);
+}
+
+.photos p {
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--ui-space-2);
+}
+
+.photo {
+  display: grid;
+  gap: var(--ui-space-1);
+  justify-items: center;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -1,3 +1,4 @@
+import type { WineEvent } from './events.models';
 import type { FollowCounts, ProfilePhoto, Relation } from './social.models';
 
 /** Public v1 contracts of the gateway (WineMatch.Api/Models/V1). */
@@ -117,12 +118,15 @@ export interface TopDrink {
   readonly score: number;
 }
 
-export type PoolKind = 'Similar' | 'Different';
+export type PoolKind = 'Similar' | 'Different' | 'Event';
 
+/** A profile, or (kind "Event", about one card in ten) an upcoming public event near the user. */
 export interface PoolCard {
-  readonly profile: Profile;
+  /** Null on an event card. */
+  readonly profile: Profile | null;
+  readonly event?: WineEvent | null;
   readonly top: readonly TopDrink[];
-  /** Cosine of the two taste cards, 0-100. */
+  /** Cosine of the two taste cards (of the organizer's, on an event card), 0-100. */
   readonly affinity: number;
   readonly kind: PoolKind;
 }

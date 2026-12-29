@@ -1,7 +1,7 @@
 namespace WineMatch.Notifications.Models;
 
 /// <summary>Something to tell a user, built from an event.</summary>
-public sealed record NotifyRequest(string UserId, NotificationType Type, string ActorId, Guid? ConversationId, Guid? PostId)
+public sealed record NotifyRequest(string UserId, NotificationType Type, string ActorId, Guid? ConversationId, Guid? PostId, Guid? EventId = null)
 {
     /// <summary>
     /// One notification per subject: a person (like, follow request), a chat, a post (tag) or a person on a post (its
@@ -16,6 +16,8 @@ public sealed record NotifyRequest(string UserId, NotificationType Type, string 
                 NotificationType.LikeReceived or NotificationType.FollowRequested => $"{Type}:{ActorId}",
                 NotificationType.PostTagged => $"{Type}:{PostId}",
                 NotificationType.PostCommented or NotificationType.PostLiked => $"{Type}:{PostId}:{ActorId}",
+                NotificationType.EventInvited => $"{Type}:{EventId}",
+                NotificationType.EventAnswered or NotificationType.EventCommented => $"{Type}:{EventId}:{ActorId}",
                 _ => $"{Type}:{ConversationId}",
             };
         }
@@ -31,6 +33,7 @@ public sealed record NotifyRequest(string UserId, NotificationType Type, string 
                 NotificationType.LikeReceived => "/likes",
                 NotificationType.FollowRequested => "/follows/requests",
                 NotificationType.PostTagged or NotificationType.PostCommented or NotificationType.PostLiked => $"/posts/{PostId}",
+                NotificationType.EventInvited or NotificationType.EventAnswered or NotificationType.EventCommented => $"/events/{EventId}",
                 _ => $"/chats/{ConversationId}",
             };
         }
@@ -69,5 +72,20 @@ public sealed record NotifyRequest(string UserId, NotificationType Type, string 
     public static NotifyRequest PostLiked(string userId, string likerId, Guid postId)
     {
         return new NotifyRequest(userId, NotificationType.PostLiked, likerId, null, postId);
+    }
+
+    public static NotifyRequest EventInvited(string userId, string inviterId, Guid eventId)
+    {
+        return new NotifyRequest(userId, NotificationType.EventInvited, inviterId, null, null, eventId);
+    }
+
+    public static NotifyRequest EventAnswered(string organizerId, string guestId, Guid eventId)
+    {
+        return new NotifyRequest(organizerId, NotificationType.EventAnswered, guestId, null, null, eventId);
+    }
+
+    public static NotifyRequest EventCommented(string organizerId, string commenterId, Guid eventId)
+    {
+        return new NotifyRequest(organizerId, NotificationType.EventCommented, commenterId, null, null, eventId);
     }
 }

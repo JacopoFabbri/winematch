@@ -94,6 +94,29 @@ public sealed class ChatApiTests : IClassFixture<ChatFactory>
     }
 
     [Fact]
+    public async Task EventInvite_StartsATemporaryChat_TellsTheRecipientOnce_AndOnlyAWrittenReplyMakesItPermanent()
+    {
+        var (anna, bruno) = Users();
+        var eventId = Guid.NewGuid();
+        var annaDevice = await anna.RegisterDeviceAsync();
+        var brunoDevice = await bruno.RegisterDeviceAsync();
+
+        var invited = await InviteOkAsync(anna, bruno.UserId, eventId);
+        var again = await InviteOkAsync(anna, bruno.UserId, eventId);
+        await anna.SendOkAsync(invited.Conversation.Id, Application(annaDevice, 0));
+        var seenByBruno = Assert.Single((await bruno.ListAsync())!.Items);
+        var reply = await bruno.SendOkAsync(invited.Conversation.Id, Application(brunoDevice, 0));
+
+        Assert.Equal("Temporary", invited.Conversation.Status);
+        var attached = Assert.Single(again.Events);
+        Assert.Equal(eventId, attached.EventId);
+        Assert.Equal(anna.UserId, attached.SenderUserId);
+        Assert.Equal(invited.Conversation.Id, seenByBruno.Id);
+        Assert.Single(_factory.Publisher.OfType<ChatStarted>(), s => s.ConversationId == invited.Conversation.Id);
+        Assert.Equal("Permanent", reply.Conversation.Status);
+    }
+
+    [Fact]
     public async Task Commit_MovesTheEpoch_DeliversTheWelcome_AndAStaleCommitIsRefused()
     {
         var (anna, bruno) = Users();
@@ -314,6 +337,13 @@ public sealed class ChatApiTests : IClassFixture<ChatFactory>
         _factory.Profiles.Add(second);
         var http = _factory.CreateClient();
         return (new ChatApi(http, first), new ChatApi(http, second));
+    }
+
+    private static async Task<ConversationDetail> InviteOkAsync(ChatApi from, string toUserId, Guid eventId)
+    {
+        var response = await from.PostJsonAsync("conversations/event-invites", new SendEventInviteRequest(toUserId, eventId));
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<ConversationDetail>(Json.Options, Ct))!;
     }
 
     private static SendMessageRequest Application(DeviceView device, long epoch)

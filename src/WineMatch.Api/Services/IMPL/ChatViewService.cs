@@ -53,7 +53,8 @@ public sealed class ChatViewService : IChatViewService
     private async Task<ChatDetailResult> DetailAsync(ConversationDetailDto detail, CancellationToken ct)
     {
         var names = await _names.GetAsync(detail.Conversation.Participants.Select(UserIdOf).ToList(), ct);
-        return new ChatDetailResult(_mapper.ToChat(detail.Conversation, names), detail.Devices.Select(_mapper.ToDevice).ToList());
+        var events = (detail.Events ?? []).Select(_mapper.ToEvent).ToList();
+        return new ChatDetailResult(_mapper.ToChat(detail.Conversation, names), detail.Devices.Select(_mapper.ToDevice).ToList(), events);
     }
 
     private static IReadOnlyList<ParticipantDto> ParticipantsOf(ConversationDto conversation)

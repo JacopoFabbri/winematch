@@ -48,6 +48,11 @@ public sealed class ChatClient : DownstreamClient, IChatClient
         return DeleteAsync(Device(userId, deviceId) + "/welcomes/" + welcomeId, ct);
     }
 
+    public Task<ConversationDetailDto> SendEventInviteAsync(string userId, SendEventInviteDto request, CancellationToken ct)
+    {
+        return PostAsync<SendEventInviteDto, ConversationDetailDto>(Conversations(userId) + "/event-invites", request, ct);
+    }
+
     public Task<ConversationDetailDto> StartAsync(string userId, StartConversationDto request, CancellationToken ct)
     {
         return PostAsync<StartConversationDto, ConversationDetailDto>(Conversations(userId), request, ct);

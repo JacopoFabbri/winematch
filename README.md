@@ -16,6 +16,7 @@ follower ed eventi. Piano e stato: [docs/PIANO.md](docs/PIANO.md). Codici d'erro
 | `src/WineMatch.Chat` | Chat (schema `chat`): chat temporanee e definitive, dispositivi e chiavi MLS, messaggi cifrati, scadenza a 30 giorni |
 | `src/WineMatch.Notifications` | Notifiche (schema `notifications`): campanella, push del browser (Web Push/VAPID), email, preferenze |
 | `src/WineMatch.Social` | Post di assaggio (schema `social`): foto, voto, annata, locale OSM, tag dei reciproci, like, commenti, feed |
+| `src/WineMatch.Events` | Eventi (schema `events`): foto, date, città e luogo OSM, pubblici/privati, opzioni dell'organizzatore, inviti, risposte, commenti, eventi della pool |
 | `src/WineMatch.Infra` | Codice condiviso con dipendenze pesanti: storage dei file (cartella locale o S3), riduzione delle immagini (SkiaSharp → WebP) |
 | `web` | Sito Angular con `@jacopofabbri/ui-kit`, in 5 lingue (it, en, fr, de, es) |
 | `deploy` | Immagine del sito (Caddy) |
@@ -50,6 +51,9 @@ dotnet run
 - Foto del profilo e dei post: le riceve il gateway, le riduce in WebP e le salva nella stessa cartella delle foto delle
   chat (`profile-photos/`, `post-photos/`); Profiles e Social salvano solo id e misure. All'avvio il gateway crea
   foto segnaposto e post d'esempio per `prova` e `prova2` (che si seguono a vicenda).
+- Eventi: anche le loro foto le riceve il gateway (`event-photos/`); Events salva solo id e misure. L'import da un link
+  legge solo l'anteprima Open Graph di Instagram e Facebook, mai indirizzi privati. Il seed crea un evento pubblico di
+  `prova` e uno privato di `prova2`, ognuno con l'altro tra gli invitati (in "Inviti ricevuti").
 
 Test: `dotnet test --solution WineMatch.slnx` e, in `web`, `npx ng test --watch=false`.
 

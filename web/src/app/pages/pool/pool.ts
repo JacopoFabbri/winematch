@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { UiAlert, UiButton, UiCard, UiEmptyState, UiPage, UiPageHeader, UiSkeleton, UiSwipeDeck, UiSwipeDirection, UiSwipeStamp } from '@jacopofabbri/ui-kit';
+import { EventCard } from '../../components/event-card/event-card';
+import { EventPickerDialog } from '../../components/event-picker-dialog/event-picker-dialog';
 import { PoolFiltersDialog } from '../../components/pool-filters-dialog/pool-filters-dialog';
 import { ProfileCard } from '../../components/profile-card/profile-card';
 import { MIN_DRINKS_TO_APPEAR, PoolCard, PoolSettings } from '../../core/api/api.models';
@@ -22,11 +24,12 @@ const NEXT: UiSwipeDirection = 'left';
 
 /**
  * The pool: one card at a time, mixed similar and different tastes. Right (or "Mi piace") likes the taste card,
- * left (or "Avanti") goes on; either way the card never comes back.
+ * left (or "Avanti") goes on; either way the card never comes back. About one card in ten is an event near the user:
+ * either direction goes on, "Apri" opens it. "Invita a un evento" sends one of the user's events in a chat.
  */
 @Component({
   selector: 'app-pool',
-  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiAlert, UiEmptyState, UiSkeleton, UiSwipeDeck, ProfileCard, PoolFiltersDialog],
+  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiAlert, UiEmptyState, UiSkeleton, UiSwipeDeck, ProfileCard, EventCard, PoolFiltersDialog, EventPickerDialog],
   templateUrl: './pool.html',
   styleUrl: './pool.scss',
 })
@@ -52,9 +55,13 @@ export class Pool implements OnInit {
   protected readonly exhausted = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly filtersOpen = signal(false);
+  /** The person of the card being invited to an event. */
+  protected readonly inviting = signal<string | null>(null);
 
   protected readonly current = computed(() => this.queue()[0] ?? null);
   protected readonly next = computed(() => this.queue()[1] ?? null);
+  protected readonly nextEvent = computed(() => this.next()?.event ?? null);
+  protected readonly nextProfile = computed(() => (this.next()?.profile ? this.next() : null));
   protected readonly hidden = computed(() => {
     const drinks = this.myDrinks();
     return drinks !== null && drinks < MIN_DRINKS_TO_APPEAR;
@@ -89,7 +96,18 @@ export class Pool implements OnInit {
   }
 
   protected kindLabel(card: PoolCard): string {
-    return card.kind === 'Similar' ? $localize`:@@pool.similar:Simile a te` : $localize`:@@pool.different:Qualcosa di diverso`;
+    switch (card.kind) {
+      case 'Similar':
+        return $localize`:@@pool.similar:Simile a te`;
+      case 'Different':
+        return $localize`:@@pool.different:Qualcosa di diverso`;
+      case 'Event':
+        return $localize`:@@pool.event:Un evento vicino a te`;
+    }
+  }
+
+  protected async onInviteSent(chatId: string): Promise<void> {
+    await this.router.navigate(['/chats', chatId]);
   }
 
   protected fling(direction: UiSwipeDirection): void {
@@ -105,9 +123,11 @@ export class Pool implements OnInit {
     this.queue.update((list) => list.slice(1));
     this.error.set(null);
     try {
-      if (direction === LIKE) {
+      if (card.event) {
+        await this.pool.markSeen([], [card.event.id]);
+      } else if (card.profile && direction === LIKE) {
         await this.pool.like(card.profile.userId);
-      } else {
+      } else if (card.profile) {
         await this.pool.markSeen([card.profile.userId]);
       }
     } catch (error) {
@@ -133,8 +153,8 @@ export class Pool implements OnInit {
     this.fetching.set(true);
     try {
       const page = await this.pool.next(PAGE_SIZE);
-      const queued = new Set(this.queue().map((c) => c.profile.userId));
-      const fresh = page.items.filter((c) => !queued.has(c.profile.userId));
+      const queued = new Set(this.queue().map(keyOf));
+      const fresh = page.items.filter((c) => !queued.has(keyOf(c)));
       this.queue.update((list) => [...list, ...fresh]);
       this.exhausted.set(page.items.length < PAGE_SIZE);
     } catch (error) {
@@ -153,4 +173,9 @@ export class Pool implements OnInit {
       this.error.set(errorMessageOf(error));
     }
   }
+}
+
+/** The same profile or event is queued once. */
+function keyOf(card: PoolCard): string {
+  return card.event ? `event:${card.event.id}` : `user:${card.profile?.userId}`;
 }

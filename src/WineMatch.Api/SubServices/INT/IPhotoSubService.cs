@@ -13,6 +13,8 @@ public interface IPhotoSubService
     Task<StoredPhoto> StoreProfilePhotoAsync(Guid photoId, byte[] content, CancellationToken ct);
 
     /// <summary>Full only. Throws PHOTO_INVALID (400) or STORAGE_UNAVAILABLE (503).</summary>
+    Task<StoredPhoto> StoreEventPhotoAsync(Guid eventId, Guid photoId, byte[] content, CancellationToken ct);
+
     Task<StoredPhoto> StorePostPhotoAsync(Guid postId, byte[] content, CancellationToken ct);
 
     /// <summary>Null when the file is not there. Throws STORAGE_UNAVAILABLE (503).</summary>

@@ -1,6 +1,6 @@
 # WineMatch — piano
 
-> **Stato (29/12/2026):** Passo 0 e fasi 1-5 completati. Fase 5: servizio Social (post, tag, like, commenti, feed), follow con approvazione e galleria di foto in Profiles, foto ridotte dal gateway (SkiaSharp, WebP) e servite con cache immutabile, ricerca dei locali OSM, quattro notifiche nuove, seed di foto segnaposto e post per Prova e Prova2. Prossima: fase 6 (eventi). Gli open point della fase 5 sono in fondo.
+> **Stato (29/12/2026):** Passo 0 e fasi 1-6 completati. Fase 6: servizio Events (eventi con foto, date, città e luogo OSM, pubblici/privati, opzioni dell'organizzatore, inviti, risposte, commenti), sezione Eventi con filtri, eventi nel profilo e nella pool (circa 1 card su 10), invito dalla pool in chat, "Inviti ricevuti", import dall'anteprima di Instagram/Facebook, tre notifiche nuove, eventi d'esempio per Prova e Prova2. Prossima: fase 7 (scansione etichette). Gli open point delle fasi 5 e 6 sono in fondo.
 >
 > **Cifratura delle chat (decisa con l'utente):** MLS (RFC 9420) con `ts-mls` (MIT, senza audit indipendente), suite `MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519`. Ogni browser è un dispositivo; la chat è un gruppo MLS dei dispositivi dei due partecipanti; il server ordina i commit per epoca e conserva solo testo cifrato. Limiti noti:
 > - **directory delle chiavi fidata:** le chiavi pubbliche dei dispositivi vengono dal server; un server disonesto potrebbe aggiungere un proprio dispositivo. Manca ancora la verifica delle chiavi tra persone (codice di sicurezza);
@@ -161,7 +161,15 @@ Comandi (come da skill `k3s-cluster` li esegue l'utente, uno alla volta con il c
    - Feed: post di chi segui, tuoi e in cui sei taggato, dal più recente, paginati con cursore (data, id).
    - "Aggiungi alla mia scheda" aggiunge la bevanda del post con il voto del post (70 se manca); se c'è già risponde `TASTE_ENTRY_EXISTS`.
    - Account di prova: follow reciproco tra Prova e Prova2, 2 foto segnaposto a testa (illustrazioni generate, mai persone) e 3 post d'esempio con tag, creati all'avvio in sviluppo e dall'endpoint admin in produzione (idempotente: id fissi).
-6. **Eventi**: creazione (foto, date, location opzionale), pubblici/privati, import da link, sezione Eventi, eventi nel profilo e nella pool, invito dalla pool, "Inviti ricevuti", risposte, opzioni dell'organizzatore, chat di gruppo.
+6. ✅ **Eventi**: creazione (foto, date, location opzionale), pubblici/privati, import da link, sezione Eventi, eventi nel profilo e nella pool, invito dalla pool, "Inviti ricevuti", risposte, opzioni dell'organizzatore, chat di gruppo (solo l'opzione, vedi open point).
+   - Servizio **Events** (schema `events`, porta 5187): eventi, foto (1-6, misure e posizione), inviti (chi ha invitato chi, da pool o da inoltro), risposte, commenti, eventi della pool già visti. Il gateway riceve le foto (multipart alla creazione, poi una alla volta), le riduce come quelle dei post e le salva in `event-photos/`; Events salva solo id e misure.
+   - Regole: titolo e almeno una foto obbligatori, città obbligatoria (il modulo parte da quella del profilo), luogo OSM facoltativo; inizio non più di 12 ore nel passato e al più 2 anni avanti, durata al più 31 giorni. Un evento privato lo vedono solo organizzatore e invitati; per gli altri risponde 404 (`EVENT_NOT_FOUND`).
+   - Chi invita: evento pubblico chiunque lo veda; privato l'organizzatore, più gli invitati se l'opzione è accesa (`EVENT_INVITE_FORBIDDEN`). Risposte solo con l'opzione accesa (`EVENT_ANSWERS_DISABLED`); la lista invitati la vede l'organizzatore e, con l'opzione, invitati e chi ha risposto.
+   - **Invito dalla pool:** il gateway controlla il profilo, registra l'invito in Events e lo manda in Chat (`conversation_events`), che apre la chat temporanea di 30 giorni come un primo messaggio (notifica "nuova chat" se è il primo contatto); rispondere all'evento non rende definitiva la chat, serve un messaggio scritto. **Inoltro:** l'evento arriva in "Inviti ricevuti" con una notifica, non in chat.
+   - **Pool:** eventi pubblici futuri della città (o del paese) dei filtri della pool, non organizzati da chi guarda e non ancora visti, ordinati per affinità con il gusto dell'organizzatore (Discovery), uno ogni 10 card circa (almeno uno se ce n'è). Scorrere la card in qualunque direzione la segna come vista.
+   - **Import:** solo link `https` di Instagram e Facebook; il gateway legge l'anteprima Open Graph (titolo, descrizione, immagine) seguendo i redirect a mano solo verso gli stessi siti, al più 1 MB di pagina e 5 MB di immagine, connettendosi solo a indirizzi pubblici (niente rete interna, cluster o metadati cloud). Se non legge nulla l'utente compila a mano.
+   - Notifiche nuove: invito ricevuto (solo inoltro: dalla pool c'è già la chat), risposta Partecipo/Forse a un tuo evento (ritirata se la risposta cambia), commento a un tuo evento; un evento cancellato toglie le sue notifiche.
+   - Account di prova: un evento pubblico di Prova (risposte e lista visibili) e uno privato di Prova2 (risposte, gli invitati possono invitare), ognuno con l'altro invitato; foto segnaposto. Idempotente con id fissi.
 7. **Scansione etichette**: upload foto, riconoscimento, match nel catalogo, conferma.
 8. **Sicurezza e legale**: verifica 18+, blocca/segnala, moderazione, cancellazione account, privacy policy.
 9. **Produzione**: `apps/winematch/` nel repo `k8s-lab-01` (Flux, SOPS, Ingress su `winematch.app.pacoaccess.com`), RabbitMQ nel cluster, database nel backup notturno su R2.
@@ -193,9 +201,22 @@ Default scelti, reversibili; da confermare con l'utente:
 - **liste follower/seguiti degli altri:** non sono esposte (solo i numeri); le proprie sì;
 - **ricerca dei locali:** usa l'istanza pubblica di Photon (komoot) come le città; in produzione va valutata un'istanza propria o un limite di richieste;
 - **cancellazione dei dati utente (fase 8):** Social e Profiles espongono già `DELETE internal/.../users/{id}/data`, ma manca l'orchestrazione nel gateway e la cancellazione dei file delle foto (profilo e post) dallo storage;
-- **commenti sugli eventi:** arriveranno con la fase 6;
 - **`ui-kit`:** la galleria usa `uiImageTile` in una griglia del layout; un componente "galleria con azioni" nella libreria la renderebbe riusabile;
 - **produzione (fase 9):** le foto del profilo e dei post vanno sullo stesso volume (con backup) delle foto delle chat; il servizio Social va aggiunto ai manifest.
+
+## Open point (lasciati aperti dopo la fase 6)
+
+Default scelti, reversibili; da confermare con l'utente:
+- **chat di gruppo dell'evento:** l'opzione si salva ma la chat non c'è ancora (sarà MLS come le altre); il modulo lo dice;
+- **invito dalla pool fuori da MLS:** l'evento allegato in chat è un riferimento in chiaro (id dell'evento, mittente, ora), mostrato sopra i messaggi e non conteggiato tra i non letti; rispondere si fa dalla pagina dell'evento;
+- **città obbligatoria:** serve per la sezione Eventi e la pool; il modulo propone quella del profilo;
+- **niente avatar negli eventi:** organizzatore, invitati e commenti mostrano solo il nome (l'avatar è una foto personale);
+- **"Inviti ricevuti"** mostra solo gli inoltri; gli inviti dalla pool stanno nella chat;
+- **inoltro solo a chi segui:** la scelta delle persone usa la lista dei seguiti; si può allargare (ricerca per nome) se serve;
+- **eventi d'esempio:** la data si fissa al primo avvio (2-3 settimane dopo), quindi invecchiano come quelli veri: per rinnovarli si cancellano e si rilancia il seed;
+- **cancellazione dei dati utente (fase 8):** Events espone già `DELETE internal/events/users/{id}/data` (restituisce anche le foto da cancellare), ma manca l'orchestrazione nel gateway;
+- **import:** Instagram e Facebook spesso rispondono solo a utenti autenticati: in quel caso l'import non trova nulla e si compila a mano. In produzione le richieste partono dall'IP del cluster;
+- **produzione (fase 9):** il servizio Events va aggiunto ai manifest; le foto degli eventi vanno sullo stesso volume (con backup) delle altre.
 
 ## Note da tenere presenti
 

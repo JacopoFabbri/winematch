@@ -41,6 +41,18 @@ public sealed class FakeDiscoveryClient : IDiscoveryClient
         }
     }
 
+    /// <summary>Every organizer has the same affinity: the order of the events is the one of Events.</summary>
+    public Task<IReadOnlyList<UserAffinityDto>> GetAffinitiesAsync(string userId, AffinityRequestDto request, CancellationToken ct)
+    {
+        var affinities = new List<UserAffinityDto>();
+        foreach (var id in request.UserIds)
+        {
+            affinities.Add(new UserAffinityDto(id, 50));
+        }
+
+        return Task.FromResult<IReadOnlyList<UserAffinityDto>>(affinities);
+    }
+
     public Task MarkSeenAsync(string userId, MarkSeenDto request, CancellationToken ct)
     {
         lock (_gate)

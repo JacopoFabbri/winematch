@@ -98,6 +98,27 @@ namespace WineMatch.Chat.Repositories.Migrations
                     b.ToTable("conversations", "chat");
                 });
 
+            modelBuilder.Entity("WineMatch.Chat.Models.ConversationEvent", b =>
+                {
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SenderUserId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ConversationId", "EventId");
+
+                    b.ToTable("conversation_events", "chat");
+                });
+
             modelBuilder.Entity("WineMatch.Chat.Models.Device", b =>
                 {
                     b.Property<Guid>("DeviceId")
@@ -274,6 +295,15 @@ namespace WineMatch.Chat.Repositories.Migrations
                 });
 
             modelBuilder.Entity("WineMatch.Chat.Models.ChatFile", b =>
+                {
+                    b.HasOne("WineMatch.Chat.Models.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WineMatch.Chat.Models.ConversationEvent", b =>
                 {
                     b.HasOne("WineMatch.Chat.Models.Conversation", null)
                         .WithMany()

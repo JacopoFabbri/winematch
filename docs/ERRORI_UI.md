@@ -46,6 +46,13 @@ Sorgente dei codici: `src/WineMatch.ServiceDefaults/Errors/ErrorCodes.cs`.
 | `POST_NOT_FOUND` | 404 | Post inesistente o non visibile (né autore, né taggato, né follower accettato) |
 | `POSTS_PRIVATE` | 403 | Lista dei post di un profilo che non si segue |
 | `COMMENT_NOT_FOUND` | 404 | Commento inesistente, o da cancellare senza esserne autore né proprietario del post |
+| `EVENT_NOT_FOUND` | 404 | Evento inesistente o non visibile (privato e non invitati), o da cambiare senza esserne l'organizzatore |
+| `EVENT_PHOTO_LIMIT_REACHED` | 409 | L'evento ha già 6 foto |
+| `EVENT_PHOTO_REQUIRED` | 409 | Si toglie l'ultima foto di un evento (ne serve almeno una) |
+| `EVENT_INVITE_FORBIDDEN` | 403 | Invito a un evento privato senza esserne l'organizzatore o un invitato con l'opzione "gli invitati possono invitare" |
+| `EVENT_ANSWERS_DISABLED` | 409 | Risposta a un evento in cui l'organizzatore non ha attivato le risposte |
+| `EVENT_GUESTS_PRIVATE` | 403 | Lista degli invitati chiesta da chi non è l'organizzatore, con l'opzione "lista visibile" spenta o senza invito |
+| `EVENT_IMPORT_HOST_NOT_ALLOWED` | 400 | Import da un link che non è di Instagram o Facebook |
 | `MESSAGE_PROCESSING_FAILED` | — | Solo nei log: un messaggio RabbitMQ è finito nella coda degli scartati (DLQ) dopo i tentativi |
 
 ## Errori per campo

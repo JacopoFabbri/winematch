@@ -20,5 +20,7 @@ public interface INotificationStoreSubService
 
     Task RemovePostAsync(Guid postId, CancellationToken ct);
 
+    Task RemoveEventAsync(Guid eventId, CancellationToken ct);
+
     Task<int> DeleteUserAsync(string userId, CancellationToken ct);
 }

@@ -23,6 +23,14 @@ public sealed class InMemoryCandidateRepository : ICandidateRepository
         }
     }
 
+    public Task<List<Candidate>> ListAsync(IReadOnlyList<string> userIds, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(userIds.Where(_candidates.ContainsKey).Select(id => _candidates[id]).ToList());
+        }
+    }
+
     public Task<bool> ExistsAsync(string userId, CancellationToken ct)
     {
         lock (_gate)

@@ -22,6 +22,9 @@ public interface IChatClient
     Task AcknowledgeWelcomeAsync(string userId, Guid deviceId, Guid welcomeId, CancellationToken ct);
 
     /// <summary>Throws <c>CHAT_SELF</c>, <c>PROFILE_NOT_FOUND</c>.</summary>
+    /// <summary>Starts the chat if needed and puts the event in it. Throws PROFILE_NOT_FOUND and CHAT_SELF.</summary>
+    Task<ConversationDetailDto> SendEventInviteAsync(string userId, SendEventInviteDto request, CancellationToken ct);
+
     Task<ConversationDetailDto> StartAsync(string userId, StartConversationDto request, CancellationToken ct);
 
     Task<ConversationPageDto> ListAsync(string userId, int? page, int? pageSize, CancellationToken ct);

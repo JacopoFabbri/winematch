@@ -20,6 +20,12 @@ public sealed class CandidateStoreSubService : ICandidateStoreSubService
         return _candidates.GetAsync(userId, ct);
     }
 
+    public async Task<IReadOnlyList<Candidate>> ListAsync(IReadOnlyList<string> userIds, CancellationToken ct)
+    {
+        var ids = userIds.Distinct(StringComparer.Ordinal).Take(AffinityRequest.MaxUsers).ToList();
+        return ids.Count == 0 ? [] : await _candidates.ListAsync(ids, ct);
+    }
+
     public async Task<Candidate> SaveAsync(ProfileSnapshot snapshot, TasteVector vector, CancellationToken ct)
     {
         var candidate = Candidate.From(snapshot, vector);

@@ -30,12 +30,12 @@ public sealed class PoolTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var page = await ReadAsync<PoolPageResult>(await SendAsync(HttpMethod.Get, "/api/v1/pool", viewer));
 
-        Assert.Equal([similar, different], page.Items.Select(i => i.Profile.UserId));
+        Assert.Equal([similar, different], page.Items.Select(i => i.Profile!.UserId));
         var first = page.Items[0];
         Assert.Equal((82, "Similar"), (first.Affinity, first.Kind));
         Assert.Equal("Barolo", Assert.Single(first.Top).Drink.Name);
-        Assert.Null(first.Profile.BirthDate);
-        Assert.Equal(1, first.Profile.Card.Wine);
+        Assert.Null(first.Profile!.BirthDate);
+        Assert.Equal(1, first.Profile!.Card.Wine);
         Assert.Equal("Different", page.Items[1].Kind);
     }
 

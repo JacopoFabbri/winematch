@@ -1,6 +1,7 @@
 using Microsoft.OpenApi;
 using Microsoft.Extensions.Options;
 using WineMatch.Api;
+using WineMatch.Api.Clients;
 using WineMatch.Api.Clients.IMPL;
 using WineMatch.Api.HostedServices;
 using WineMatch.Api.Clients.INT;
@@ -45,6 +46,10 @@ builder.Services.AddOptions<LiveEventsOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddOptions<TestAccountsOptions>().BindConfiguration(TestAccountsOptions.SectionName);
+builder.Services.AddOptions<EventImportOptions>()
+    .BindConfiguration(EventImportOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 builder.Services.AddOptions<PlaceSearchOptions>()
     .BindConfiguration(PlaceSearchOptions.SectionName)
     .ValidateDataAnnotations()
@@ -75,7 +80,13 @@ builder.Services.AddHttpClient<IDiscoveryClient, DiscoveryClient>(ConfigureDisco
 builder.Services.AddHttpClient<IChatClient, ChatClient>(ConfigureChatClient);
 builder.Services.AddHttpClient<INotificationsClient, NotificationsClient>(ConfigureNotificationsClient);
 builder.Services.AddHttpClient<ISocialClient, SocialClient>(ConfigureSocialClient);
+builder.Services.AddHttpClient<IEventsClient, EventsClient>(ConfigureEventsClient);
 builder.Services.AddHttpClient<IPlaceSearchClient, PhotonPlaceSearchClient>(ConfigurePlaceSearchClient);
+
+// Link previews (event import): public addresses only, redirects checked by hand, no service discovery.
+builder.Services.AddSingleton<PublicAddressConnector>();
+builder.Services.AddHttpClient<IOpenGraphClient, OpenGraphClient>(ConfigureOpenGraphClient)
+    .ConfigurePrimaryHttpMessageHandler(CreateOpenGraphHandler);
 
 // Mappers between internal models and the public v1 DTOs, and the flows over more than one service.
 builder.Services.AddSingleton<IV1Mapper, V1Mapper>();
@@ -98,6 +109,11 @@ builder.Services.AddScoped<IPhotoAccessSubService, PhotoAccessSubService>();
 builder.Services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
 builder.Services.AddScoped<IPostViewService, PostViewService>();
 builder.Services.AddScoped<ITestAccountSocialSeedSubService, TestAccountSocialSeedSubService>();
+builder.Services.AddScoped<ITestAccountEventSeedSubService, TestAccountEventSeedSubService>();
+builder.Services.AddSingleton<IEventsV1Mapper, EventsV1Mapper>();
+builder.Services.AddSingleton<IEventUploadReaderSubService, EventUploadReaderSubService>();
+builder.Services.AddScoped<IEventImportSubService, EventImportSubService>();
+builder.Services.AddScoped<IEventViewService, EventViewService>();
 
 // Hosted services: in development the photos and posts of the test accounts.
 builder.Services.AddHostedService<TestAccountSocialSeedHostedService>();
@@ -161,6 +177,25 @@ static void ConfigureNotificationsClient(IServiceProvider services, HttpClient c
 static void ConfigureSocialClient(IServiceProvider services, HttpClient client)
 {
     client.BaseAddress = new Uri(services.GetRequiredService<IOptions<ServicesOptions>>().Value.Social);
+}
+
+static void ConfigureEventsClient(IServiceProvider services, HttpClient client)
+{
+    client.BaseAddress = new Uri(services.GetRequiredService<IOptions<ServicesOptions>>().Value.Events);
+}
+
+static void ConfigureOpenGraphClient(IServiceProvider services, HttpClient client)
+{
+    client.Timeout = services.GetRequiredService<IOptions<EventImportOptions>>().Value.Timeout;
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("WineMatch/1.0 (link preview)");
+    client.DefaultRequestHeaders.Accept.ParseAdd("text/html,image/*;q=0.8");
+}
+
+/// <summary>No automatic redirects and no proxy: every hop is checked, every connection goes to a public address.</summary>
+static HttpMessageHandler CreateOpenGraphHandler(IServiceProvider services)
+{
+    var connector = services.GetRequiredService<PublicAddressConnector>();
+    return new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false, ConnectCallback = connector.ConnectAsync };
 }
 
 /// <summary>Photon asks clients to identify themselves: a generic product name, no contact data.</summary>

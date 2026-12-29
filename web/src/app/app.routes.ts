@@ -50,6 +50,36 @@ export const routes: Routes = [
   },
   { path: 'follows', redirectTo: 'follows/requests' },
   {
+    path: 'events',
+    loadComponent: () => import('./pages/events/events').then((m) => m.Events),
+    canActivate: [authGuard],
+    title: $localize`:@@title.events:Eventi · WineMatch`,
+  },
+  {
+    path: 'events/new',
+    loadComponent: () => import('./pages/event-edit/event-edit').then((m) => m.EventEdit),
+    canActivate: [authGuard],
+    title: $localize`:@@title.eventNew:Nuovo evento · WineMatch`,
+  },
+  {
+    path: 'events/invitations',
+    loadComponent: () => import('./pages/event-invitations/event-invitations').then((m) => m.EventInvitations),
+    canActivate: [authGuard],
+    title: $localize`:@@title.eventInvitations:Inviti ricevuti · WineMatch`,
+  },
+  {
+    path: 'events/:eventId',
+    loadComponent: () => import('./pages/event/event').then((m) => m.EventDetail),
+    canActivate: [authGuard],
+    title: $localize`:@@title.event:Evento · WineMatch`,
+  },
+  {
+    path: 'events/:eventId/edit',
+    loadComponent: () => import('./pages/event-edit/event-edit').then((m) => m.EventEdit),
+    canActivate: [authGuard],
+    title: $localize`:@@title.eventEdit:Modifica evento · WineMatch`,
+  },
+  {
     path: 'pool',
     loadComponent: () => import('./pages/pool/pool').then((m) => m.Pool),
     canActivate: [authGuard],

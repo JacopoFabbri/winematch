@@ -19,6 +19,12 @@ public sealed class PostgresCandidateRepository : ICandidateRepository
         return _db.Candidates.AsNoTracking().FirstOrDefaultAsync(c => c.UserId == userId, ct);
     }
 
+    public Task<List<Candidate>> ListAsync(IReadOnlyList<string> userIds, CancellationToken ct)
+    {
+        var ids = userIds.ToArray();
+        return _db.Candidates.AsNoTracking().Where(c => ids.Contains(c.UserId)).ToListAsync(ct);
+    }
+
     public Task<bool> ExistsAsync(string userId, CancellationToken ct)
     {
         return _db.Candidates.AsNoTracking().AnyAsync(c => c.UserId == userId, ct);

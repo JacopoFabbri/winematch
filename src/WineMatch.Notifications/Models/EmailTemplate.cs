@@ -43,6 +43,21 @@ public sealed record EmailTemplate(string Subject, string Body, string Footer, s
         [("es", NotificationType.PostTagged)] = ("{name} te ha etiquetado en una publicación", "{name} te ha etiquetado en una cata.\n\nVer la publicación: {link}"),
         [("es", NotificationType.PostCommented)] = ("{name} ha comentado tu publicación", "{name} ha comentado una de tus catas.\n\nLeer el comentario: {link}"),
         [("es", NotificationType.PostLiked)] = ("A {name} le gusta tu publicación", "{name} ha dado me gusta a una de tus catas.\n\nVer la publicación: {link}"),
+        [("it", NotificationType.EventInvited)] = ("{name} ti ha invitato a un evento", "{name} ti ha girato un evento su WineMatch.\n\nGuarda l'invito: {link}"),
+        [("it", NotificationType.EventAnswered)] = ("{name} ha risposto al tuo evento", "{name} ha risposto al tuo evento.\n\nGuarda chi partecipa: {link}"),
+        [("it", NotificationType.EventCommented)] = ("{name} ha commentato il tuo evento", "{name} ha commentato un tuo evento.\n\nLeggi il commento: {link}"),
+        [("en", NotificationType.EventInvited)] = ("{name} invited you to an event", "{name} forwarded you an event on WineMatch.\n\nSee the invitation: {link}"),
+        [("en", NotificationType.EventAnswered)] = ("{name} answered your event", "{name} answered your event.\n\nSee who is coming: {link}"),
+        [("en", NotificationType.EventCommented)] = ("{name} commented your event", "{name} commented one of your events.\n\nRead the comment: {link}"),
+        [("fr", NotificationType.EventInvited)] = ("{name} t'a invité à un événement", "{name} t'a transféré un événement sur WineMatch.\n\nVoir l'invitation : {link}"),
+        [("fr", NotificationType.EventAnswered)] = ("{name} a répondu à ton événement", "{name} a répondu à ton événement.\n\nVoir qui vient : {link}"),
+        [("fr", NotificationType.EventCommented)] = ("{name} a commenté ton événement", "{name} a commenté un de tes événements.\n\nLire le commentaire : {link}"),
+        [("de", NotificationType.EventInvited)] = ("{name} hat dich zu einem Event eingeladen", "{name} hat dir auf WineMatch ein Event weitergeleitet.\n\nEinladung ansehen: {link}"),
+        [("de", NotificationType.EventAnswered)] = ("{name} hat auf dein Event geantwortet", "{name} hat auf dein Event geantwortet.\n\nSieh, wer kommt: {link}"),
+        [("de", NotificationType.EventCommented)] = ("{name} hat dein Event kommentiert", "{name} hat eines deiner Events kommentiert.\n\nKommentar lesen: {link}"),
+        [("es", NotificationType.EventInvited)] = ("{name} te ha invitado a un evento", "{name} te ha reenviado un evento en WineMatch.\n\nVer la invitación: {link}"),
+        [("es", NotificationType.EventAnswered)] = ("{name} ha respondido a tu evento", "{name} ha respondido a tu evento.\n\nMira quién viene: {link}"),
+        [("es", NotificationType.EventCommented)] = ("{name} ha comentado tu evento", "{name} ha comentado uno de tus eventos.\n\nLeer el comentario: {link}"),
     };
 
     private static readonly Dictionary<string, (string Footer, string Someone)> Common = new(StringComparer.Ordinal)

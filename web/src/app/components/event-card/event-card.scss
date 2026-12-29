@@ -1,0 +1,22 @@
+.event {
+  display: grid;
+  gap: var(--ui-space-2);
+}
+
+.head {
+  display: grid;
+  gap: var(--ui-space-1);
+}
+
+.title {
+  font-size: var(--ui-font-size-lg);
+  font-weight: 600;
+  margin: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  align-items: center;
+}

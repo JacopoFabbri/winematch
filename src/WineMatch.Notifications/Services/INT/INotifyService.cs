@@ -14,4 +14,7 @@ public interface INotifyService
 
     /// <summary>A deleted post takes its notifications (tags, likes, comments) with it.</summary>
     Task PostRemovedAsync(Guid postId, CancellationToken ct);
+
+    /// <summary>A deleted event takes its notifications with it.</summary>
+    Task EventRemovedAsync(Guid eventId, CancellationToken ct);
 }

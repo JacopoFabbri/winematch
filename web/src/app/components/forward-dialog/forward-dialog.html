@@ -1,0 +1,27 @@
+<ui-dialog [label]="label" [(open)]="open">
+  @if (open()) {
+    <div class="people">
+      <h2>{{ label }}</h2>
+      <p i18n>L'invito arriva in "Inviti ricevuti" della persona scelta.</p>
+      @if (error(); as message) {
+        <ui-alert tone="error">{{ message }}</ui-alert>
+      }
+      @if (people(); as list) {
+        @for (user of list; track user.userId) {
+          <div class="person">
+            <span>{{ user.displayName }}</span>
+            @if (isInvited(user)) {
+              <small i18n>Invitato</small>
+            } @else {
+              <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="invite(user)" i18n>Invita</button>
+            }
+          </div>
+        } @empty {
+          <ui-empty-state i18n-message message="Non segui ancora nessuno." />
+        }
+      } @else {
+        <ui-skeleton height="6rem" />
+      }
+    </div>
+  }
+</ui-dialog>

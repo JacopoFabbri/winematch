@@ -6,6 +6,8 @@ namespace WineMatch.Api.Mappers.INT;
 /// <summary>Between the Chat service models and the public v1 DTOs.</summary>
 public interface IChatV1Mapper
 {
+    ChatEventResult ToEvent(ConversationEventDto item);
+
     ChatDeviceResult ToDevice(ChatDeviceDto device);
 
     RegisterChatDeviceDto ToRegisterDevice(RegisterChatDeviceV1Request request);

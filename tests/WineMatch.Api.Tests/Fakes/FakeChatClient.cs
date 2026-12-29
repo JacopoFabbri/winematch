@@ -17,6 +17,7 @@ public sealed class FakeChatClient : IChatClient
     private readonly Dictionary<Guid, List<ChatMessageDto>> _messages = [];
     private readonly Dictionary<Guid, ChatFileDto> _files = [];
     private readonly List<ChatDeviceDto> _devices = [];
+    private readonly Dictionary<Guid, List<ConversationEventDto>> _events = [];
 
     /// <summary>The next register of a file fails, as if the Chat service were down.</summary>
     public bool FailFileRegistration { get; set; }
@@ -97,7 +98,27 @@ public sealed class FakeChatClient : IChatClient
 
     public Task<ConversationDetailDto> GetAsync(string userId, Guid conversationId, CancellationToken ct)
     {
-        return Task.FromResult(new ConversationDetailDto(Require(userId, conversationId), []));
+        lock (_gate)
+        {
+            return Task.FromResult(new ConversationDetailDto(Require(userId, conversationId), [], _events.GetValueOrDefault(conversationId) ?? []));
+        }
+    }
+
+    public async Task<ConversationDetailDto> SendEventInviteAsync(string userId, SendEventInviteDto request, CancellationToken ct)
+    {
+        var started = await StartAsync(userId, new StartConversationDto(request.UserId), ct);
+        lock (_gate)
+        {
+            var id = started.Conversation.Id;
+            if (!_events.TryGetValue(id, out var events))
+            {
+                events = [];
+                _events[id] = events;
+            }
+
+            events.Add(new ConversationEventDto(request.EventId, userId, Now));
+            return new ConversationDetailDto(started.Conversation, [], [.. events]);
+        }
     }
 
     public Task<IReadOnlyList<ClaimedKeyPackageDto>> ClaimKeyPackagesAsync(string userId, Guid conversationId, ClaimKeyPackagesDto request, CancellationToken ct)

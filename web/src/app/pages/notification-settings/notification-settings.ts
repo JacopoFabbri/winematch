@@ -58,6 +58,12 @@ export class NotificationSettings implements OnInit {
         return $localize`:@@settings.postCommented:Un commento a un tuo post`;
       case 'PostLiked':
         return $localize`:@@settings.postLiked:Un like a un tuo post`;
+      case 'EventInvited':
+        return $localize`:@@settings.eventInvited:Qualcuno ti invita a un evento`;
+      case 'EventAnswered':
+        return $localize`:@@settings.eventAnswered:Qualcuno partecipa a un tuo evento`;
+      case 'EventCommented':
+        return $localize`:@@settings.eventCommented:Un commento a un tuo evento`;
     }
   }
 

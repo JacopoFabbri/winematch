@@ -24,4 +24,7 @@ public sealed class ServicesOptions
 
     [Required]
     public string Social { get; set; } = "https+http://social";
+
+    [Required]
+    public string Events { get; set; } = "https+http://events";
 }

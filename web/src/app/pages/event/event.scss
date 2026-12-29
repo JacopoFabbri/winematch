@@ -1,0 +1,60 @@
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--ui-space-2);
+}
+
+.description {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.answers,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+
+.guests,
+.comments {
+  display: grid;
+  gap: var(--ui-space-3);
+}
+
+.guests h2 {
+  margin: 0;
+  font-size: var(--ui-font-size-lg);
+}
+
+.guest {
+  display: flex;
+  gap: var(--ui-space-2);
+  align-items: center;
+}
+
+.comment {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--ui-space-2);
+  align-items: start;
+}
+
+.body {
+  display: grid;
+}
+
+.body p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.new {
+  display: grid;
+  gap: var(--ui-space-2);
+  justify-items: end;
+}
+
+.new ui-field {
+  justify-self: stretch;
+}

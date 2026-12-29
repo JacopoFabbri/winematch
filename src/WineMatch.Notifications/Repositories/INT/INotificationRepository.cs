@@ -19,6 +19,8 @@ public interface INotificationRepository
     /// <summary>Every notification about the post, of any user.</summary>
     Task DeletePostAsync(Guid postId, CancellationToken ct);
 
+    Task DeleteEventAsync(Guid eventId, CancellationToken ct);
+
     /// <summary>The user's notifications and the ones where they are the actor.</summary>
     Task<int> DeleteUserAsync(string userId, CancellationToken ct);
 }

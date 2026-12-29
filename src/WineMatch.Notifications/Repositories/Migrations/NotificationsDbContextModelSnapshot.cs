@@ -40,6 +40,9 @@ namespace WineMatch.Notifications.Repositories.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("GroupKey")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -64,6 +67,8 @@ namespace WineMatch.Notifications.Repositories.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ActorId");
+
+                    b.HasIndex("EventId");
 
                     b.HasIndex("PostId");
 

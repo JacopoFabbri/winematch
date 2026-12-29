@@ -1,0 +1,16 @@
+.people {
+  display: grid;
+  gap: var(--ui-space-2);
+}
+
+.people h2,
+.people p {
+  margin: 0;
+}
+
+.person {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ui-space-2);
+}

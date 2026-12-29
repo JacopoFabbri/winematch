@@ -23,6 +23,12 @@ public sealed class InternalPoolController : ControllerBase
         return _pool.GetPoolAsync(userId, limit, ct);
     }
 
+    [HttpPost("affinities")]
+    public Task<IReadOnlyList<UserAffinity>> GetAffinities(string userId, AffinityRequest request, CancellationToken ct)
+    {
+        return _pool.GetAffinitiesAsync(userId, request, ct);
+    }
+
     [HttpPost("seen")]
     public async Task<NoContentResult> MarkSeen(string userId, MarkSeenRequest request, CancellationToken ct)
     {

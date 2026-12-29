@@ -22,4 +22,13 @@ public enum NotificationType
 
     /// <summary>Someone liked one of the user's posts.</summary>
     PostLiked,
+
+    /// <summary>Someone forwarded an event to the user (an invitation from the pool arrives in a chat instead).</summary>
+    EventInvited,
+
+    /// <summary>Someone answers "Going" or "Maybe" to the user's event.</summary>
+    EventAnswered,
+
+    /// <summary>Someone commented the user's event.</summary>
+    EventCommented,
 }

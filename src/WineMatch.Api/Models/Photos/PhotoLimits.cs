@@ -31,6 +31,11 @@ public sealed record PhotoLimits
         return $"post-photos/{postId:N}/{Full}.webp";
     }
 
+    public static string EventKey(Guid eventId, Guid photoId)
+    {
+        return $"event-photos/{eventId:N}/{photoId:N}/{Full}.webp";
+    }
+
     public static bool IsVariant(string variant)
     {
         return variant is Full or Thumb;

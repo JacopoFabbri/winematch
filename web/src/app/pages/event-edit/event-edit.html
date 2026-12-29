@@ -1,0 +1,160 @@
+<ui-page width="narrow">
+  @if (isNew()) {
+    <ui-page-header i18n-title title="Nuovo evento" i18n-subtitle subtitle="Una degustazione, una cena, una serata: invita chi vuoi." />
+  } @else {
+    <ui-page-header i18n-title title="Modifica evento">
+      <a uiButton variant="ghost" [routerLink]="['/events', eventId()]" i18n>Torna all'evento</a>
+    </ui-page-header>
+  }
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+  @if (notice(); as message) {
+    <ui-alert tone="info">{{ message }}</ui-alert>
+  }
+
+  @if (isNew()) {
+    <ui-card>
+      <form class="import" (ngSubmit)="importLink()">
+        <ui-field i18n-label label="Importa da Instagram o Facebook" i18n-hint hint="Incolla il link del post: leggiamo titolo, testo e immagine dell'anteprima.">
+          <input uiInput name="importUrl" type="url" inputmode="url" placeholder="https://www.instagram.com/p/…" [ngModel]="importUrl()" (ngModelChange)="importUrl.set($event)" />
+        </ui-field>
+        <button uiButton type="submit" variant="secondary" size="sm" [disabled]="busy() || !importUrl().trim()" i18n>Importa</button>
+      </form>
+    </ui-card>
+  }
+
+  <ui-card>
+    <form class="stack" (ngSubmit)="save()">
+      <ui-field i18n-label label="Titolo" [error]="fieldErrors()['title']">
+        <input uiInput name="title" [maxlength]="maxTitle" [ngModel]="title()" (ngModelChange)="title.set($event)" required />
+      </ui-field>
+
+      <ui-field i18n-label label="Descrizione" i18n-hint hint="Facoltativa" [error]="fieldErrors()['description']">
+        <textarea uiInput name="description" rows="5" [maxlength]="maxDescription" [ngModel]="description()" (ngModelChange)="description.set($event)"></textarea>
+      </ui-field>
+
+      <div class="row">
+        <ui-field i18n-label label="Inizio" [error]="fieldErrors()['startsAt']">
+          <input uiInput name="startsAt" type="datetime-local" [ngModel]="startsAt()" (ngModelChange)="startsAt.set($event)" required />
+        </ui-field>
+        <ui-field i18n-label label="Fine" i18n-hint hint="Facoltativa" [error]="fieldErrors()['endsAt']">
+          <input uiInput name="endsAt" type="datetime-local" [ngModel]="endsAt()" (ngModelChange)="endsAt.set($event)" />
+        </ui-field>
+      </div>
+
+      <ui-choice-cards i18n-legend legend="Chi lo vede" [options]="visibilityOptions" [value]="visibility()" (valueChange)="setVisibility($event)" />
+
+      @if (city(); as c) {
+        <div class="chosen">
+          <span><strong>{{ c.name }}</strong> <small>{{ c.countryCode }}</small></span>
+          <button uiButton type="button" variant="ghost" size="sm" (click)="city.set(null)" i18n>Cambia città</button>
+        </div>
+      } @else {
+        <ui-search-field i18n-label label="Città" i18n-placeholder placeholder="Cerca una città" [(value)]="cityQuery" [busy]="busy()" (search)="searchCities($event)" />
+        @if (places(); as list) {
+          <div class="results" role="list">
+            @for (place of list; track place.city.osmId) {
+              <button uiButton type="button" variant="secondary" role="listitem" (click)="chooseCity(place)">{{ placeLabel(place) }}</button>
+            } @empty {
+              <ui-empty-state i18n-message message="Nessuna città trovata." />
+            }
+          </div>
+        }
+        @if (fieldErrors()['city']; as message) {
+          <ui-alert tone="error">{{ message }}</ui-alert>
+        }
+      }
+
+      @if (venue(); as v) {
+        <div class="chosen">
+          <span>
+            <strong>{{ v.name }}</strong><br />
+            <small>{{ venueDetails(v) }}</small>
+          </span>
+          <button uiButton type="button" variant="ghost" size="sm" (click)="venue.set(null)" i18n>Togli il luogo</button>
+        </div>
+      } @else {
+        <ui-search-field
+          i18n-label
+          label="Luogo (facoltativo)"
+          i18n-placeholder
+          placeholder="Enoteca, cantina, locale…"
+          [(value)]="venueQuery"
+          [busy]="busy()"
+          (search)="searchVenues($event)"
+        />
+        @if (venues(); as list) {
+          <div class="results" role="list">
+            @for (v of list; track v.id) {
+              <button uiButton type="button" variant="secondary" role="listitem" class="result" (click)="chooseVenue(v)">
+                <span>
+                  <strong>{{ v.name }}</strong><br />
+                  <small>{{ venueDetails(v) }}</small>
+                </span>
+              </button>
+            } @empty {
+              <ui-empty-state i18n-message message="Nessun luogo trovato." />
+            }
+          </div>
+        }
+      }
+
+      <fieldset class="options">
+        <legend i18n>Opzioni (tutte spente se non le attivi)</legend>
+        <ui-switch [checked]="options().answers" (checkedChange)="setOption('answers', $event)" i18n-hint hint="Partecipo, Forse, Non partecipo" i18n>Risposte degli invitati</ui-switch>
+        <ui-switch [checked]="options().guestListVisible" (checkedChange)="setOption('guestListVisible', $event)" i18n>Gli invitati vedono la lista degli invitati</ui-switch>
+        <ui-switch [checked]="options().guestsCanInvite" (checkedChange)="setOption('guestsCanInvite', $event)" i18n>Gli invitati possono invitare altri</ui-switch>
+        <ui-switch [checked]="options().groupChat" (checkedChange)="setOption('groupChat', $event)" i18n-hint hint="In arrivo: per ora l'opzione viene solo salvata." i18n>Chat di gruppo dell'evento</ui-switch>
+      </fieldset>
+
+      <section class="photos" i18n-aria-label aria-label="Foto">
+        <p><strong i18n>Foto</strong> <small>({{ photoCount() }}/{{ maxPhotos }})</small></p>
+        <div class="grid">
+          @if (isNew()) {
+            @for (p of chosen(); track p.url) {
+              <div class="photo">
+                <ui-cover [src]="p.url" alt="" ratio="4 / 3" />
+                <button uiButton type="button" variant="ghost" size="sm" (click)="removeChosen(p)" i18n>Rimuovi</button>
+              </div>
+            }
+          } @else {
+            @for (p of saved(); track p.id) {
+              <div class="photo">
+                <ui-cover [src]="p.url" alt="" ratio="4 / 3" />
+                <button uiButton type="button" variant="ghost" size="sm" [disabled]="busy() || saved().length === 1" (click)="removeSaved(p)" i18n>Rimuovi</button>
+              </div>
+            }
+          }
+        </div>
+        @if (canAddPhoto()) {
+          <ui-image-picker
+            i18n-label
+            label="Aggiungi una foto"
+            shape="wide"
+            [accept]="photoTypes"
+            acceptName="JPEG, PNG, WebP"
+            [maxBytes]="maxBytes"
+            [busy]="busy()"
+            (picked)="picked($event)"
+            (rejected)="rejected($event)"
+          />
+        }
+        @if (fieldErrors()['photos']; as message) {
+          <ui-alert tone="error">{{ message }}</ui-alert>
+        }
+      </section>
+
+      <div class="actions">
+        <button uiButton type="submit" variant="primary" [disabled]="!canSave()">
+          @if (isNew()) {
+            <span i18n>Pubblica evento</span>
+          } @else {
+            <span i18n>Salva</span>
+          }
+        </button>
+      </div>
+    </form>
+  </ui-card>
+</ui-page>

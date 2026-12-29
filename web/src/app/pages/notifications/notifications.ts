@@ -57,6 +57,12 @@ export class Notifications implements OnInit {
         return $localize`:@@notifications.postCommented:${name}:name: ha commentato il tuo post.`;
       case 'PostLiked':
         return $localize`:@@notifications.postLiked:A ${name}:name: piace il tuo post.`;
+      case 'EventInvited':
+        return $localize`:@@notifications.eventInvited:${name}:name: ti ha invitato a un evento.`;
+      case 'EventAnswered':
+        return $localize`:@@notifications.eventAnswered:${name}:name: ha risposto al tuo evento.`;
+      case 'EventCommented':
+        return $localize`:@@notifications.eventCommented:${name}:name: ha commentato il tuo evento.`;
     }
   }
 
@@ -66,6 +72,9 @@ export class Notifications implements OnInit {
     }
     if (item.postId) {
       return ['/posts', item.postId];
+    }
+    if (item.eventId) {
+      return ['/events', item.eventId];
     }
     return item.type === 'FollowRequested' ? ['/follows', 'requests'] : ['/likes'];
   }

@@ -185,6 +185,27 @@
       </section>
     }
 
+    <section class="posts" i18n-aria-label aria-label="Eventi">
+      <div class="toolbar">
+        <h2 i18n>Eventi</h2>
+        @if (isMe()) {
+          <a uiButton variant="primary" size="sm" routerLink="/events/new" i18n>Crea evento</a>
+        }
+      </div>
+      @for (e of events(); track e.id) {
+        <app-event-card [event]="e" />
+      } @empty {
+        <ui-card>
+          <ui-empty-state i18n-message message="Nessun evento in programma." />
+        </ui-card>
+      }
+      @if (events().length < eventsTotal()) {
+        <div class="more">
+          <button uiButton type="button" variant="secondary" (click)="loadMoreEvents()" i18n>Altri eventi</button>
+        </div>
+      }
+    </section>
+
     @if (isMe()) {
       <app-add-drink-dialog [(open)]="adding" [category]="category()" (added)="onAdded()" />
       @if (editing(); as entry) {

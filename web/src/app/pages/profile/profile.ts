@@ -16,9 +16,12 @@ import {
 } from '@jacopofabbri/ui-kit';
 import { AddDrinkDialog } from '../../components/add-drink-dialog/add-drink-dialog';
 import { EntryEditorDialog } from '../../components/entry-editor-dialog/entry-editor-dialog';
+import { EventCard } from '../../components/event-card/event-card';
 import { PostCard } from '../../components/post-card/post-card';
 import { TasteEntryItem } from '../../components/taste-entry-item/taste-entry-item';
 import { DRINK_CATEGORIES, DrinkCategory, Profile as ProfileModel, TasteEntry } from '../../core/api/api.models';
+import { EventsApi } from '../../core/api/events.api';
+import { WineEvent } from '../../core/api/events.models';
 import { PoolApi } from '../../core/api/pool.api';
 import { ProfilesApi } from '../../core/api/profiles.api';
 import { SocialApi } from '../../core/api/social.api';
@@ -53,6 +56,7 @@ const ME = 'me';
     AddDrinkDialog,
     EntryEditorDialog,
     PostCard,
+    EventCard,
   ],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
@@ -64,6 +68,7 @@ export class Profile {
   private readonly router = inject(Router);
   private readonly social = inject(SocialApi);
   private readonly postLikes = inject(PostLikes);
+  private readonly eventsApi = inject(EventsApi);
 
   /** Route parameter; the home page shows the own profile. */
   readonly userId = input<string>(ME);
@@ -82,6 +87,10 @@ export class Profile {
   protected readonly editorOpen = signal(false);
   protected readonly posts = signal<readonly Post[]>([]);
   protected readonly postsNext = signal<PostCursor | null>(null);
+  /** The events of the profile the viewer may see: the public ones, and the private ones they are invited to. */
+  protected readonly events = signal<readonly WineEvent[]>([]);
+  protected readonly eventsTotal = signal(0);
+  protected readonly eventsPage = signal(0);
   protected readonly postBusy = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
   protected readonly maxPhotos = MAX_PROFILE_PHOTOS;
@@ -265,6 +274,7 @@ export class Profile {
       this.notice.set(null);
       await this.reloadCard(1);
       await this.reloadPosts();
+      await this.fetchEvents(1);
     } catch (error) {
       if (userId === ME && error instanceof HttpErrorResponse && error.error?.code === 'PROFILE_NOT_FOUND') {
         await this.router.navigateByUrl('/profile/edit');
@@ -289,6 +299,25 @@ export class Profile {
       this.error.set(errorMessageOf(error));
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  protected async loadMoreEvents(): Promise<void> {
+    await this.fetchEvents(this.eventsPage() + 1);
+  }
+
+  private async fetchEvents(page: number): Promise<void> {
+    const p = this.profile();
+    if (!p) {
+      return;
+    }
+    try {
+      const result = await this.eventsApi.byProfile(p.userId, page);
+      this.events.update((list) => (page === 1 ? result.items : [...list, ...result.items]));
+      this.eventsTotal.set(result.total);
+      this.eventsPage.set(page);
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
     }
   }
 

@@ -15,8 +15,9 @@ export class PoolApi {
     return firstValueFrom(this.http.get<PoolPage>(POOL, { params: { limit } }));
   }
 
-  markSeen(userIds: readonly string[]): Promise<void> {
-    return firstValueFrom(this.http.post<void>(`${POOL}/seen`, { userIds }));
+  /** Profiles and events that should not come back in the pool. */
+  markSeen(userIds: readonly string[], eventIds: readonly string[] = []): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${POOL}/seen`, { userIds, eventIds }));
   }
 
   settings(): Promise<PoolSettings> {

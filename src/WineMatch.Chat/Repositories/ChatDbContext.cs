@@ -34,6 +34,14 @@ public sealed class ChatDbContext : DbContext
         }
     }
 
+    public DbSet<ConversationEvent> ConversationEvents
+    {
+        get
+        {
+            return Set<ConversationEvent>();
+        }
+    }
+
     public DbSet<Participant> Participants
     {
         get
@@ -110,6 +118,12 @@ public sealed class ChatDbContext : DbContext
         participant.Property(p => p.UserId).HasMaxLength(ChatLimits.UserIdMaxLength);
         participant.HasOne<Conversation>().WithMany().HasForeignKey(p => p.ConversationId).OnDelete(DeleteBehavior.Cascade);
         participant.HasIndex(p => p.UserId);
+
+        var attached = modelBuilder.Entity<ConversationEvent>();
+        attached.ToTable("conversation_events");
+        attached.HasKey(e => new { e.ConversationId, e.EventId });
+        attached.Property(e => e.SenderUserId).HasMaxLength(ChatLimits.UserIdMaxLength);
+        attached.HasOne<Conversation>().WithMany().HasForeignKey(e => e.ConversationId).OnDelete(DeleteBehavior.Cascade);
 
         var message = modelBuilder.Entity<MlsMessage>();
         message.ToTable("messages");

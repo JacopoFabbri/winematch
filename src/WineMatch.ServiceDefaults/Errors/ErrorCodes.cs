@@ -103,4 +103,25 @@ public static class ErrorCodes
 
     /// <summary>No comment with that id on the post, or not removable by the user.</summary>
     public const string CommentNotFound = "COMMENT_NOT_FOUND";
+
+    /// <summary>No event with that id that the user can see (or change).</summary>
+    public const string EventNotFound = "EVENT_NOT_FOUND";
+
+    /// <summary>The event already has the maximum number of photos.</summary>
+    public const string EventPhotoLimitReached = "EVENT_PHOTO_LIMIT_REACHED";
+
+    /// <summary>The last photo of an event cannot be deleted.</summary>
+    public const string EventPhotoRequired = "EVENT_PHOTO_REQUIRED";
+
+    /// <summary>The event is private and its organizer does not let this user invite others.</summary>
+    public const string EventInviteForbidden = "EVENT_INVITE_FORBIDDEN";
+
+    /// <summary>The organizer did not turn on the answers for this event.</summary>
+    public const string EventAnswersDisabled = "EVENT_ANSWERS_DISABLED";
+
+    /// <summary>The guest list of the event is not visible to this user.</summary>
+    public const string EventGuestsPrivate = "EVENT_GUESTS_PRIVATE";
+
+    /// <summary>Events are imported only from the links of the allowed sites (Instagram, Facebook).</summary>
+    public const string EventImportHostNotAllowed = "EVENT_IMPORT_HOST_NOT_ALLOWED";
 }

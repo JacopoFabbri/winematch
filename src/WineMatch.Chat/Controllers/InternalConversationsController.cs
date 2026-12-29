@@ -23,6 +23,12 @@ public sealed class InternalConversationsController : ControllerBase
         return _conversations.StartAsync(userId, request, ct);
     }
 
+    [HttpPost("event-invites")]
+    public Task<ConversationDetail> SendEventInvite(string userId, SendEventInviteRequest request, CancellationToken ct)
+    {
+        return _conversations.SendEventInviteAsync(userId, request, ct);
+    }
+
     [HttpGet]
     public Task<ConversationPage> List(string userId, int? page, int? pageSize, CancellationToken ct)
     {

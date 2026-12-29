@@ -3,8 +3,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { UiAlert, UiButton, UiCard, UiEmptyState, UiIcon, UiInput, UiPage, UiPageHeader, UiSkeleton } from '@jacopofabbri/ui-kit';
 import { filter } from 'rxjs';
+import { EventCard } from '../../components/event-card/event-card';
 import { ChatApi } from '../../core/api/chat.api';
-import { Chat as ChatModel } from '../../core/api/chat.models';
+import { EventsApi } from '../../core/api/events.api';
+import { WineEvent } from '../../core/api/events.models';
+import { ChatDetail, Chat as ChatModel } from '../../core/api/chat.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ChatPhoto, MAX_TEXT_LENGTH } from '../../core/chat/chat-content';
 import { ChatEngine, ChatReadiness, ChatWaitingError } from '../../core/chat/chat-engine';
@@ -25,12 +28,13 @@ const TYPING_SHOWN_MS = 6000;
  */
 @Component({
   selector: 'app-chat',
-  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiIcon, UiInput, UiAlert, UiEmptyState, UiSkeleton],
+  imports: [RouterLink, UiPage, UiPageHeader, UiCard, UiButton, UiIcon, UiInput, UiAlert, UiEmptyState, UiSkeleton, EventCard],
   templateUrl: './chat.html',
   styleUrl: './chat.scss',
 })
 export class Chat implements OnInit, OnDestroy {
   private readonly api = inject(ChatApi);
+  private readonly eventsApi = inject(EventsApi);
   private readonly engine = inject(ChatEngine);
   private readonly counts = inject(UnreadCounts);
   private readonly times = new Intl.DateTimeFormat(inject(LanguageService).current, { dateStyle: 'short', timeStyle: 'short' });
@@ -44,6 +48,7 @@ export class Chat implements OnInit, OnDestroy {
   protected readonly me = inject(AuthService).user().userId;
   protected readonly maxLength = MAX_TEXT_LENGTH;
   protected readonly chat = signal<ChatModel | null>(null);
+  protected readonly events = signal<readonly WineEvent[]>([]);
   protected readonly messages = signal<readonly StoredMessage[]>([]);
   protected readonly readiness = signal<ChatReadiness | null>(null);
   protected readonly loading = signal(true);
@@ -78,7 +83,7 @@ export class Chat implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     try {
-      this.chat.set((await this.api.get(this.chatId())).chat);
+      await this.applyDetail(await this.api.get(this.chatId()));
       await this.sync();
     } catch (error) {
       this.error.set(errorMessageOf(error));
@@ -189,8 +194,19 @@ export class Chat implements OnInit, OnDestroy {
 
     if (event.type === 'read' || event.type === 'chat') {
       // Read receipts and the switch to a permanent chat are in the chat itself.
-      this.chat.set((await this.api.get(this.chatId())).chat);
+      await this.applyDetail(await this.api.get(this.chatId()));
     }
+  }
+
+  /** The chat, and the events sent in it (one that was deleted, or is no longer visible, is left out). */
+  private async applyDetail(detail: ChatDetail): Promise<void> {
+    this.chat.set(detail.chat);
+    const ids = (detail.events ?? []).map((e) => e.eventId);
+    if (ids.join() === this.events().map((e) => e.id).join()) {
+      return;
+    }
+    const loaded = await Promise.all(ids.map((id) => this.eventsApi.get(id).catch(() => null)));
+    this.events.set(loaded.filter((e): e is WineEvent => e !== null));
   }
 
   private async sync(): Promise<void> {
