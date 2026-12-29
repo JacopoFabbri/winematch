@@ -88,9 +88,10 @@ Controllo: `sops -d apps\winematch\secrets.sops.yaml | Select-String -Pattern '^
 
 Nel repository `winematch` (GitHub): il ramo con le fasi va unito in `main`, poi `git tag v1.0.0 && git push origin v1.0.0`.
 
-- La pipeline legge la `ui-kit` con il `GITHUB_TOKEN`: nelle impostazioni del pacchetto `@jacopofabbri/ui-kit`
-  ("Manage Actions access") il repository `winematch` deve avere il ruolo **Read**, una volta sola. Senza, `npm ci`
-  risponde `E403`.
+- CI e Release leggono la `ui-kit` con il segreto del repository `UI_KIT_TOKEN`: un PAT classic con solo
+  `read:packages` e senza scadenza. La pagina del pacchetto non offre "Manage Actions access" per `winematch`, quindi
+  il `GITHUB_TOKEN` del job riceve `E403 read_package`. Si imposta una volta con
+  `gh secret set UI_KIT_TOKEN -R JacopoFabbri/winematch` (il valore si incolla nel prompt, non nel comando).
 - Controllo: la Release è verde e GHCR ha `winematch-{api,catalog,profiles,discovery,chat,notifications,social,events,web}:1.0.0`.
 
 ## 6. Applicazione (secondo push)

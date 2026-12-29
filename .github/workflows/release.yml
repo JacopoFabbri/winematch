@@ -75,7 +75,9 @@ jobs:
       # The site has no runtime configuration: it calls /api on its own origin (the gateway, through the Ingress).
       - name: Site
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The ui-kit package does not grant Actions access to this repository, so the job's GITHUB_TOKEN is refused
+          # (E403 read_package): a repository secret holds a classic PAT with only read:packages.
+          NODE_AUTH_TOKEN: ${{ secrets.UI_KIT_TOKEN }}
         run: |
           set -euo pipefail
 
