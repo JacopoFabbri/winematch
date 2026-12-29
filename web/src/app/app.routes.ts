@@ -50,6 +50,13 @@ export const routes: Routes = [
   },
   { path: 'follows', redirectTo: 'follows/requests' },
   {
+    // The catalog to browse (search, category), with "add to my card".
+    path: 'catalog',
+    loadComponent: () => import('./pages/catalog/catalog').then((m) => m.Catalog),
+    canActivate: [authGuard],
+    title: $localize`:@@title.catalog:Catalogo · WineMatch`,
+  },
+  {
     path: 'scan',
     loadComponent: () => import('./pages/scan/scan').then((m) => m.Scan),
     canActivate: [authGuard],

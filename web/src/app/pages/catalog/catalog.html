@@ -1,0 +1,84 @@
+<ui-page>
+  <ui-page-header i18n-title title="Catalogo" i18n-subtitle subtitle="Vini, birre e amari: tocca una bevanda per aggiungerla alla tua scheda." />
+
+  @if (error(); as message) {
+    <ui-alert tone="error">{{ message }}</ui-alert>
+  }
+  @if (added(); as name) {
+    <ui-alert tone="success" i18n>«{{ name }}» è nella tua scheda.</ui-alert>
+  }
+
+  <ui-card>
+    <div class="filters">
+      <ui-search-field
+        i18n-label
+        label="Cerca nel catalogo"
+        i18n-placeholder
+        placeholder="Nome, produttore o stile"
+        [(value)]="query"
+        [busy]="busy()"
+        (search)="search($event)"
+      />
+      <nav class="categories" i18n-aria-label aria-label="Categorie">
+        <button
+          uiButton
+          type="button"
+          size="sm"
+          [variant]="category() === null ? 'secondary' : 'ghost'"
+          [attr.aria-pressed]="category() === null"
+          (click)="selectCategory(null)"
+          i18n
+        >
+          Tutte
+        </button>
+        @for (c of categories; track c) {
+          <button
+            uiButton
+            type="button"
+            size="sm"
+            [variant]="c === category() ? 'secondary' : 'ghost'"
+            [attr.aria-pressed]="c === category()"
+            (click)="selectCategory(c)"
+          >
+            {{ categoryLabel(c) }}
+          </button>
+        }
+      </nav>
+    </div>
+  </ui-card>
+
+  @if (loading()) {
+    <ui-skeleton height="16rem" />
+  } @else {
+    <p class="count" role="status"><small i18n>{total(), plural, =0 {Nessuna bevanda} =1 {1 bevanda} other {{{ total() }} bevande}}</small></p>
+    @if (drinks().length) {
+      <div class="grid" role="list">
+        @for (drink of drinks(); track drink.id) {
+          <button uiButton type="button" variant="secondary" role="listitem" class="drink" (click)="choose(drink)">
+            <ui-avatar [src]="drink.image?.thumbUrl" [name]="drink.name" size="lg" decorative />
+            <span class="label">
+              <strong>{{ drink.name }}</strong><br />
+              <small>{{ details(drink) }}</small>
+            </span>
+            @if (toVerify(drink)) {
+              <ui-chip size="sm" tone="neutral" i18n>Da verificare</ui-chip>
+            }
+          </button>
+        }
+      </div>
+    } @else {
+      <ui-card>
+        <ui-empty-state i18n-message message="Nessuna bevanda trovata." />
+      </ui-card>
+    }
+    @if (hasMore()) {
+      <div class="more">
+        <button uiButton type="button" variant="secondary" [disabled]="busy()" (click)="loadMore()" i18n>Altre bevande</button>
+      </div>
+    }
+  }
+
+  @if (chosen(); as drink) {
+    <app-add-drink-dialog [(open)]="adding" [category]="drink.category" [drink]="drink" (added)="onAdded()" />
+  }
+</ui-page>

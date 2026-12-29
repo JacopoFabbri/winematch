@@ -22,6 +22,13 @@ const SCHEDA: NavLink = {
 const FEED: NavLink = { path: '/feed', icon: 'list', label: $localize`:@@nav.feed:Feed`, short: $localize`:@@nav.feed:Feed`, count: null };
 const POOL: NavLink = { path: '/pool', icon: 'users', label: $localize`:@@nav.pool:Pool`, short: $localize`:@@nav.pool:Pool`, count: null };
 const SCAN: NavLink = { path: '/scan', icon: 'camera', label: $localize`:@@nav.scan:Scansiona`, short: $localize`:@@nav.scan:Scansiona`, count: null };
+const CATALOG: NavLink = {
+  path: '/catalog',
+  icon: 'search',
+  label: $localize`:@@nav.catalog:Catalogo`,
+  short: $localize`:@@nav.catalog:Catalogo`,
+  count: null,
+};
 const CHATS: NavLink = { path: '/chats', icon: 'chat', label: $localize`:@@nav.chats:Chat`, short: $localize`:@@nav.chats:Chat`, count: 'chats' };
 const EVENTS: NavLink = { path: '/events', icon: 'calendar', label: $localize`:@@nav.events:Eventi`, short: $localize`:@@nav.events:Eventi`, count: null };
 const LIKES: NavLink = {
@@ -40,13 +47,13 @@ const NOTIFICATIONS: NavLink = {
 };
 
 /** The rail, in order: the tab bar's sections first, then the others. */
-export const MAIN_LINKS: readonly NavLink[] = [FEED, POOL, SCAN, CHATS, SCHEDA, EVENTS, LIKES, NOTIFICATIONS];
+export const MAIN_LINKS: readonly NavLink[] = [FEED, POOL, SCAN, CHATS, SCHEDA, CATALOG, EVENTS, LIKES, NOTIFICATIONS];
 
 /** The tab bar of phones (decided with the product owner): the five sections used most. */
 export const TAB_LINKS: readonly NavLink[] = [FEED, POOL, SCAN, CHATS, SCHEDA];
 
 /** The "Altro" sheet of phones: what the tab bar leaves out. */
-export const MORE_LINKS: readonly NavLink[] = [EVENTS, LIKES, NOTIFICATIONS];
+export const MORE_LINKS: readonly NavLink[] = [CATALOG, EVENTS, LIKES, NOTIFICATIONS];
 
 /** Administration, only for admins: in the rail and in the "Altro" sheet. */
 export const ADMIN_LINKS: readonly NavLink[] = [

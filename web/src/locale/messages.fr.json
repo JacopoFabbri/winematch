@@ -554,6 +554,14 @@
     "130788003080746042": " Tu peux corriger tes données depuis ton profil. Depuis « Modifier le profil », tu peux télécharger une copie de toutes tes données (un fichier ZIP avec les données au format JSON et tes photos) et supprimer le compte avec toutes ses données, même sans avoir terminé la vérification de l'âge. Tu peux t'opposer au traitement et introduire une réclamation auprès de l'autorité italienne de protection des données (Garante per la protezione dei dati personali). ",
     "165655988191192484": "Tes données",
     "4262219265372864271": " Télécharge une copie de tout ce que WineMatch conserve sur toi : profil, fiche, posts, événements, chats, likes et notifications, avec tes photos. Le contenu des chats est chiffré sur tes appareils et ne figure pas dans la copie. ",
-    "5080328174238410350": "Télécharger mes données"
+    "5080328174238410350": "Télécharger mes données",
+    "title.catalog": "Catalogue · WineMatch",
+    "nav.catalog": "Catalogue",
+    "4372428151297379090": "Catalogue",
+    "632208172119778245": "Vins, bières et amers : touche une boisson pour l’ajouter à ta fiche.",
+    "1215905649181412193": "« {$INTERPOLATION} » est dans ta fiche.",
+    "3000800648916733470": " Toutes ",
+    "3352168043390316793": "{VAR_PLURAL, plural, =0 {Aucune boisson} =1 {1 boisson} other {{INTERPOLATION} boissons}}",
+    "6993201262648499075": "Plus de boissons"
   }
 }

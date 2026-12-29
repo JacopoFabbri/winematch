@@ -79,6 +79,7 @@ describe('App navigation', () => {
       'Scansiona',
       'Chat 3',
       'La mia scheda',
+      'Catalogo',
       'Eventi',
       'Like ricevuti',
       'Notifiche',
@@ -116,7 +117,7 @@ describe('App navigation', () => {
     more.click();
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(texts(element.querySelectorAll('nav.more a'))).toEqual(['Eventi', 'Like ricevuti', 'Notifiche', 'Approvazioni', 'Segnalazioni']);
+    expect(texts(element.querySelectorAll('nav.more a'))).toEqual(['Catalogo', 'Eventi', 'Like ricevuti', 'Notifiche', 'Approvazioni', 'Segnalazioni']);
   });
 
   it('shows no navigation to a visitor without access', () => {

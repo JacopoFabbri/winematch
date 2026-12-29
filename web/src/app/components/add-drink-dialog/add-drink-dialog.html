@@ -23,7 +23,7 @@
         <textarea uiInput rows="3" maxlength="500" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
       </ui-field>
       <div class="actions">
-        <button uiButton type="button" variant="ghost" (click)="selected.set(null)" i18n>Indietro</button>
+        <button uiButton type="button" variant="ghost" (click)="back()" i18n>Indietro</button>
         <button uiButton type="button" variant="primary" [disabled]="saving()" (click)="add()" i18n>Aggiungi alla scheda</button>
       </div>
     } @else if (proposing()) {

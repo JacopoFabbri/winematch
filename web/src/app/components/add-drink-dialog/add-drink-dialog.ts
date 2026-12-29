@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, model, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UiAlert, UiAvatar, UiButton, UiChip, UiDialog, UiEmptyState, UiField, UiFileRejection, UiImagePicker, UiInput, UiSearchField } from '@jacopofabbri/ui-kit';
 import { Drink, DrinkCategory, MAX_SCORE, MIN_SCORE, TasteEntry } from '../../core/api/api.models';
@@ -16,6 +16,7 @@ const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
  * Adds a drink of the catalog to the own card: search, choice, score and note. The search shows the listed drinks:
  * approved, or imported from an open source and still to be verified. A drink that is missing can be proposed, with
  * a photo of its label (the one of the scan, or picked here): it stays out of the cards until an admin approves it.
+ * Opened with a drink already chosen (the catalog page), it starts from score and note.
  */
 @Component({
   selector: 'app-add-drink-dialog',
@@ -31,6 +32,8 @@ export class AddDrinkDialog {
   readonly category = input.required<DrinkCategory>();
   /** The photo of the label taken in the scan: it goes with the proposal. */
   readonly labelPhoto = input<File | null>(null);
+  /** A drink already chosen elsewhere: the dialog skips the search, and "Indietro" closes it. */
+  readonly drink = input<Drink | null>(null);
   readonly added = output<TasteEntry>();
 
   protected readonly photoTypes = PHOTO_TYPES;
@@ -53,6 +56,24 @@ export class AddDrinkDialog {
   protected readonly proposalErrors = signal<Readonly<Record<string, string>>>({});
   protected readonly proposed = signal<Drink | null>(null);
   protected readonly uploading = signal(false);
+
+  constructor() {
+    effect(() => {
+      const chosen = this.drink();
+      if (this.open() && chosen) {
+        this.choose(chosen);
+      }
+    });
+  }
+
+  /** Back from score and note: to the search, or out when the drink came already chosen. */
+  protected back(): void {
+    if (this.drink()) {
+      this.reset();
+      return;
+    }
+    this.selected.set(null);
+  }
 
   protected details(drink: Drink): string {
     return drinkDetails(drink);

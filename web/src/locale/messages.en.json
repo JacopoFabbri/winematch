@@ -554,6 +554,14 @@
     "130788003080746042": " You can correct your data from your profile. From \"Edit profile\" you can download a copy of all your data (a ZIP file with the data as JSON and your photos) and delete the account with all its data, even without having completed the age check. You can object to the processing and lodge a complaint with the Italian Data Protection Authority (Garante per la protezione dei dati personali). ",
     "165655988191192484": "Your data",
     "4262219265372864271": " Download a copy of everything WineMatch keeps about you: profile, card, posts, events, chats, likes and notifications, with your photos. The content of chats is encrypted on your devices and is not in the copy. ",
-    "5080328174238410350": "Download my data"
+    "5080328174238410350": "Download my data",
+    "title.catalog": "Catalog · WineMatch",
+    "nav.catalog": "Catalog",
+    "4372428151297379090": "Catalog",
+    "632208172119778245": "Wines, beers and amari: tap a drink to add it to your card.",
+    "1215905649181412193": "“{$INTERPOLATION}” is on your card.",
+    "3000800648916733470": " All ",
+    "3352168043390316793": "{VAR_PLURAL, plural, =0 {No drinks} =1 {1 drink} other {{INTERPOLATION} drinks}}",
+    "6993201262648499075": "More drinks"
   }
 }
