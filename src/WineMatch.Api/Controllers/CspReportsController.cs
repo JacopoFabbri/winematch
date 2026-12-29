@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using WineMatch.Api.Security;
 using WineMatch.Api.Services.INT;
 
 namespace WineMatch.Api.Controllers;
@@ -12,6 +14,7 @@ namespace WineMatch.Api.Controllers;
 [ApiController]
 [Route("api/v1/csp-reports")]
 [AllowAnonymous]
+[EnableRateLimiting(RateLimitPolicies.CspReport)]
 [ApiExplorerSettings(GroupName = ApiDocs.V1)]
 public sealed class CspReportsController : ControllerBase
 {

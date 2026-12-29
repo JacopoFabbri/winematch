@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Mappers.INT;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Security;
 
 namespace WineMatch.Api.Controllers;
 
 /// <summary>City and venue search on OpenStreetMap, for the profile, the pool filters and the posts.</summary>
 [ApiController]
 [Route("api/v1/places")]
+[EnableRateLimiting(RateLimitPolicies.PlaceSearch)]
 [ApiExplorerSettings(GroupName = ApiDocs.V1)]
 public sealed class PlacesController : V1ControllerBase
 {

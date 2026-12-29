@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WineMatch.Api.Models.Photos;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Security;
 using WineMatch.Api.Services.INT;
 
 namespace WineMatch.Api.Controllers;
@@ -26,6 +28,7 @@ public sealed class ProfilePhotosController : V1ControllerBase
     }
 
     [HttpPost(Me + "/photos")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
     [RequestSizeLimit(UploadRequestLimit)]
     public Task<ProfilePhotoResult> Upload(CancellationToken ct)
     {

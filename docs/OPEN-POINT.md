@@ -46,11 +46,10 @@ passare l'intestazione a `Content-Security-Policy` (una riga nel Caddyfile) e to
   `script-src 'self' 'wasm-unsafe-eval'` (OCR e MLS), `img-src 'self' data: blob:`, tile OSM, `connect-src 'self'`.
 - **B** Subito bloccante: più rapido, rischia di rompere OCR, push o chat finché non si prova tutto.
 
-### 1.5 Foto senza backup — P1
-Il volume `api-files` (foto di profili, post, eventi, allegati cifrati delle chat, etichette) non è copiato.
-- **A ★** Driver S3 su Cloudflare R2 (bucket nuovo; già pronto in `Infra/Storage`), copia una tantum con `rclone`, poi via il volume. Risolve anche le repliche (punto 5.1).
-- **B** CronJob notturno che copia il volume su R2 cifrato con rclone (come il backup del database): meno lavoro, ma il volume resta.
-- **C** Nessun backup, dichiarato: le foto degli utenti si perdono se il nodo muore.
+### ~~1.5 Foto senza backup~~ → ✅ tutto in locale (29/12/2026)
+Scelta dell'utente: per ora tutti i file restano sul volume locale `api-files`, niente su R2 (né driver S3 né copia
+notturna). Conseguenza accettata: se il nodo muore, le foto degli utenti e gli allegati delle chat si perdono. Il
+driver S3 resta in `Infra/Storage`, spento (`FileStorage__Driver=Local`).
 
 ### ~~1.6 Verifica visiva della navigazione nuova~~ → ✅ fatta (29/12/2026)
 Build vera con un gateway finto (utente con accesso, admin, 3 vini), screenshot con Edge headless in emulazione
@@ -156,32 +155,37 @@ Spesso le pagine rispondono solo a utenti autenticati.
 ## 5. Infrastruttura
 
 ### 5.1 Una replica per servizio — P3
-- **A ★** Lasciare una replica finché il traffico non lo chiede; se serve, prima S3 per i file (1.5 A) e una coda per istanza per gli eventi live.
+- **A ★** Lasciare una replica finché il traffico non lo chiede; se serve, prima uno storage condiviso per i file (oggi
+  locali, 1.5) e una coda per istanza per gli eventi live.
 
-### 5.7 Nessun limite di richieste nel gateway — P2
-Il gateway non usa il rate limiter di ASP.NET Core: la skill lo prevede (per rete IPv4 o /64 IPv6, più limiti per
-utente sugli endpoint costosi), ma non è mai stato aggiunto. Oggi limitano solo Traefik (registrazione Keycloak) e i
-tetti delle connessioni live.
-- **A ★** `AddRateLimiter` con un tetto generale per rete e policy per upload, export, ricerca luoghi (protegge
-  anche Photon, 5.2) e report CSP; 429 `RATE_LIMITED` (codice già in `ERRORI_UI.md`). Numeri in Options.
-- **B** `rateLimit` di Traefik su tutto l'host: più semplice, ma non distingue utenti né endpoint.
+### ~~5.7 Limiti di richieste nel gateway~~ → ✅ fatti (29/12/2026, opzione A)
+Rate limiter di ASP.NET Core, numeri in Options (`RateLimits__*`), contatori in memoria (una replica):
 
-### 5.2 Istanza di Photon — P2
-Si usa quella pubblica di komoot.
-- **A ★** Limite di richieste nel gateway e cache delle ricerche; istanza propria solo se komoot limita (serve ~1-2 GB di RAM per l'Europa: oggi il nodo non ha margine).
-- **B** Fornitore a pagamento (es. Geoapify) con chiave.
+| Limite | Conta per | Valore |
+|---|---|---|
+| Tetto generale di `/api` (admin e health esclusi) | rete (IPv4 o /64 IPv6) | 1200 al minuto |
+| Caricamenti (foto di profilo, post, eventi, etichette, allegati) | utente | 30 al minuto |
+| Esportazione dei dati | utente | 5 all'ora |
+| Ricerca di città e locali | utente | 60 al minuto |
+| Report CSP | rete | 60 al minuto |
 
-### 5.3 Tema di login — P2
-Il realm usa il tema standard di Keycloak.
-- **A ★** Aggiungere WineMatch (nome e logo per `winematch-web`) al repository `paco-keycloak-theme`, nuova versione del tema.
+Oltre: 429 `RATE_LIMITED` con `Retry-After` e `retryAfterSeconds`; il login torna a `/login?error=RATE_LIMITED`. I
+valori sono scelti da Claude, da correggere con l'uso vero.
 
-### 5.4 Email — P3
-Stesso account Brevo e mittente `no-reply@pacoaccess.com`.
-- **A ★** Lasciare finché non c'è un dominio WineMatch.
-- **B** Dominio proprio con SPF/DKIM/DMARC.
+### ~~5.2 Istanza di Photon~~ → ✅ limite e cache (29/12/2026, opzione A)
+Resta l'istanza pubblica di komoot. Limite per utente (5.7) e cache di 24 ore anche per i locali (prima solo le città),
+con la posizione arrotondata a circa 1 km. Istanza propria solo se komoot limita.
 
-### 5.5 Spazio del volume — P3
-- **A ★** Si chiude con 1.5 A (R2); altrimenti controllo dello spazio nel nodo una volta al mese.
+### 5.3 Tema di login — P2 (scelta: A, codice pronto)
+Marchio WineMatch (calice, colori, privacy, "con il tuo account WineMatch", testi in 5 lingue) nel ramo `winematch-brand`
+di `paco-keycloak-theme`. **Da fare:** rilascio del tema (riavvia Keycloak: qualche minuto senza login per tutte le
+app), poi in console, realm `WineMatch`, *Realm settings → Themes → Login theme* `paco`.
+
+### ~~5.4 Email~~ → ✅ resta com'è (29/12/2026, opzione A)
+Stesso account Brevo e mittente `no-reply@pacoaccess.com` finché non c'è un dominio WineMatch.
+
+### ~~5.5 Spazio del volume~~ → ✅ controllo mensile (29/12/2026)
+Niente R2 (1.5): una volta al mese si controlla lo spazio del nodo, comandi in `DEPLOY.md` (sezione 9).
 
 ### 5.6 Token npm locale — P2 (piccolo)
 Nell'ambiente di Claude `NODE_AUTH_TOKEN` non è impostato (npm risponde 401).
@@ -207,6 +211,6 @@ maniglia; ↑/↓ restano per la tastiera.
 
 1. **Subito:** ~~1.6~~, ~~6.1~~ fatti; 5.6 da fare a mano (vedi sopra).
 2. **Prima del lancio:** ~~1.3~~ fatto; 1.4 in Report-Only (resta il passaggio a bloccante); ~~1.1~~ fatto; 1.2 aspetta i dati
-   del titolare; 1.5 aspetta la scelta su R2; 5.7 consigliato.
-3. **Dopo il lancio:** 2.1, 2.3, 3.1, 4.4, 5.2, 5.3.
+   del titolare; ~~1.5~~ deciso (file in locale); ~~5.7~~ fatto.
+3. **Dopo il lancio:** 2.1, 2.3, 3.1, 4.4, ~~5.2~~, 5.3 (manca il rilascio del tema).
 4. **Quando serve:** tutto il resto (P3).

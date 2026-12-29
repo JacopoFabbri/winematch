@@ -320,6 +320,23 @@ public sealed class ClientTests
     }
 
     [Fact]
+    public async Task Photon_Venues_AreCached_ForTheSameTextAroundTheSamePlace()
+    {
+        var stub = new StubHandler("""{"features":[]}""");
+        var client = new PhotonPlaceSearchClient(new HttpClient(stub) { BaseAddress = new Uri("https://photon.test/") }, new MemoryCache(new MemoryCacheOptions()), Microsoft.Extensions.Options.Options.Create(new PlaceSearchOptions()));
+
+        await client.SearchVenuesAsync("Enoteca", "it", 45.4641, 9.1896, Ct);
+        await client.SearchVenuesAsync(" enoteca ", "it", 45.4602, 9.1911, Ct);
+        Assert.Equal(1, stub.Calls);
+        Assert.Contains("&lat=45.46&lon=9.19", stub.Last!.RequestUri!.Query, StringComparison.Ordinal);
+
+        await client.SearchVenuesAsync("enoteca", "it", 41.9, 12.5, Ct);
+        await client.SearchVenuesAsync("enoteca", "it", null, null, Ct);
+        await client.SearchCitiesAsync("enoteca", "it", Ct);
+        Assert.Equal(4, stub.Calls);
+    }
+
+    [Fact]
     public async Task Events_Get_EscapesTheViewer_AndReadsTheBodyAsTheServiceWritesIt()
     {
         var stub = new StubHandler("""{"id":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","organizerId":"o","title":"Festa","description":null,"startsAt":"2027-03-01T19:00:00+00:00","endsAt":null,"visibility":"Private","city":{"osmId":"R1","name":"Milano","countryCode":"IT"},"place":{"id":"N1","name":"Enoteca","city":"Milano","countryCode":"IT","latitude":45.1,"longitude":9.2},"options":{"answers":true,"guestListVisible":false,"guestsCanInvite":true,"groupChat":false},"sourceUrl":null,"photos":[{"photoId":"6d6fefc5-cb95-5cce-957b-968bf463f6ab","position":0,"width":10,"height":20}],"counts":{"going":1,"maybe":2,"notGoing":3,"invited":4,"comments":5},"viewerAnswer":"Maybe","viewerInvitedBy":"o","viewerCanInvite":true,"viewerCanSeeGuests":false,"createdAt":"2026-12-01T09:00:00+00:00"}""");

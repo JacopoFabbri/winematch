@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Mappers.INT;
 using WineMatch.Api.Models.Photos;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Security;
 using WineMatch.Api.Services.INT;
 using WineMatch.ServiceDefaults.Errors;
 using WineMatch.ServiceDefaults.Models;
@@ -56,6 +58,7 @@ public sealed class DrinksController : V1ControllerBase
     /// admin. It replaces the previous one, also one copied from an open source.
     /// </summary>
     [HttpPost("{id:guid}/label")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
     [RequestSizeLimit(UploadRequestLimit)]
     public Task<DrinkResult> UploadLabel(Guid id, CancellationToken ct)
     {

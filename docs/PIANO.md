@@ -131,7 +131,7 @@ Solution `WineMatch` (convenzioni delle skill .NET):
 
 - **Database**: un database `winematch` nel PostgreSQL condiviso, **uno schema per servizio** (solo il proprietario scrive).
 - **Eventi** (RabbitMQ): `TasteCardUpdated` (Profiles → Discovery), `FollowAccepted`/`UserBlocked` (Profiles → Social, Chat, Discovery), `ChatBecamePermanent`, `UserDataDeletionRequested`.
-- **Foto**: storage locale ora, S3/R2 poi; foto personali servite con URL firmati emessi dal gateway solo dopo il controllo "è follower accettato".
+- **Foto**: storage locale (scelta dell'utente, 29/12/2026: per ora niente R2); foto personali servite con URL firmati emessi dal gateway solo dopo il controllo "è follower accettato".
 - **Algoritmo pool**: ogni scheda diventa un vettore (bevande, stili, regioni, categoria, pesati per posizione in classifica). Similarità coseno → quota "simili" dai più vicini, quota "diversi" campionata dai lontani; esclusi già visti, bloccati e chi ha già una chat; filtri città/paese/età/genere.
 - **Keycloak**: realm nuovo `WineMatch` (un realm per app), registrazione aperta, ruolo `winematch-user` assegnato dopo la verifica 18+.
 
@@ -270,12 +270,12 @@ Default scelti, reversibili; da confermare con l'utente:
 ## Open point (lasciati aperti dopo la fase 9)
 
 Default scelti, reversibili; da confermare con l'utente:
-- **foto senza backup:** il volume `api-files` (foto di profili, post, eventi e allegati cifrati delle chat) non è copiato su R2; perdere il nodo perde le foto. Alternativa: driver S3 su R2 (bucket nuovo) oppure un CronJob che copi il volume;
+- ~~**foto senza backup**~~ → deciso (29/12/2026): tutti i file restano sul volume locale `api-files`, niente su R2; perdere il nodo perde le foto;
 - **una replica per servizio:** il gateway tiene in memoria cache dei blocchi e canali SSE e scrive un volume `ReadWriteOnce`; più repliche richiedono S3 per i file e una coda per istanza per gli eventi live;
-- **tema di login:** il tema `paco` sceglie nome e logo dal `client_id` e non conosce `winematch-web`: il realm usa per ora il tema standard di Keycloak; aggiungere WineMatch al repository `paco-keycloak-theme`;
+- **tema di login:** il tema `paco` sceglie nome e logo dal `client_id` e non conosce `winematch-web`: il realm usa per ora il tema standard di Keycloak; WineMatch è nel ramo `winematch-brand` di `paco-keycloak-theme` (29/12/2026), da rilasciare e poi scegliere nella console;
 - **CSP:** l'Ingress non ha ancora una Content-Security-Policy (serve provarla con OCR, push e chat cifrate);
-- **istanza di Photon:** si usa quella pubblica di komoot (fair use), dall'IP del cluster;
-- **email:** stesso account Brevo delle altre app e stesso mittente `no-reply@pacoaccess.com`;
+- ~~**istanza di Photon**~~ → ✅ resta quella pubblica di komoot, con limite di richieste per utente e cache di città e locali (29/12/2026);
+- ~~**email**~~ → deciso (29/12/2026): resta lo stesso account Brevo e lo stesso mittente `no-reply@pacoaccess.com`;
 - ~~**ramo e release:** il lavoro è sul ramo `fasi-0-5`, non ancora pushato né unito in `main`~~ → ✅ unito in `main`, release `v1.0.1` e `v1.0.2`.
 
 ## Open point (lasciati aperti dopo la fase 10)
@@ -298,7 +298,7 @@ Default scelti, reversibili; da confermare con l'utente:
 - **Spazio verificato il 28/12/2026** (sola lettura): memoria 6,6 GB usati su ~11,7 (5,2 GB disponibili), richieste al 43%; CPU al 23%; disco 62,6 GB usati su 193 (130 GB liberi); PostgreSQL ~15,6 GB su 30 Gi. Stima WineMatch: 7 servizi + gateway (~120 Mi l'uno) + web + RabbitMQ ≈ 1,2-1,4 GB di RAM, poche centinaia di MB di database all'inizio. Ci sta, con ~3,5 GB di margine.
 - Le limits di memoria del nodo sono già al 213% (overcommit): i pod WineMatch avranno requests realistiche e limits basse (~200-256 Mi).
 - RabbitMQ: un broker nel namespace dell'app, come fa già `cityfy` (`broker-0`), aggiunto in fase 9.
-- Dati non recuperabili senza backup: foto su volume locale finché non si passa a R2.
+- Dati non recuperabili senza backup: foto su volume locale (scelta dell'utente).
 
 ## Verifica
 

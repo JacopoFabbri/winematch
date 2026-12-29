@@ -30,6 +30,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public const string ClientId = "winematch-web";
     public const string IdToken = "header.payload.signature";
 
+    private static readonly string[] RateLimits = ["NetworkPerMinute", "UploadsPerMinute", "ExportsPerHour", "PlaceSearchesPerMinute", "CspReportsPerMinute"];
+
     public FakeCatalogClient Catalog { get; } = new();
 
     public FakeProfilesClient Profiles { get; } = new();
@@ -52,6 +54,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public FakeOpenGraphClient OpenGraph { get; } = new();
 
+    /// <summary>Settings of a single test, over the ones of the factory; set them before the first request.</summary>
+    public Dictionary<string, string> Settings { get; } = [];
+
     public ApiFactory()
     {
         Social = new FakeSocialClient(Profiles);
@@ -71,6 +76,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("LiveEvents:PingInterval", "00:00:01");
         builder.UseSetting("LabelImages:FetchEvery", "00:00:00");
         builder.UseSetting("LabelImages:RequestSpacing", "00:00:00");
+        // Out of the way of every other test, whose requests all come from the same user and network.
+        foreach (var limit in RateLimits)
+        {
+            builder.UseSetting("RateLimits:" + limit, "100000");
+        }
+
+        foreach (var (key, value) in Settings)
+        {
+            builder.UseSetting(key, value);
+        }
 
         builder.ConfigureTestServices(services =>
         {

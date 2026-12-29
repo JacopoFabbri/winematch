@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WineMatch.Api.Models.Photos;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Security;
 using WineMatch.Api.Services.INT;
 
 namespace WineMatch.Api.Controllers;
@@ -23,6 +25,7 @@ public sealed class PostsController : V1ControllerBase
     }
 
     [HttpPost("posts")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
     [DisableFormValueModelBinding]
     [RequestSizeLimit(UploadRequestLimit)]
     public Task<PostResult> Create(CancellationToken ct)

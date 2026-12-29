@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WineMatch.Api.Clients.INT;
 using WineMatch.Api.Mappers.INT;
 using WineMatch.Api.Models.Chat;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Security;
 using WineMatch.Api.Services.INT;
 
 namespace WineMatch.Api.Controllers;
@@ -90,6 +92,7 @@ public sealed class ChatsController : V1ControllerBase
 
     /// <summary>An encrypted attachment as the raw body (<c>application/octet-stream</c>); nothing is bound from it.</summary>
     [HttpPost("{chatId:guid}/files")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
     [RequestSizeLimit(UploadRequestLimit)]
     public Task<ChatFileResult> UploadFile(Guid chatId, CancellationToken ct)
     {

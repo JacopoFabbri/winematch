@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WineMatch.Api.Models.Events;
 using WineMatch.Api.Models.Photos;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Security;
 using WineMatch.Api.Services.INT;
 
 namespace WineMatch.Api.Controllers;
@@ -28,6 +30,7 @@ public sealed class EventsController : V1ControllerBase
     }
 
     [HttpPost("events")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
     [DisableFormValueModelBinding]
     [RequestSizeLimit(CreateRequestLimit)]
     public Task<EventResult> Create(CancellationToken ct)
@@ -100,6 +103,7 @@ public sealed class EventsController : V1ControllerBase
 
     /// <summary>The body is the image itself (JPEG, PNG or WebP).</summary>
     [HttpPost("events/{eventId:guid}/photos")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
     [RequestSizeLimit(PhotoRequestLimit)]
     public Task<EventResult> AddPhoto(Guid eventId, CancellationToken ct)
     {

@@ -69,7 +69,10 @@ builder.Services.AddGatewayDataProtection(builder.Configuration);
 // Authentication: OIDC towards Keycloak, then an own session cookie (BFF); the browser never sees tokens.
 builder.Services.AddGatewayAuthentication();
 
-// Infrastructure: in-memory cache for the city search.
+// Request limits of the public API (429 RATE_LIMITED), by client network and by user.
+builder.Services.AddGatewayRateLimiter();
+
+// Infrastructure: in-memory cache for the place search.
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton(TimeProvider.System);
 
@@ -175,6 +178,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+// After the authentication: some limits count by user.
+app.UseRateLimiter();
 app.UseMiddleware<CsrfHeaderMiddleware>();
 app.UseAuthorization();
 app.MapControllers();

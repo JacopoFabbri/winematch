@@ -11,8 +11,8 @@ using WineMatch.ServiceDefaults.Errors;
 namespace WineMatch.Api.Clients.IMPL;
 
 /// <summary>
-/// Photon (komoot) with the <c>city</c> layer. Answers are cached by language and normalized text: the public
-/// instance is shared, and people type the same city names over and over.
+/// Photon (komoot): cities and venues. Answers are cached by language, normalized text and, for the venues, rounded
+/// position: the public instance is shared, and people type the same names over and over.
 /// </summary>
 public sealed class PhotonPlaceSearchClient : IPlaceSearchClient
 {
@@ -20,6 +20,9 @@ public sealed class PhotonPlaceSearchClient : IPlaceSearchClient
     private static readonly HashSet<string> PhotonLanguages = new(StringComparer.Ordinal) { "en", "de", "fr" };
 
     private const string DefaultLanguage = "default";
+
+    /// <summary>About one kilometre: enough to put the near venues first, and close searches share the cached answer.</summary>
+    private const int PositionDecimals = 2;
 
     /// <summary>The kinds of venue a tasting happens in (Photon joins several <c>osm_tag</c> filters with "or").</summary>
     private const string VenueTags = "&osm_tag=amenity:bar&osm_tag=amenity:pub&osm_tag=amenity:restaurant&osm_tag=amenity:cafe"
@@ -40,7 +43,7 @@ public sealed class PhotonPlaceSearchClient : IPlaceSearchClient
     public async Task<IReadOnlyList<Place>> SearchCitiesAsync(string text, string language, CancellationToken ct)
     {
         var lang = PhotonLanguages.Contains(language) ? language : DefaultLanguage;
-        var key = "photon:" + lang + ":" + text.Trim().ToLowerInvariant();
+        var key = "photon:city:" + lang + ":" + text.Trim().ToLowerInvariant();
         if (_cache.TryGetValue(key, out IReadOnlyList<Place>? cached) && cached is not null)
         {
             return cached;
@@ -64,13 +67,15 @@ public sealed class PhotonPlaceSearchClient : IPlaceSearchClient
     public async Task<IReadOnlyList<Venue>> SearchVenuesAsync(string text, string language, double? latitude, double? longitude, CancellationToken ct)
     {
         var lang = PhotonLanguages.Contains(language) ? language : DefaultLanguage;
-        var limit = _options.Value.Limit.ToString(CultureInfo.InvariantCulture);
-        var url = "api/?limit=" + limit + "&lang=" + lang + "&q=" + Uri.EscapeDataString(text.Trim()) + VenueTags;
-        if (latitude is { } lat && longitude is { } lon)
+        var position = PositionQuery(latitude, longitude);
+        var key = "photon:venue:" + lang + ":" + position + ":" + text.Trim().ToLowerInvariant();
+        if (_cache.TryGetValue(key, out IReadOnlyList<Venue>? cached) && cached is not null)
         {
-            url += "&lat=" + lat.ToString(CultureInfo.InvariantCulture) + "&lon=" + lon.ToString(CultureInfo.InvariantCulture);
+            return cached;
         }
 
+        var limit = _options.Value.Limit.ToString(CultureInfo.InvariantCulture);
+        var url = "api/?limit=" + limit + "&lang=" + lang + "&q=" + Uri.EscapeDataString(text.Trim()) + VenueTags + position;
         var venues = new List<Venue>();
         foreach (var feature in await FetchAsync(url, ct))
         {
@@ -80,7 +85,19 @@ public sealed class PhotonPlaceSearchClient : IPlaceSearchClient
             }
         }
 
+        _cache.Set(key, (IReadOnlyList<Venue>)venues, _options.Value.CacheDuration);
         return venues;
+    }
+
+    private static string PositionQuery(double? latitude, double? longitude)
+    {
+        if (latitude is not { } lat || longitude is not { } lon)
+        {
+            return string.Empty;
+        }
+
+        return "&lat=" + Math.Round(lat, PositionDecimals).ToString(CultureInfo.InvariantCulture)
+            + "&lon=" + Math.Round(lon, PositionDecimals).ToString(CultureInfo.InvariantCulture);
     }
 
     private async Task<IReadOnlyList<PhotonFeature>> FetchAsync(string url, CancellationToken ct)

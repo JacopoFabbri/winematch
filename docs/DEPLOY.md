@@ -55,7 +55,7 @@ Controlli:
   - *Clients → winematch-web → Credentials*: copia il **Client secret** (servirà al passo 4, non incollarlo altrove);
   - *Clients → winematch-web → Service account roles*: ci sono `manage-users` e `view-realm` di `realm-management`;
   - *Realm settings → Email*: lo stesso SMTP di Brevo del realm `Paco` (host `smtp-relay.brevo.com`, porta 587, STARTTLS, mittente `no-reply@pacoaccess.com`), poi "Test connection";
-  - *Realm settings → Themes*: tema di login a scelta (il tema `paco` non conosce ancora WineMatch, vedi open point);
+  - *Realm settings → Themes*: tema di login `paco`, dalla versione del tema che conosce WineMatch (prima mostra il marchio "Paco");
   - *Users*: il tuo account amministratore dell'app (registrati dal sito o crealo qui) con i ruoli `winematch-user` e `winematch-admin`.
 
 ## 4. Segreti (SOPS)
@@ -136,6 +136,19 @@ Come in `README.md` ("Account di prova in produzione"): `prova` e `prova2` creat
   `local-path-retain` non permette di allargare il PVC, ma il limite di 10 Gi non è applicato (cartella del nodo).
 - Controlli: `kubectl -n winematch logs deploy/catalog | Select-String import`; `kubectl -n data exec postgres-0 --
   psql -U postgres -d winematch -c "select * from catalog.import_runs;"` (visti, inseriti, `ErrorCode` vuoto).
+
+## 9. Controllo mensile dello spazio
+
+Le foto e gli allegati restano sul volume locale `api-files`: il limite di 10 Gi del PVC non è applicato, quindi conta
+lo spazio libero del nodo. Una volta al mese:
+
+```powershell
+kubectl -n winematch exec deploy/api -- du -sh /files
+kubectl -n winematch exec deploy/api -- df -h /files
+```
+
+Controllo: `Use%` sotto l'80%. Sopra, si libera spazio o si allarga il disco prima che si riempia: lo stesso disco
+contiene PostgreSQL e le altre app.
 
 ## Rollback
 

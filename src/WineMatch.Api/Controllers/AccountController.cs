@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WineMatch.Api.Models.V1;
+using WineMatch.Api.Security;
 using WineMatch.Api.Services.INT;
 using WineMatch.ServiceDefaults.Errors;
 using WineMatch.ServiceDefaults.Security;
@@ -34,6 +36,7 @@ public sealed class AccountController : V1ControllerBase
     /// chat content is not included, the server cannot read it.
     /// </summary>
     [HttpGet("export")]
+    [EnableRateLimiting(RateLimitPolicies.Export)]
     [ProducesResponseType<FileStreamResult>(StatusCodes.Status200OK, ExportContentType)]
     public async Task<FileStreamResult> Export(CancellationToken ct)
     {

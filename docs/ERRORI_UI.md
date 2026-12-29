@@ -14,7 +14,7 @@ Sorgente dei codici: `src/WineMatch.ServiceDefaults/Errors/ErrorCodes.cs`.
 | `FORBIDDEN` | 403 | Sessione senza il permesso richiesto (es. admin) |
 | `NOT_FOUND` | 404 | Risorsa inesistente, o di un altro utente |
 | `CONFLICT` | 409 | In conflitto con lo stato attuale |
-| `RATE_LIMITED` | 429 | Troppe richieste |
+| `RATE_LIMITED` | 429 | Troppe richieste; con `Retry-After` e `retryAfterSeconds` quando si conosce l'attesa. Il login è una navigazione: torna a `/login?error=RATE_LIMITED` |
 | `SERVICE_UNAVAILABLE` | 503 | Un servizio interno non risponde |
 | `CSRF_HEADER_MISSING` | 403 | Richiesta non GET senza l'header `X-CSRF: 1` |
 | `LOGIN_FAILED` | — | Navigazione: il gateway torna a `/login?error=LOGIN_FAILED` se Keycloak segnala un errore |
