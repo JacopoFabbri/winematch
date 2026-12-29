@@ -30,11 +30,13 @@ public sealed class ProfilesFactory : WebApplicationFactory<Program>
         builder.UseSetting(DatabaseMigrationExtensions.MigrateOnStartupKey, "false");
         builder.UseSetting("ConnectionStrings:" + ResourceNames.RabbitMq, "amqp://guest:guest@localhost:5672");
         builder.UseSetting("Aspire:RabbitMQ:Client:DisableHealthChecks", "true");
+        builder.UseSetting("DrinkCounts:Enabled", "false");
 
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IProfileRepository>(Profiles);
             services.AddSingleton<ITasteCardRepository>(Card);
+            services.AddSingleton<IDrinkCountRepository>(Card);
             services.AddSingleton<IFollowRepository>(new InMemoryFollowRepository(Profiles));
             services.AddSingleton<IBlockRepository>(new InMemoryBlockRepository(Profiles));
             services.AddSingleton<IReportRepository>(new InMemoryReportRepository());

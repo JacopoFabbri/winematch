@@ -10,7 +10,8 @@ public sealed partial record OffProduct(
     [property: JsonPropertyName("code")] string? Code,
     [property: JsonPropertyName("product_name")] string? ProductName,
     [property: JsonPropertyName("brands")] IReadOnlyList<string>? Brands,
-    [property: JsonPropertyName("image_front_url")] string? ImageFrontUrl)
+    [property: JsonPropertyName("image_front_url")] string? ImageFrontUrl,
+    [property: JsonPropertyName("unique_scans_n")] int? UniqueScans)
 {
     public const string ImageCredit = "Open Food Facts";
     public const string ImageLicense = "CC BY-SA 3.0";
@@ -43,7 +44,8 @@ public sealed partial record OffProduct(
             image,
             ImageCredit,
             ImageLicense,
-            ProductPage + Code);
+            ProductPage + Code,
+            UniqueScans);
     }
 
     internal static string? CleanName(string? productName)

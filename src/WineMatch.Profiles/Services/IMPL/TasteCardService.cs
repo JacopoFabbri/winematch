@@ -11,6 +11,7 @@ public sealed class TasteCardService : ITasteCardService
     private readonly IDrinkCheckSubService _drinks;
     private readonly ITasteCardStoreSubService _card;
     private readonly IProfileChangeSubService _changes;
+    private readonly IDrinkCountSubService _drinkCounts;
     private readonly TimeProvider _time;
 
     public TasteCardService(
@@ -18,12 +19,14 @@ public sealed class TasteCardService : ITasteCardService
         IDrinkCheckSubService drinks,
         ITasteCardStoreSubService card,
         IProfileChangeSubService changes,
+        IDrinkCountSubService drinkCounts,
         TimeProvider time)
     {
         _scores = scores;
         _drinks = drinks;
         _card = card;
         _changes = changes;
+        _drinkCounts = drinkCounts;
         _time = time;
     }
 
@@ -49,6 +52,7 @@ public sealed class TasteCardService : ITasteCardService
         var now = _time.GetUtcNow();
         var entry = await _card.AddAsync(userId, drink, score, request.Position, now, ct);
         await _changes.TouchAsync(userId, now, ct);
+        await _drinkCounts.PublishAsync([request.DrinkId], now, ct);
         return entry;
     }
 
@@ -71,8 +75,10 @@ public sealed class TasteCardService : ITasteCardService
 
     public async Task RemoveAsync(string userId, Guid drinkId, CancellationToken ct)
     {
+        var now = _time.GetUtcNow();
         await _card.RemoveAsync(userId, drinkId, ct);
-        await _changes.TouchAsync(userId, _time.GetUtcNow(), ct);
+        await _changes.TouchAsync(userId, now, ct);
+        await _drinkCounts.PublishAsync([drinkId], now, ct);
     }
 
     public Task<TasteEntryView> SaveVintageAsync(string userId, Guid drinkId, int year, SaveVintageRequest request, CancellationToken ct)

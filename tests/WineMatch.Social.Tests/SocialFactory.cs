@@ -27,11 +27,13 @@ public sealed class SocialFactory : WebApplicationFactory<Program>
         builder.UseSetting("Aspire:Npgsql:EntityFrameworkCore:PostgreSQL:DisableHealthChecks", "true");
         builder.UseSetting("ConnectionStrings:" + ResourceNames.RabbitMq, "amqp://guest:guest@localhost:5672");
         builder.UseSetting("Aspire:RabbitMQ:Client:DisableHealthChecks", "true");
+        builder.UseSetting("DrinkCounts:Enabled", "false");
         builder.UseSetting(DatabaseMigrationExtensions.MigrateOnStartupKey, "false");
 
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IPostRepository>(Store);
+            services.AddSingleton<IDrinkCountRepository>(Store);
             services.AddSingleton<IPostLikeRepository>(Store);
             services.AddSingleton<IPostCommentRepository>(Store);
             services.AddSingleton<IProfilesClient>(Profiles);

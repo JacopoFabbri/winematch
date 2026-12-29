@@ -78,6 +78,28 @@ public sealed record Drink
     /// <summary>Page of the photo or of the product at the source, linked from the credit.</summary>
     public string? ImagePage { get; init; }
 
+    /// <summary>Taste cards with this drink, as Profiles last counted them (<see cref="CardCountAt"/>).</summary>
+    public int CardCount { get; init; }
+
+    public DateTimeOffset? CardCountAt { get; init; }
+
+    /// <summary>Tasting posts about this drink, as Social last counted them (<see cref="PostCountAt"/>).</summary>
+    public int PostCount { get; init; }
+
+    public DateTimeOffset? PostCountAt { get; init; }
+
+    /// <summary>
+    /// <see cref="CardCount"/> + <see cref="PostCount"/>, kept in a column so the catalog sorts by it (decided with the
+    /// product owner: WineMatch's own use first, then <see cref="ExternalPopularity"/>, then the name).
+    /// </summary>
+    public int Popularity { get; init; }
+
+    /// <summary>
+    /// How known the drink is at its open source: people who scanned it on Open Food Facts, or Wikipedia pages about
+    /// it on Wikidata (sitelinks). Two different scales, only used to break the ties of <see cref="Popularity"/>.
+    /// </summary>
+    public int? ExternalPopularity { get; init; }
+
     /// <summary>
     /// Searchable and usable in cards and posts: approved, or imported and complete (name, producer and a stored
     /// photo) while it waits for the review. A drink proposed by a user is listed only once approved.
@@ -153,6 +175,7 @@ public sealed record Drink
             ImageCredit = candidate.ImageCredit,
             ImageLicense = candidate.ImageLicense,
             ImagePage = candidate.ImagePage,
+            ExternalPopularity = candidate.Popularity,
         };
     }
 

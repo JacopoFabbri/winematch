@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using WineMatch.Catalog.Clients.IMPL;
 using WineMatch.Catalog.Clients.INT;
+using WineMatch.Catalog.Consumers;
 using WineMatch.Catalog.Models;
 using WineMatch.Catalog.HostedServices;
 using WineMatch.Catalog.Options;
@@ -13,6 +14,7 @@ using WineMatch.Catalog.Services.INT;
 using WineMatch.Catalog.SubServices.IMPL;
 using WineMatch.Catalog.SubServices.INT;
 using WineMatch.ServiceDefaults;
+using WineMatch.ServiceDefaults.Messaging;
 using WineMatch.ServiceDefaults.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -69,10 +71,18 @@ builder.Services.AddScoped<ICatalogImportService, CatalogImportService>();
 builder.Services.AddScoped<IUserDataExportRepository, PostgresUserDataExportRepository>();
 builder.Services.AddScoped<IUserDataExportSubService, UserDataExportSubService>();
 builder.Services.AddScoped<IUserDataExportService, UserDataExportService>();
+builder.Services.AddScoped<IDrinkPopularitySubService, DrinkPopularitySubService>();
+builder.Services.AddScoped<IDrinkPopularityService, DrinkPopularityService>();
 
 // Hosted services: the curated drinks are loaded before the service answers.
 builder.Services.AddHostedService<CatalogSeedHostedService>();
 builder.Services.AddHostedService<CatalogImportScheduler>();
+
+// Messaging: the card and post counts of Profiles and Social order the catalog by popularity; handled ids in the schema.
+builder.AddWineMatchMessaging();
+builder.AddProcessedMessageStore<CatalogDbContext>();
+builder.Services.AddHostedService<DrinkCardCountChangedConsumer>();
+builder.Services.AddHostedService<DrinkPostCountChangedConsumer>();
 
 var app = builder.Build();
 

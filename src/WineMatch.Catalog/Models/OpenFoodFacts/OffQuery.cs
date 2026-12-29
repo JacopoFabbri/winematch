@@ -8,7 +8,7 @@ namespace WineMatch.Catalog.Models.OpenFoodFacts;
 /// </summary>
 public sealed record OffQuery(DrinkCategory Category, string Text)
 {
-    public const string Fields = "code,product_name,brands,image_front_url";
+    public const string Fields = "code,product_name,brands,image_front_url,unique_scans_n";
 
     public static OffQuery For(DrinkCategory category, string countryTag)
     {

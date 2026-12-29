@@ -5,9 +5,9 @@ namespace WineMatch.Catalog.Models.Wikidata;
 
 /// <summary>
 /// A drink of Wikidata: id ("Q123"), label, producer (manufacturer or brand owner), Commons file of the image and
-/// ISO country of origin. Null fields are missing in Wikidata.
+/// ISO country of origin, Wikipedia pages about it (sitelinks). Null fields are missing in Wikidata.
 /// </summary>
-public sealed partial record WikidataItem(DrinkCategory Category, string Id, string Label, string? Producer, string? ImageFile, string? Country)
+public sealed partial record WikidataItem(DrinkCategory Category, string Id, string Label, string? Producer, string? ImageFile, string? Country, int? Sitelinks)
 {
     /// <summary>Wikidata answers the id as label when the item has no label in the asked languages.</summary>
     public bool HasLabel
@@ -40,7 +40,8 @@ public sealed partial record WikidataItem(DrinkCategory Category, string Id, str
             image?.Url,
             image?.Credit,
             image?.License,
-            image?.Page);
+            image?.Page,
+            Sitelinks);
     }
 
     [GeneratedRegex("^Q[0-9]+$")]

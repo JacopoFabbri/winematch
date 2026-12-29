@@ -59,7 +59,10 @@ var catalog = builder.AddDotnetProject(ResourceNames.Catalog, "../WineMatch.Cata
     .WithReference(database)
     .WithEnvironment("Catalog__Import__Enabled", "true")
     .WithEnvironment("Catalog__Import__MaxPerCategory", "60")
-    .WaitFor(database);
+    // The card and post counts of Profiles and Social (popularity of the catalog).
+    .WithReference(rabbitmq)
+    .WaitFor(database)
+    .WaitFor(rabbitmq);
 
 var profiles = builder.AddDotnetProject(ResourceNames.Profiles, "../WineMatch.Profiles/WineMatch.Profiles.csproj")
     .WithReference(database)

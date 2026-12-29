@@ -43,8 +43,7 @@ public sealed class PostgresDrinkRepository : IDrinkRepository
 
     public Task<DrinkPage> ListListedAsync(DrinkCategory? category, PageRequest page, CancellationToken ct)
     {
-        var query = Listed(category).OrderBy(d => d.Name).ThenBy(d => d.Id);
-        return ToPageAsync(query, page, ct);
+        return ToPageAsync(ListedQuery(category), page, ct);
     }
 
     public Task<DrinkPage> ListByStatusAsync(DrinkStatus status, ReviewOrigin? origin, PageRequest page, CancellationToken ct)
@@ -79,7 +78,13 @@ public sealed class PostgresDrinkRepository : IDrinkRepository
         foreach (var drink in drinks)
         {
             var key = new DrinkKey(drink.Category, drink.DedupKey).Text;
-            if (knownIds.Contains(drink.ExternalId!) || knownKeys.Contains(key))
+            if (knownIds.Contains(drink.ExternalId!))
+            {
+                await UpdateExternalPopularityAsync(drink, ct);
+                continue;
+            }
+
+            if (knownKeys.Contains(key))
             {
                 continue;
             }
@@ -93,6 +98,18 @@ public sealed class PostgresDrinkRepository : IDrinkRepository
         }
 
         return inserted;
+    }
+
+    public async Task<bool> SetUseCountAsync(Guid drinkId, bool posts, int count, DateTimeOffset at, CancellationToken ct)
+    {
+        var updated = posts
+            ? await _db.Drinks
+                .Where(d => d.Id == drinkId && (d.PostCountAt == null || d.PostCountAt < at))
+                .ExecuteUpdateAsync(s => s.SetProperty(d => d.PostCount, count).SetProperty(d => d.PostCountAt, at).SetProperty(d => d.Popularity, d => d.CardCount + count), ct)
+            : await _db.Drinks
+                .Where(d => d.Id == drinkId && (d.CardCountAt == null || d.CardCountAt < at))
+                .ExecuteUpdateAsync(s => s.SetProperty(d => d.CardCount, count).SetProperty(d => d.CardCountAt, at).SetProperty(d => d.Popularity, d => d.PostCount + count), ct);
+        return updated == 1;
     }
 
     public async Task<IReadOnlyList<Drink>> ListPendingImagesAsync(int limit, CancellationToken ct)
@@ -239,15 +256,41 @@ public sealed class PostgresDrinkRepository : IDrinkRepository
     /// similarity compares the query with the whole text and a short query never reaches the threshold). Both are
     /// answered by the GIN trigram index.
     /// </summary>
+    /// <summary>
+    /// The drinks that contain the text first, the similar ones after (decided with the product owner: relevance, then
+    /// popularity); inside each group the most used, then the best known at the source, then the most similar.
+    /// </summary>
     internal IQueryable<Drink> SearchQuery(string text, DrinkCategory? category)
     {
         var pattern = "%" + text + "%";
         return Listed(category)
             .Where(d => EF.Functions.Like(d.SearchText, pattern) || EF.Functions.TrigramsAreWordSimilar(text, d.SearchText))
             .OrderByDescending(d => EF.Functions.Like(d.SearchText, pattern))
+            .ThenByDescending(d => d.Popularity)
+            .ThenBy(d => d.ExternalPopularity == null)
+            .ThenByDescending(d => d.ExternalPopularity)
             .ThenByDescending(d => EF.Functions.TrigramsWordSimilarity(text, d.SearchText))
             .ThenBy(d => d.Name)
             .ThenBy(d => d.Id);
+    }
+
+    /// <summary>The catalog without a search: most used in WineMatch, then best known at the source, then by name.</summary>
+    internal IQueryable<Drink> ListedQuery(DrinkCategory? category)
+    {
+        return Listed(category)
+            .OrderByDescending(d => d.Popularity)
+            .ThenBy(d => d.ExternalPopularity == null)
+            .ThenByDescending(d => d.ExternalPopularity)
+            .ThenBy(d => d.Name)
+            .ThenBy(d => d.Id);
+    }
+
+    /// <summary>An import that meets a drink again refreshes how known it is at the source.</summary>
+    private Task<int> UpdateExternalPopularityAsync(Drink drink, CancellationToken ct)
+    {
+        return _db.Drinks
+            .Where(d => d.ExternalId == drink.ExternalId && d.ExternalPopularity != drink.ExternalPopularity)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.ExternalPopularity, drink.ExternalPopularity), ct);
     }
 
     /// <summary>The query form of <see cref="Drink.IsListed"/>: keep the two in step.</summary>

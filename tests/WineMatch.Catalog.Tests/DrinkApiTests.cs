@@ -162,7 +162,7 @@ public sealed class DrinkApiTests : IClassFixture<CatalogFactory>
     {
         var client = _factory.CreateClient();
         var tag = Guid.NewGuid().ToString("N")[..8];
-        var candidate = new ImportCandidate(DrinkSource.OpenFoodFacts, "off:" + tag, DrinkCategory.Beer, "Importata " + tag, "Birrificio", null, "https://images.openfoodfacts.org/" + tag + ".jpg", "Open Food Facts", "CC BY-SA 3.0", "https://world.openfoodfacts.org/product/" + tag);
+        var candidate = new ImportCandidate(DrinkSource.OpenFoodFacts, "off:" + tag, DrinkCategory.Beer, "Importata " + tag, "Birrificio", null, "https://images.openfoodfacts.org/" + tag + ".jpg", "Open Food Facts", "CC BY-SA 3.0", "https://world.openfoodfacts.org/product/" + tag, null);
         var drink = Drink.Imported(Guid.NewGuid(), candidate, DateTimeOffset.UtcNow);
         await _factory.Drinks.AddImportedAsync([drink], Ct);
         Assert.Equal(0, (await Search(client, tag)).Total);
@@ -192,7 +192,7 @@ public sealed class DrinkApiTests : IClassFixture<CatalogFactory>
     {
         var client = _factory.CreateClient();
         var tag = Guid.NewGuid().ToString("N")[..8];
-        var candidate = new ImportCandidate(DrinkSource.OpenFoodFacts, "off:f" + tag, DrinkCategory.Beer, "Fallita " + tag, "Birrificio", null, "https://images.openfoodfacts.org/f" + tag + ".jpg", "Open Food Facts", "CC BY-SA 3.0", null);
+        var candidate = new ImportCandidate(DrinkSource.OpenFoodFacts, "off:f" + tag, DrinkCategory.Beer, "Fallita " + tag, "Birrificio", null, "https://images.openfoodfacts.org/f" + tag + ".jpg", "Open Food Facts", "CC BY-SA 3.0", null, null);
         var drink = Drink.Imported(Guid.NewGuid(), candidate, DateTimeOffset.UtcNow);
         await _factory.Drinks.AddImportedAsync([drink], Ct);
         for (var i = 0; i < Drink.MaxImageAttempts; i++)
@@ -218,7 +218,7 @@ public sealed class DrinkApiTests : IClassFixture<CatalogFactory>
         var client = _factory.CreateClient();
         var tag = Guid.NewGuid().ToString("N")[..8];
         await Propose(client, Guid.NewGuid(), "Proposta " + tag);
-        var candidate = new ImportCandidate(DrinkSource.Wikidata, "wd:Q" + tag, DrinkCategory.Amaro, "Amaro " + tag, null, "IT", null, null, null, null);
+        var candidate = new ImportCandidate(DrinkSource.Wikidata, "wd:Q" + tag, DrinkCategory.Amaro, "Amaro " + tag, null, "IT", null, null, null, null, null);
         await _factory.Drinks.AddImportedAsync([Drink.Imported(Guid.NewGuid(), candidate, DateTimeOffset.UtcNow)], Ct);
 
         var users = await client.GetFromJsonAsync<DrinkPage>("internal/drinks/pending?origin=User&pageSize=50", Json, Ct);

@@ -30,6 +30,12 @@ public interface IDrinkRepository
     /// </summary>
     Task<int> AddImportedAsync(IReadOnlyList<Drink> drinks, CancellationToken ct);
 
+    /// <summary>
+    /// Sets the number of taste cards (<paramref name="posts"/> false) or tasting posts with the drink, unless a count
+    /// at least as recent is already there (the events of two queues can arrive out of order). Unknown drinks are skipped.
+    /// </summary>
+    Task<bool> SetUseCountAsync(Guid drinkId, bool posts, int count, DateTimeOffset at, CancellationToken ct);
+
     /// <summary>Label photos to download, fewest attempts and oldest first.</summary>
     Task<IReadOnlyList<Drink>> ListPendingImagesAsync(int limit, CancellationToken ct);
 

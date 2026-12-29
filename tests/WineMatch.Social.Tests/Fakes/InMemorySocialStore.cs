@@ -4,7 +4,7 @@ using WineMatch.Social.Repositories.INT;
 namespace WineMatch.Social.Tests.Fakes;
 
 /// <summary>Posts, tags, likes and comments in memory, with the same ordering and cascade as the Postgres repositories.</summary>
-public sealed class InMemorySocialStore : IPostRepository, IPostLikeRepository, IPostCommentRepository
+public sealed class InMemorySocialStore : IPostRepository, IPostLikeRepository, IPostCommentRepository, IDrinkCountRepository
 {
     private readonly object _gate = new();
     private readonly List<Post> _posts = [];
@@ -204,5 +204,31 @@ public sealed class InMemorySocialStore : IPostRepository, IPostLikeRepository, 
         _tags.RemoveAll(t => postIds.Contains(t.PostId));
         _likes.RemoveAll(l => postIds.Contains(l.PostId));
         _comments.RemoveAll(c => postIds.Contains(c.PostId));
+    }
+
+    Task<int> IDrinkCountRepository.CountAsync(Guid drinkId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(_posts.Count(x => x.DrinkId == drinkId));
+        }
+    }
+
+    public Task<IReadOnlyList<DrinkCount>> CountAllAsync(CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            IReadOnlyList<DrinkCount> counts = [.. _posts.GroupBy(x => x.DrinkId).Select(g => new DrinkCount(g.Key, g.Count()))];
+            return Task.FromResult(counts);
+        }
+    }
+
+    public Task<IReadOnlyList<Guid>> ListDrinkIdsAsync(string userId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            IReadOnlyList<Guid> ids = [.. _posts.Where(x => x.AuthorId == userId).Select(x => x.DrinkId).Distinct()];
+            return Task.FromResult(ids);
+        }
     }
 }

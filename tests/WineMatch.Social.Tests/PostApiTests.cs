@@ -182,6 +182,22 @@ public sealed class PostApiTests : IClassFixture<SocialFactory>
         Assert.Equal((0, 0), (view!.LikeCount, view.CommentCount));
     }
 
+    [Fact]
+    public async Task PostCountPerDrink_IsPublishedOnCreateDeleteAndUserDeletion()
+    {
+        var client = _factory.CreateClient();
+        var (anna, bruno) = (NewUser(), NewUser());
+        var first = NewRequest();
+        var drink = first.DrinkId;
+
+        var post = await CreateAsync(client, anna, first);
+        await CreateAsync(client, bruno, NewRequest() with { DrinkId = drink });
+        (await client.DeleteAsync($"internal/social/users/{anna}/posts/{post.Id}", Ct)).EnsureSuccessStatusCode();
+        (await client.DeleteAsync($"internal/social/users/{bruno}/data", Ct)).EnsureSuccessStatusCode();
+
+        Assert.Equal([1, 2, 1, 0], _factory.Publisher.OfType<DrinkPostCountChanged>().Where(m => m.DrinkId == drink).Select(m => m.Count));
+    }
+
     private CreatePostRequest NewRequest(IReadOnlyList<string>? tags = null)
     {
         return new CreatePostRequest(Guid.NewGuid(), _factory.Catalog.Add("Barolo"), null, null, null, null, tags, 1200, 900);

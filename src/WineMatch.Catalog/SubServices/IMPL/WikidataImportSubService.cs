@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Options;
 using WineMatch.Catalog.Clients.IMPL;
 using WineMatch.Catalog.Clients.INT;
@@ -59,7 +60,7 @@ public sealed class WikidataImportSubService : IWikidataImportSubService
 
             var image = LastSegment(ValueOf(row, "image"));
             var file = image is null ? null : CommonsImage.FileNameOf(Uri.UnescapeDataString(image));
-            items[id] = new WikidataItem(query.Category, id, ValueOf(row, "itemLabel") ?? id, ValueOf(row, "producerLabel"), file, ValueOf(row, "countryCode"));
+            items[id] = new WikidataItem(query.Category, id, ValueOf(row, "itemLabel") ?? id, ValueOf(row, "producerLabel"), file, ValueOf(row, "countryCode"), NumberOf(row, "sitelinks"));
         }
 
         return [.. items.Values];
@@ -108,6 +109,11 @@ public sealed class WikidataImportSubService : IWikidataImportSubService
     private static string? ValueOf(Dictionary<string, SparqlValue> row, string key)
     {
         return row.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value.Value) ? value.Value : null;
+    }
+
+    private static int? NumberOf(Dictionary<string, SparqlValue> row, string key)
+    {
+        return int.TryParse(ValueOf(row, key), NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
     }
 
     private static string? LastSegment(string? url)

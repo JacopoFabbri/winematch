@@ -235,9 +235,68 @@ public sealed class PostgresDrinkRepositoryTests : IAsyncLifetime
         Assert.Equal(Now.AddMinutes(5), saved.FinishedAt);
     }
 
+    [Fact]
+    public async Task Search_ContainingFirst_ThenUseInWineMatch_ThenExternalPopularity()
+    {
+        RequireDocker();
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var quiet = Approved("off:q" + tag, "Zeta " + tag, externalPopularity: null);
+        var known = Approved("off:k" + tag, "Beta " + tag, externalPopularity: 500);
+        var used = Approved("off:u" + tag, "Alfa " + tag, externalPopularity: 3);
+        await using (var db = NewContext())
+        {
+            db.Drinks.AddRange(quiet, known, used);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var repository = new PostgresDrinkRepository(NewContext());
+        Assert.True(await repository.SetUseCountAsync(used.Id, posts: false, 2, Now, Ct));
+        Assert.True(await repository.SetUseCountAsync(used.Id, posts: true, 1, Now, Ct));
+        // An older count arriving late does not win over the newer one.
+        Assert.False(await repository.SetUseCountAsync(used.Id, posts: false, 9, Now.AddMinutes(-1), Ct));
+
+        var page = await new PostgresDrinkRepository(NewContext()).SearchListedAsync(SearchText.From(tag).Value, null, PageRequest.Create(1, 10), Ct);
+
+        Assert.Equal([used.Id, known.Id, quiet.Id], page.Items.Select(IdOf));
+        Assert.Equal(3, (await new PostgresDrinkRepository(NewContext()).GetAsync(used.Id, Ct))!.Popularity);
+    }
+
+    [Fact]
+    public void ListedQuery_SortsByPopularity_WithTheUnknownExternalOnesLast()
+    {
+        using var db = new CatalogDbContextDesignTimeFactory().CreateDbContext([]);
+
+        var sql = new PostgresDrinkRepository(db).ListedQuery(null).ToQueryString();
+
+        Assert.Contains("ORDER BY d.\"Popularity\" DESC, d.\"ExternalPopularity\" IS NULL, d.\"ExternalPopularity\" DESC, d.\"Name\"", sql, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AddImported_AgainRefreshesTheExternalPopularity()
+    {
+        RequireDocker();
+        var externalId = "off:p" + Guid.NewGuid().ToString("N")[..12];
+        var first = Imported(externalId, "Pop " + externalId, "Birrificio") with { ExternalPopularity = 4 };
+        await new PostgresDrinkRepository(NewContext()).AddImportedAsync([first], Ct);
+
+        await new PostgresDrinkRepository(NewContext()).AddImportedAsync([Imported(externalId, "Pop " + externalId, "Birrificio") with { ExternalPopularity = 40 }], Ct);
+
+        Assert.Equal(40, (await new PostgresDrinkRepository(NewContext()).GetAsync(first.Id, Ct))!.ExternalPopularity);
+    }
+
+    private static Drink Approved(string externalId, string name, int? externalPopularity)
+    {
+        return Imported(externalId, name, "Cantina") with { Status = DrinkStatus.Approved, ExternalPopularity = externalPopularity };
+    }
+
+    private static Guid IdOf(DrinkView drink)
+    {
+        return drink.Id;
+    }
+
     private static Drink Imported(string externalId, string name, string? producer)
     {
-        var candidate = new ImportCandidate(DrinkSource.OpenFoodFacts, externalId, DrinkCategory.Beer, name, producer, null, "https://images.openfoodfacts.org/x.jpg", "Open Food Facts", "CC BY-SA 3.0", null);
+        var candidate = new ImportCandidate(DrinkSource.OpenFoodFacts, externalId, DrinkCategory.Beer, name, producer, null, "https://images.openfoodfacts.org/x.jpg", "Open Food Facts", "CC BY-SA 3.0", null, null);
         return Drink.Imported(Guid.NewGuid(), candidate, Now);
     }
 

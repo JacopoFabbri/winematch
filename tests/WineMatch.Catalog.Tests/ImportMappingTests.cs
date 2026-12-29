@@ -52,7 +52,7 @@ public sealed class ImportMappingTests
     [Fact]
     public void OffProduct_BecomesAnImportCandidate_WithSourceAndCredit()
     {
-        var product = new OffProduct("8001234567890", "Nastro Azzurro 33 cl", ["xx:Peroni"], "https://images.openfoodfacts.org/x/front.400.jpg");
+        var product = new OffProduct("8001234567890", "Nastro Azzurro 33 cl", ["xx:Peroni"], "https://images.openfoodfacts.org/x/front.400.jpg", 42);
 
         var candidate = product.ToCandidate(DrinkCategory.Beer);
 
@@ -62,7 +62,8 @@ public sealed class ImportMappingTests
         Assert.Equal("Peroni", candidate.Producer);
         Assert.Equal(OffProduct.ImageLicense, candidate.ImageLicense);
         Assert.Equal(OffProduct.ProductPage + "8001234567890", candidate.ImagePage);
-        Assert.Null(new OffProduct(null, "Nastro Azzurro", ["xx:Peroni"], null).ToCandidate(DrinkCategory.Beer));
+        Assert.Equal(42, candidate.Popularity);
+        Assert.Null(new OffProduct(null, "Nastro Azzurro", ["xx:Peroni"], null, null).ToCandidate(DrinkCategory.Beer));
     }
 
     [Fact]
@@ -71,7 +72,7 @@ public sealed class ImportMappingTests
         var query = WikidataQuery.All[2];
         var response = new SparqlResponse(new SparqlResults(
         [
-            Row("Q695813", "Fernet Stock", "Stock Spirits", "http://commons.wikimedia.org/wiki/Special:FilePath/Fernet%20Stock.jpg", "CZ"),
+            WithSitelinks(Row("Q695813", "Fernet Stock", "Stock Spirits", "http://commons.wikimedia.org/wiki/Special:FilePath/Fernet%20Stock.jpg", "CZ"), "7"),
             Row("Q695813", "Fernet Stock", "Other owner", null, "CZ"),
             Row("Q3613674", "Q3613674", null, null, "IT"),
         ]));
@@ -82,8 +83,10 @@ public sealed class ImportMappingTests
         Assert.Equal("Fernet Stock.jpg", items[0].ImageFile);
         Assert.Equal("Stock Spirits", items[0].Producer);
         Assert.Equal(DrinkCategory.Amaro, items[0].Category);
+        Assert.Equal(7, items[0].Sitelinks);
+        Assert.Null(items[1].Sitelinks);
         Assert.False(items[1].HasLabel);
-        Assert.False(new WikidataItem(DrinkCategory.Wine, "Q1", "Napa red", null, null, "US").IsEuropean);
+        Assert.False(new WikidataItem(DrinkCategory.Wine, "Q1", "Napa red", null, null, "US", null).IsEuropean);
     }
 
     [Fact]
@@ -110,7 +113,7 @@ public sealed class ImportMappingTests
     [Fact]
     public void Listed_IsApprovedOrImportedAndComplete()
     {
-        var candidate = new ImportCandidate(DrinkSource.OpenFoodFacts, "off:1", DrinkCategory.Beer, "Nastro Azzurro", "Peroni", null, "https://images.openfoodfacts.org/1.jpg", "Open Food Facts", "CC BY-SA 3.0", null);
+        var candidate = new ImportCandidate(DrinkSource.OpenFoodFacts, "off:1", DrinkCategory.Beer, "Nastro Azzurro", "Peroni", null, "https://images.openfoodfacts.org/1.jpg", "Open Food Facts", "CC BY-SA 3.0", null, null);
         var imported = Drink.Imported(Guid.NewGuid(), candidate, Now);
         var stored = imported with { ImageState = LabelImageState.Stored, ImageId = Guid.NewGuid() };
         var proposed = Drink.Proposed(Guid.NewGuid(), new DrinkDraft(DrinkCategory.Beer, "Birra", "Birrificio", null, null, null, null), "user-1", Now);
@@ -143,6 +146,12 @@ public sealed class ImportMappingTests
         await runs.FailAsync(run, "IMPORT_FAILED", Now, Ct);
         Assert.True(await runs.IsDueAsync(DrinkSource.Wikidata, Now.AddDays(1), Ct));
         Assert.True(await runs.IsDueAsync(DrinkSource.OpenFoodFacts, Now, Ct));
+    }
+
+    private static Dictionary<string, SparqlValue> WithSitelinks(Dictionary<string, SparqlValue> row, string sitelinks)
+    {
+        row["sitelinks"] = new(sitelinks);
+        return row;
     }
 
     private static Dictionary<string, SparqlValue> Row(string id, string label, string? producer, string? image, string? country)

@@ -53,6 +53,22 @@ public sealed class InMemoryDrinkRepository : IDrinkRepository
         return Page(d => d.IsListed && (category is null || d.Category == category), page);
     }
 
+    public Task<bool> SetUseCountAsync(Guid drinkId, bool posts, int count, DateTimeOffset at, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            if (!_drinks.TryGetValue(drinkId, out var drink) || (posts ? drink.PostCountAt >= at : drink.CardCountAt >= at))
+            {
+                return Task.FromResult(false);
+            }
+
+            _drinks[drinkId] = posts
+                ? drink with { PostCount = count, PostCountAt = at, Popularity = drink.CardCount + count }
+                : drink with { CardCount = count, CardCountAt = at, Popularity = drink.PostCount + count };
+            return Task.FromResult(true);
+        }
+    }
+
     public Task<DrinkPage> ListByStatusAsync(DrinkStatus status, ReviewOrigin? origin, PageRequest page, CancellationToken ct)
     {
         return Page(d => d.Status == status && (origin is null || (origin == ReviewOrigin.User) == (d.Source == DrinkSource.User)), page);

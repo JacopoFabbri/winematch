@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WineMatch.Catalog.Models;
+using WineMatch.ServiceDefaults.Persistence;
 
 namespace WineMatch.Catalog.Repositories;
 
@@ -71,6 +72,8 @@ public sealed class CatalogDbContext : DbContext
         drink.HasIndex(d => d.SearchText, "IX_drinks_SearchText_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
         drink.HasIndex(d => new { d.Status, d.Category, d.Name });
         drink.HasIndex(d => new { d.ProposedBy, d.CreatedAt });
+        // The catalog without a search: the most used first (see Drink.Popularity).
+        drink.HasIndex(d => new { d.Popularity, d.ExternalPopularity, d.Name });
 
         // Imports: one row per source id, and the duplicates under another source are skipped by name and producer.
         drink.HasIndex(d => d.ExternalId).IsUnique().HasFilter("\"ExternalId\" IS NOT NULL");
@@ -84,5 +87,8 @@ public sealed class CatalogDbContext : DbContext
         run.HasKey(r => r.Source);
         run.Property(r => r.Source).HasConversion<string>().HasMaxLength(EnumMaxLength);
         run.Property(r => r.ErrorCode).HasMaxLength(ImportRun.ErrorCodeMaxLength);
+
+        // Deduplication of the consumers (DrinkCardCountChanged, DrinkPostCountChanged).
+        modelBuilder.MapProcessedMessages();
     }
 }

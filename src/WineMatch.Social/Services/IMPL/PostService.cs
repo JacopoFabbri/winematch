@@ -11,6 +11,7 @@ public sealed class PostService : IPostService
     private readonly IPostAccessSubService _access;
     private readonly IPostFeedSubService _feed;
     private readonly ISocialEventsSubService _events;
+    private readonly IDrinkCountSubService _drinkCounts;
     private readonly TimeProvider _time;
 
     public PostService(
@@ -19,6 +20,7 @@ public sealed class PostService : IPostService
         IPostAccessSubService access,
         IPostFeedSubService feed,
         ISocialEventsSubService events,
+        IDrinkCountSubService drinkCounts,
         TimeProvider time)
     {
         _drafts = drafts;
@@ -26,6 +28,7 @@ public sealed class PostService : IPostService
         _access = access;
         _feed = feed;
         _events = events;
+        _drinkCounts = drinkCounts;
         _time = time;
     }
 
@@ -36,6 +39,7 @@ public sealed class PostService : IPostService
         var drink = await _drafts.RequireListedDrinkAsync(draft.DrinkId, ct);
         var created = await _store.CreateAsync(authorId, draft, drink, now, ct);
         await _events.TaggedAsync(created, now, ct);
+        await _drinkCounts.PublishAsync([created.Post.DrinkId], now, ct);
         return await _store.ToViewAsync(created.Post, authorId, ct);
     }
 
@@ -47,8 +51,10 @@ public sealed class PostService : IPostService
 
     public async Task DeleteAsync(Guid postId, string authorId, CancellationToken ct)
     {
-        await _store.DeleteAsync(postId, authorId, ct);
-        await _events.DeletedAsync(postId, authorId, _time.GetUtcNow(), ct);
+        var now = _time.GetUtcNow();
+        var drinkId = await _store.DeleteAsync(postId, authorId, ct);
+        await _events.DeletedAsync(postId, authorId, now, ct);
+        await _drinkCounts.PublishAsync([drinkId], now, ct);
     }
 
     public async Task<PostPage> ListByAuthorAsync(string ownerId, string viewerId, PostCursor? before, int? limit, CancellationToken ct)

@@ -118,6 +118,12 @@ prende 50 ogni 10 minuti (≈300 l'ora): servono circa 3 giorni, non le ~6 ore s
 - **B** Lotto più grande (es. 500 ogni 10 minuti): stesso risultato, giri più lunghi.
 - **C** Lasciare così: le foto arrivano in tre giorni, le voci senza foto restano invisibili fino ad allora.
 
+### 3.9 Popolarità esterna su due scale diverse — P3
+Le scansioni di Open Food Facts (decine o centinaia) e le voci Wikipedia di Wikidata (di solito meno di 50) non si
+confrontano davvero: contano solo a pari popolarità interna, cioè soprattutto finché WineMatch ha pochi utenti.
+- **A ★** Lasciare così e guardare l'ordine del catalogo dopo i primi mesi.
+- **B** Normalizzare per fonte (percentile dentro la fonte) all'import.
+
 ### 3.7 `RemoveAllResilienceHandlers` sperimentale — P3
 - **A ★** Togliere la soppressione quando l'API diventa stabile (controllo a ogni aggiornamento di .NET).
 

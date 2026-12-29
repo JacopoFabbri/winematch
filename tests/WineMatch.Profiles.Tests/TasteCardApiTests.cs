@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using WineMatch.Profiles.Models;
+using WineMatch.ServiceDefaults.Contracts;
 using WineMatch.ServiceDefaults.Models;
 
 namespace WineMatch.Profiles.Tests;
@@ -162,6 +163,23 @@ public sealed class TasteCardApiTests : IClassFixture<ProfilesFactory>
 
         Assert.Equal(new UserDataDeletion(0, 1, 1, 0, 0, 0, 0, 0), result);
         Assert.Equal(new TasteCardSummary(0, 0, 0), summary);
+    }
+
+    [Fact]
+    public async Task CardCountPerDrink_IsPublishedOnAddRemoveAndUserDeletion()
+    {
+        var client = _factory.CreateClient();
+        var (anna, bruno) = (NewUser(), NewUser());
+        var drink = NewDrink(DrinkCategory.Wine);
+
+        await Add(client, anna, drink, 90);
+        await Add(client, bruno, drink, 70);
+        (await client.DeleteAsync($"internal/profiles/{anna}/card/{drink}", Ct)).EnsureSuccessStatusCode();
+        (await client.DeleteAsync($"internal/profiles/users/{bruno}/data", Ct)).EnsureSuccessStatusCode();
+
+        // Catalog keeps the newest by At: the whole count each time, in order.
+        var counts = _factory.Publisher.Messages.OfType<DrinkCardCountChanged>().Where(m => m.DrinkId == drink).Select(m => m.Count);
+        Assert.Equal([1, 2, 1, 0], counts);
     }
 
     private Guid NewDrink(DrinkCategory category, string status = "Approved", bool? listed = null)

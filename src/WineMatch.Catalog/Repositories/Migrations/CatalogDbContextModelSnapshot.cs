@@ -33,6 +33,12 @@ namespace WineMatch.Catalog.Repositories.Migrations
                         .HasPrecision(4, 1)
                         .HasColumnType("numeric(4,1)");
 
+                    b.Property<int>("CardCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("CardCountAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -54,6 +60,9 @@ namespace WineMatch.Catalog.Repositories.Migrations
                     b.Property<string>("ExternalId")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<int?>("ExternalPopularity")
+                        .HasColumnType("integer");
 
                     b.Property<int>("ImageAttempts")
                         .HasColumnType("integer");
@@ -86,6 +95,15 @@ namespace WineMatch.Catalog.Repositories.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<int>("Popularity")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PostCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("PostCountAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Producer")
                         .HasMaxLength(120)
@@ -133,6 +151,8 @@ namespace WineMatch.Catalog.Repositories.Migrations
 
                     b.HasIndex("ImageState", "ImageAttempts", "CreatedAt");
 
+                    b.HasIndex("Popularity", "ExternalPopularity", "Name");
+
                     b.HasIndex("Status", "Category", "Name");
 
                     b.HasIndex(new[] { "SearchText" }, "IX_drinks_SearchText_trgm");
@@ -168,6 +188,22 @@ namespace WineMatch.Catalog.Repositories.Migrations
                     b.HasKey("Source");
 
                     b.ToTable("import_runs", "catalog");
+                });
+
+            modelBuilder.Entity("WineMatch.ServiceDefaults.Models.ProcessedMessage", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Key");
+
+                    b.HasIndex("ProcessedAt");
+
+                    b.ToTable("processed_messages", "catalog");
                 });
 #pragma warning restore 612, 618
         }

@@ -16,5 +16,6 @@ public interface IPostStoreSubService
     Task<PostPage> ToPageAsync(IReadOnlyList<Post> posts, int limit, string viewerId, CancellationToken ct);
 
     /// <summary>Throws POST_NOT_FOUND (404) when the post is not there or the user did not write it.</summary>
-    Task DeleteAsync(Guid postId, string authorId, CancellationToken ct);
+    /// <summary>Returns the drink of the deleted post (its post count changes).</summary>
+    Task<Guid> DeleteAsync(Guid postId, string authorId, CancellationToken ct);
 }

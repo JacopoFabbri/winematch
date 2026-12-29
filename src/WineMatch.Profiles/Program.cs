@@ -73,6 +73,12 @@ builder.Services.AddScoped<IUserDataExportService, UserDataExportService>();
 builder.Services.AddScoped<IAgeDeclarationRepository, PostgresAgeDeclarationRepository>();
 builder.Services.AddScoped<IAgeDeclarationSubService, AgeDeclarationSubService>();
 builder.Services.AddScoped<IAgeDeclarationService, AgeDeclarationService>();
+builder.Services.AddScoped<IDrinkCountRepository, PostgresDrinkCountRepository>();
+builder.Services.AddScoped<IDrinkCountSubService, DrinkCountSubService>();
+builder.Services.AddScoped<IDrinkCountService, DrinkCountService>();
+// The card/post counts per drink for the popularity of the catalog: at start, then once a day.
+builder.Services.AddOptions<DrinkCountOptions>().BindConfiguration(DrinkCountOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddHostedService<DrinkCountScheduler>();
 
 // Hosted services: development loads the test accounts at startup.
 builder.Services.AddHostedService<TestAccountSeedHostedService>();

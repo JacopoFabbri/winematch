@@ -55,6 +55,6 @@ public sealed class OffImportSubServiceTests
 
     private static OffProduct Product(string code, string name)
     {
-        return new OffProduct(code, name, ["xx:Birrificio"], "https://images.openfoodfacts.org/" + code + ".jpg");
+        return new OffProduct(code, name, ["xx:Birrificio"], "https://images.openfoodfacts.org/" + code + ".jpg", null);
     }
 }

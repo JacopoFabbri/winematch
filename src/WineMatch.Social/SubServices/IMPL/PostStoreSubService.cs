@@ -49,12 +49,15 @@ public sealed class PostStoreSubService : IPostStoreSubService
         return new PostPage(views, next);
     }
 
-    public async Task DeleteAsync(Guid postId, string authorId, CancellationToken ct)
+    public async Task<Guid> DeleteAsync(Guid postId, string authorId, CancellationToken ct)
     {
-        if (!await _posts.DeleteAsync(postId, authorId, ct))
+        var post = await _posts.GetAsync(postId, ct);
+        if (post is null || !await _posts.DeleteAsync(postId, authorId, ct))
         {
             throw NotFound(postId);
         }
+
+        return post.DrinkId;
     }
 
     private async Task<IReadOnlyList<PostView>> ToViewsAsync(IReadOnlyList<Post> posts, string viewerId, CancellationToken ct)

@@ -18,8 +18,9 @@ public sealed record WikidataQuery(DrinkCategory Category, string Sparql)
 
     private static WikidataQuery Create(DrinkCategory category, string pattern)
     {
-        var sparql = "SELECT ?item ?itemLabel ?producerLabel ?image ?countryCode WHERE { "
+        var sparql = "SELECT ?item ?itemLabel ?producerLabel ?image ?countryCode ?sitelinks WHERE { "
             + pattern
+            + " OPTIONAL { ?item wikibase:sitelinks ?sitelinks . }"
             + " OPTIONAL { ?item wdt:P176|wdt:P1716 ?producer . }"
             + " OPTIONAL { ?item wdt:P18 ?image . }"
             + " OPTIONAL { ?item wdt:P495|wdt:P17 ?country . ?country wdt:P297 ?countryCode . }"

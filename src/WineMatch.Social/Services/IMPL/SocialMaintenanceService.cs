@@ -7,14 +7,21 @@ namespace WineMatch.Social.Services.IMPL;
 public sealed class SocialMaintenanceService : ISocialMaintenanceService
 {
     private readonly IUserDataSubService _userData;
+    private readonly IDrinkCountSubService _drinkCounts;
+    private readonly TimeProvider _time;
 
-    public SocialMaintenanceService(IUserDataSubService userData)
+    public SocialMaintenanceService(IUserDataSubService userData, IDrinkCountSubService drinkCounts, TimeProvider time)
     {
         _userData = userData;
+        _drinkCounts = drinkCounts;
+        _time = time;
     }
 
-    public Task<UserDataDeletion> DeleteUserDataAsync(string userId, CancellationToken ct)
+    public async Task<UserDataDeletion> DeleteUserDataAsync(string userId, CancellationToken ct)
     {
-        return _userData.DeleteAsync(userId, ct);
+        var drinks = await _drinkCounts.ListDrinkIdsAsync(userId, ct);
+        var deleted = await _userData.DeleteAsync(userId, ct);
+        await _drinkCounts.PublishAsync(drinks, _time.GetUtcNow(), ct);
+        return deleted;
     }
 }

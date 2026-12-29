@@ -5,7 +5,7 @@ using WineMatch.ServiceDefaults.Models;
 namespace WineMatch.Profiles.Tests.Fakes;
 
 /// <summary>Same ranking rules as the PostgreSQL repository (dense positions, clamped targets), under one lock.</summary>
-public sealed class InMemoryTasteCardRepository : ITasteCardRepository
+public sealed class InMemoryTasteCardRepository : ITasteCardRepository, IDrinkCountRepository
 {
     private readonly Lock _gate = new();
     private readonly List<TasteEntry> _entries = [];
@@ -221,5 +221,31 @@ public sealed class InMemoryTasteCardRepository : ITasteCardRepository
     {
         var vintages = _vintages.Where(v => v.UserId == entry.UserId && v.DrinkId == entry.DrinkId).OrderByDescending(v => v.Year).Select(v => v.ToView()).ToList();
         return entry.ToView(vintages);
+    }
+
+    public Task<int> CountAsync(Guid drinkId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(_entries.Count(x => x.DrinkId == drinkId));
+        }
+    }
+
+    public Task<IReadOnlyList<DrinkCount>> CountAllAsync(CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            IReadOnlyList<DrinkCount> counts = [.. _entries.GroupBy(x => x.DrinkId).Select(g => new DrinkCount(g.Key, g.Count()))];
+            return Task.FromResult(counts);
+        }
+    }
+
+    public Task<IReadOnlyList<Guid>> ListDrinkIdsAsync(string userId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            IReadOnlyList<Guid> ids = [.. _entries.Where(x => x.UserId == userId).Select(x => x.DrinkId).Distinct()];
+            return Task.FromResult(ids);
+        }
     }
 }

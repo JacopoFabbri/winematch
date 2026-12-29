@@ -12,6 +12,7 @@ public sealed class ProfileService : IProfileService
     private readonly ITestAccountSeedSubService _testAccounts;
     private readonly IProfileFeedSubService _feed;
     private readonly IProfileChangeSubService _changes;
+    private readonly IDrinkCountSubService _drinkCounts;
     private readonly TimeProvider _time;
 
     public ProfileService(
@@ -21,6 +22,7 @@ public sealed class ProfileService : IProfileService
         ITestAccountSeedSubService testAccounts,
         IProfileFeedSubService feed,
         IProfileChangeSubService changes,
+        IDrinkCountSubService drinkCounts,
         TimeProvider time)
     {
         _draft = draft;
@@ -29,6 +31,7 @@ public sealed class ProfileService : IProfileService
         _testAccounts = testAccounts;
         _feed = feed;
         _changes = changes;
+        _drinkCounts = drinkCounts;
         _time = time;
     }
 
@@ -48,8 +51,11 @@ public sealed class ProfileService : IProfileService
 
     public async Task<UserDataDeletion> DeleteUserDataAsync(string userId, CancellationToken ct)
     {
+        var drinks = await _drinkCounts.ListDrinkIdsAsync(userId, ct);
         var deleted = await _userData.DeleteAsync(userId, ct);
-        await _changes.PublishAsync(userId, _time.GetUtcNow(), ct);
+        var now = _time.GetUtcNow();
+        await _changes.PublishAsync(userId, now, ct);
+        await _drinkCounts.PublishAsync(drinks, now, ct);
         return deleted;
     }
 

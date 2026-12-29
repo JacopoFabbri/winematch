@@ -13,6 +13,7 @@ using WineMatch.Social.Services.IMPL;
 using WineMatch.Social.Services.INT;
 using WineMatch.Social.SubServices.IMPL;
 using WineMatch.Social.SubServices.INT;
+using WineMatch.Social.HostedServices;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,6 +55,12 @@ builder.Services.AddScoped<ISocialMaintenanceService, SocialMaintenanceService>(
 builder.Services.AddScoped<IUserDataExportRepository, PostgresUserDataExportRepository>();
 builder.Services.AddScoped<IUserDataExportSubService, UserDataExportSubService>();
 builder.Services.AddScoped<IUserDataExportService, UserDataExportService>();
+builder.Services.AddScoped<IDrinkCountRepository, PostgresDrinkCountRepository>();
+builder.Services.AddScoped<IDrinkCountSubService, DrinkCountSubService>();
+builder.Services.AddScoped<IDrinkCountService, DrinkCountService>();
+// The card/post counts per drink for the popularity of the catalog: at start, then once a day.
+builder.Services.AddOptions<DrinkCountOptions>().BindConfiguration(DrinkCountOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddHostedService<DrinkCountScheduler>();
 
 // Messaging: likes, comments, tags and deletions go to Notifications (Social has no consumers).
 builder.AddWineMatchMessaging();
