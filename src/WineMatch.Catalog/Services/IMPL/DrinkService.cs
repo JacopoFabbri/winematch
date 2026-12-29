@@ -91,6 +91,16 @@ public sealed class DrinkService : IDrinkService
         return _labelImages.RecordFailureAsync(id, ct);
     }
 
+    public Task<LabelImageFailures> CountFailedLabelImagesAsync(CancellationToken ct)
+    {
+        return _labelImages.CountFailedAsync(ct);
+    }
+
+    public Task<LabelImageFailures> RequeueFailedLabelImagesAsync(CancellationToken ct)
+    {
+        return _labelImages.RequeueFailedAsync(ct);
+    }
+
     public Task<DrinkView> ReviewAsync(Guid id, ReviewDrinkRequest request, CancellationToken ct)
     {
         return _review.ReviewAsync(id, request.Decision, _time.GetUtcNow(), ct);

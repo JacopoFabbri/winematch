@@ -14,6 +14,18 @@
   @if (error(); as message) {
     <ui-alert tone="error">{{ message }}</ui-alert>
   }
+  @if (notice(); as message) {
+    <ui-alert tone="success">{{ message }}</ui-alert>
+  }
+
+  @if (origin() === 'Import' && failedLabels(); as failed) {
+    <ui-card padding="sm">
+      <div class="row">
+        <p class="main" i18n>Foto delle etichette non scaricate dopo tre tentativi: {{ failed }}</p>
+        <button uiButton type="button" variant="secondary" size="sm" [disabled]="busy()" (click)="requeueFailedLabels()" i18n>Riprova a scaricarle</button>
+      </div>
+    </ui-card>
+  }
 
   @if (drinks(); as list) {
     @if (list.length) {

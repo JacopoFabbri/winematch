@@ -145,6 +145,18 @@ public sealed class PostgresDrinkRepository : IDrinkRepository
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.ImageState, LabelImageState.Failed), ct);
     }
 
+    public Task<int> CountFailedImagesAsync(CancellationToken ct)
+    {
+        return _db.Drinks.CountAsync(d => d.ImageState == LabelImageState.Failed, ct);
+    }
+
+    public Task<int> RequeueFailedImagesAsync(CancellationToken ct)
+    {
+        return _db.Drinks
+            .Where(d => d.ImageState == LabelImageState.Failed && d.ImageSourceUrl != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.ImageState, LabelImageState.Pending).SetProperty(d => d.ImageAttempts, 0), ct);
+    }
+
     public async Task<IReadOnlyList<Drink>> ListWithoutDedupKeyAsync(CancellationToken ct)
     {
         return await _db.Drinks.AsNoTracking().Where(d => d.DedupKey == string.Empty).ToListAsync(ct);

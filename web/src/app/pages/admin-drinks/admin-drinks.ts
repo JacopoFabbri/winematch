@@ -21,6 +21,8 @@ export class AdminDrinks implements OnInit {
 
   protected readonly origin = signal<ReviewOrigin>('User');
   protected readonly drinks = signal<readonly Drink[] | null>(null);
+  protected readonly failedLabels = signal<number | null>(null);
+  protected readonly notice = signal<string | null>(null);
   protected readonly total = signal(0);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -36,6 +38,21 @@ export class AdminDrinks implements OnInit {
     this.origin.set(origin);
     this.drinks.set(null);
     await this.load();
+  }
+
+  protected async requeueFailedLabels(): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    try {
+      const result = await this.catalog.requeueFailedLabels();
+      this.notice.set($localize`:@@adminDrinks.requeued:Foto rimesse in coda: ${result.count}:count:. Il download riparte entro 10 minuti.`);
+      this.failedLabels.set(0);
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected sourceName(drink: Drink): string {
@@ -68,6 +85,9 @@ export class AdminDrinks implements OnInit {
       const page = await this.catalog.pending(this.origin());
       this.drinks.set(page.items);
       this.total.set(page.total);
+      if (this.origin() === 'Import') {
+        this.failedLabels.set((await this.catalog.failedLabels()).count);
+      }
     } catch (error) {
       this.error.set(errorMessageOf(error));
     }

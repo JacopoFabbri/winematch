@@ -42,6 +42,11 @@ public interface IDrinkRepository
     /// <summary>One more failed download: after <see cref="Drink.MaxImageAttempts"/> the photo is given up.</summary>
     Task RecordImageFailureAsync(Guid id, CancellationToken ct);
 
+    Task<int> CountFailedImagesAsync(CancellationToken ct);
+
+    /// <summary>The given-up photos go back in the queue with no attempts; returns how many.</summary>
+    Task<int> RequeueFailedImagesAsync(CancellationToken ct);
+
     /// <summary>Rows written before the dedup key existed (migration of phase 10).</summary>
     Task<IReadOnlyList<Drink>> ListWithoutDedupKeyAsync(CancellationToken ct);
 

@@ -33,4 +33,14 @@ public sealed class LabelImageSubService : ILabelImageSubService
     {
         return _drinks.RecordImageFailureAsync(drinkId, ct);
     }
+
+    public async Task<LabelImageFailures> CountFailedAsync(CancellationToken ct)
+    {
+        return new LabelImageFailures(await _drinks.CountFailedImagesAsync(ct));
+    }
+
+    public async Task<LabelImageFailures> RequeueFailedAsync(CancellationToken ct)
+    {
+        return new LabelImageFailures(await _drinks.RequeueFailedImagesAsync(ct));
+    }
 }

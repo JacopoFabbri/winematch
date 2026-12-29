@@ -32,6 +32,11 @@ public interface ICatalogClient
     /// <summary>A failed download: after a few the Catalog stops asking for it. Idempotent for an unknown drink.</summary>
     Task RecordLabelImageFailureAsync(Guid id, CancellationToken ct);
 
+    Task<CatalogLabelImageFailures> CountFailedLabelImagesAsync(CancellationToken ct);
+
+    /// <summary>The given-up label photos go back in the download queue; returns how many.</summary>
+    Task<CatalogLabelImageFailures> RequeueFailedLabelImagesAsync(CancellationToken ct);
+
     /// <summary>Throws <c>DRINK_NOT_FOUND</c> or <c>DRINK_NOT_PENDING</c>.</summary>
     Task<CatalogDrink> ReviewAsync(Guid id, CatalogReviewRequest request, CancellationToken ct);
 

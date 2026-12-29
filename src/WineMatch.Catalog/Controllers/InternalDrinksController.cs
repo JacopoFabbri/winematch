@@ -71,6 +71,18 @@ public sealed class InternalDrinksController : ControllerBase
         return _drinks.ListPendingLabelImagesAsync(limit ?? LabelImageSubService.MaxBatch, ct);
     }
 
+    [HttpGet("label-images/failed")]
+    public Task<LabelImageFailures> CountFailedLabelImages(CancellationToken ct)
+    {
+        return _drinks.CountFailedLabelImagesAsync(ct);
+    }
+
+    [HttpPost("label-images/failed/requeue")]
+    public Task<LabelImageFailures> RequeueFailedLabelImages(CancellationToken ct)
+    {
+        return _drinks.RequeueFailedLabelImagesAsync(ct);
+    }
+
     [HttpPut("{id:guid}/label-image")]
     public Task<LabelImageChange> SetLabelImage(Guid id, SetLabelImageRequest request, CancellationToken ct)
     {

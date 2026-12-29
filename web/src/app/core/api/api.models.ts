@@ -10,6 +10,11 @@ export type DrinkStatus = 'Approved' | 'Pending' | 'Rejected';
 export type DrinkSource = 'Seed' | 'User' | 'OpenFoodFacts' | 'Wikidata';
 export type ReviewOrigin = 'User' | 'Import';
 
+/** Label photos given up after failed downloads (or just put back in the queue). */
+export interface LabelImageFailures {
+  readonly count: number;
+}
+
 /** The label photo; credit, license and sourceUrl are set for photos copied from an open source. */
 export interface DrinkImage {
   readonly url: string;

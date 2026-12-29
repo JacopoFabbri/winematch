@@ -130,6 +130,22 @@ public sealed class LabelImageTests
         Assert.Equal("Import", factory.Catalog.LastPendingOrigin);
     }
 
+    [Fact]
+    public async Task FailedPhotos_OnlyAnAdminCountsAndRequeuesThem()
+    {
+        await using var factory = new ApiFactory();
+        factory.Catalog.FailedLabelImages = 3;
+
+        var byUser = await SendAsync(factory, HttpMethod.Post, "/api/v1/admin/drinks/label-images/failed/requeue", "anna");
+        var count = await ReadAsync<LabelImageFailuresResult>(await SendAsync(factory, HttpMethod.Get, "/api/v1/admin/drinks/label-images/failed", "admin", null, WineMatchRoles.Admin));
+        var requeued = await ReadAsync<LabelImageFailuresResult>(await SendAsync(factory, HttpMethod.Post, "/api/v1/admin/drinks/label-images/failed/requeue", "admin", null, WineMatchRoles.Admin));
+
+        Assert.Equal(HttpStatusCode.Forbidden, byUser.StatusCode);
+        Assert.Equal(3, count.Count);
+        Assert.Equal(3, requeued.Count);
+        Assert.Equal(0, factory.Catalog.FailedLabelImages);
+    }
+
     private static ByteArrayContent Image(byte[] bytes)
     {
         var content = new ByteArrayContent(bytes);

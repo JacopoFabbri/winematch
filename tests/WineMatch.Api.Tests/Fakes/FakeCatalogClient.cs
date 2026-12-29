@@ -152,6 +152,20 @@ public sealed class FakeCatalogClient : ICatalogClient
         }
     }
 
+    public int FailedLabelImages { get; set; }
+
+    public Task<CatalogLabelImageFailures> CountFailedLabelImagesAsync(CancellationToken ct)
+    {
+        return Task.FromResult(new CatalogLabelImageFailures(FailedLabelImages));
+    }
+
+    public Task<CatalogLabelImageFailures> RequeueFailedLabelImagesAsync(CancellationToken ct)
+    {
+        var requeued = FailedLabelImages;
+        FailedLabelImages = 0;
+        return Task.FromResult(new CatalogLabelImageFailures(requeued));
+    }
+
     public void Replace(CatalogDrink drink)
     {
         lock (_drinks)

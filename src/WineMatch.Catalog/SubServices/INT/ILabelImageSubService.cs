@@ -11,4 +11,9 @@ public interface ILabelImageSubService
     Task<LabelImageChange> SetAsync(Guid drinkId, SetLabelImageRequest request, CancellationToken ct);
 
     Task RecordFailureAsync(Guid drinkId, CancellationToken ct);
+
+    Task<LabelImageFailures> CountFailedAsync(CancellationToken ct);
+
+    /// <summary>Puts the given-up photos back in the download queue (e.g. after the network or a source was down).</summary>
+    Task<LabelImageFailures> RequeueFailedAsync(CancellationToken ct);
 }

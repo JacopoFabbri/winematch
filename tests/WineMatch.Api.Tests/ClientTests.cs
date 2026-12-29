@@ -59,6 +59,12 @@ public sealed class ClientTests
         Assert.Equal(HttpMethod.Post, failure.Last!.Method);
         Assert.Equal($"/internal/drinks/{drinkId:D}/label-image/failures", failure.Last.RequestUri!.PathAndQuery);
         Assert.Equal("/internal/drinks/pending?origin=Import&pageSize=50", origin.Last!.RequestUri!.PathAndQuery);
+
+        var requeue = new StubHandler("""{"count":7}""");
+        var requeued = await new CatalogClient(new HttpClient(requeue) { BaseAddress = new Uri("http://catalog/") }).RequeueFailedLabelImagesAsync(Ct);
+        Assert.Equal(HttpMethod.Post, requeue.Last!.Method);
+        Assert.Equal("/internal/drinks/label-images/failed/requeue", requeue.Last.RequestUri!.PathAndQuery);
+        Assert.Equal(7, requeued.Count);
     }
 
     [Fact]

@@ -31,6 +31,20 @@ public sealed class AdminDrinksController : V1ControllerBase
         return _mapper.ToDrinkPage(await _catalog.ListPendingAsync(origin, page, pageSize, ct));
     }
 
+    /// <summary>Label photos of imported drinks given up after three failed downloads.</summary>
+    [HttpGet("label-images/failed")]
+    public async Task<LabelImageFailuresResult> CountFailedLabelImages(CancellationToken ct)
+    {
+        return new LabelImageFailuresResult((await _catalog.CountFailedLabelImagesAsync(ct)).Count);
+    }
+
+    /// <summary>Puts them back in the queue: the gateway downloads them again at its next round.</summary>
+    [HttpPost("label-images/failed/requeue")]
+    public async Task<LabelImageFailuresResult> RequeueFailedLabelImages(CancellationToken ct)
+    {
+        return new LabelImageFailuresResult((await _catalog.RequeueFailedLabelImagesAsync(ct)).Count);
+    }
+
     [HttpPost("{id:guid}/review")]
     public async Task<DrinkResult> Review(Guid id, ReviewDrinkV1Request request, CancellationToken ct)
     {

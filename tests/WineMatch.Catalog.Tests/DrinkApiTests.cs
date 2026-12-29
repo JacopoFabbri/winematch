@@ -188,6 +188,31 @@ public sealed class DrinkApiTests : IClassFixture<CatalogFactory>
     }
 
     [Fact]
+    public async Task FailedLabelImages_AreCounted_AndGoBackInTheQueue()
+    {
+        var client = _factory.CreateClient();
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var candidate = new ImportCandidate(DrinkSource.OpenFoodFacts, "off:f" + tag, DrinkCategory.Beer, "Fallita " + tag, "Birrificio", null, "https://images.openfoodfacts.org/f" + tag + ".jpg", "Open Food Facts", "CC BY-SA 3.0", null);
+        var drink = Drink.Imported(Guid.NewGuid(), candidate, DateTimeOffset.UtcNow);
+        await _factory.Drinks.AddImportedAsync([drink], Ct);
+        for (var i = 0; i < Drink.MaxImageAttempts; i++)
+        {
+            (await client.PostAsync($"internal/drinks/{drink.Id}/label-image/failures", null, Ct)).EnsureSuccessStatusCode();
+        }
+
+        var failed = await client.GetFromJsonAsync<LabelImageFailures>("internal/drinks/label-images/failed", Json, Ct);
+        var requeue = await client.PostAsync("internal/drinks/label-images/failed/requeue", null, Ct);
+        var requeued = await requeue.Content.ReadFromJsonAsync<LabelImageFailures>(Json, Ct);
+        var after = await client.GetFromJsonAsync<LabelImageFailures>("internal/drinks/label-images/failed", Json, Ct);
+        var pending = await client.GetFromJsonAsync<LabelImageTaskList>("internal/drinks/label-images/pending?limit=50", Json, Ct);
+
+        Assert.True(failed!.Count >= 1);
+        Assert.True(requeued!.Count >= 1);
+        Assert.Equal(0, after!.Count);
+        Assert.Contains(pending!.Items, t => t.DrinkId == drink.Id && t.Attempts == 0);
+    }
+
+    [Fact]
     public async Task PendingQueue_FiltersByOrigin()
     {
         var client = _factory.CreateClient();

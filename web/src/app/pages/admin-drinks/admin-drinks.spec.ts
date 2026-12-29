@@ -1,11 +1,21 @@
 import { TestBed } from '@angular/core/testing';
-import { Drink, Page, ReviewOrigin } from '../../core/api/api.models';
+import { Drink, LabelImageFailures, Page, ReviewOrigin } from '../../core/api/api.models';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { testDrink } from '../../core/test-data';
 import { AdminDrinks } from './admin-drinks';
 
 class FakeCatalogApi {
   origins: ReviewOrigin[] = [];
+  requeued = 0;
+
+  failedLabels(): Promise<LabelImageFailures> {
+    return Promise.resolve({ count: this.requeued ? 0 : 4 });
+  }
+
+  requeueFailedLabels(): Promise<LabelImageFailures> {
+    this.requeued++;
+    return Promise.resolve({ count: 4 });
+  }
 
   pending(origin: ReviewOrigin): Promise<Page<Drink>> {
     this.origins.push(origin);
@@ -49,5 +59,29 @@ describe('AdminDrinks', () => {
     expect(element.textContent).toContain('già visibile nella ricerca');
     expect(element.textContent).toContain('Foto: Jan (CC BY-SA 4.0)');
     expect(element.querySelector('a[href="https://commons.wikimedia.org/wiki/File:X.jpg"]')).not.toBeNull();
+  });
+
+  it('puts the failed label photos back in the queue from the imported tab', async () => {
+    const api = new FakeCatalogApi();
+    TestBed.configureTestingModule({ providers: [{ provide: CatalogApi, useValue: api }] });
+    const fixture = TestBed.createComponent(AdminDrinks);
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).not.toContain('Riprova a scaricarle');
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Importate')!.click();
+    await settle();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('non scaricate dopo tre tentativi: 4');
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Riprova a scaricarle')!.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(api.requeued).toBe(1);
+    expect(element.textContent).toContain('Foto rimesse in coda: 4');
+    expect(element.textContent).not.toContain('Riprova a scaricarle');
   });
 });

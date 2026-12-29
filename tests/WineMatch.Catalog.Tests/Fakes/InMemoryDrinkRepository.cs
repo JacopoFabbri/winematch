@@ -106,6 +106,28 @@ public sealed class InMemoryDrinkRepository : IDrinkRepository
         }
     }
 
+    public Task<int> CountFailedImagesAsync(CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(_drinks.Values.Count(d => d.ImageState == LabelImageState.Failed));
+        }
+    }
+
+    public Task<int> RequeueFailedImagesAsync(CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var failed = _drinks.Values.Where(d => d.ImageState == LabelImageState.Failed && d.ImageSourceUrl != null).ToList();
+            foreach (var drink in failed)
+            {
+                _drinks[drink.Id] = drink with { ImageState = LabelImageState.Pending, ImageAttempts = 0 };
+            }
+
+            return Task.FromResult(failed.Count);
+        }
+    }
+
     public Task RecordImageFailureAsync(Guid id, CancellationToken ct)
     {
         lock (_gate)

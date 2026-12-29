@@ -71,6 +71,16 @@ public sealed class CatalogClient : DownstreamClient, ICatalogClient
         return PostAsync($"{Base}/{id:D}/label-image/failures", ct);
     }
 
+    public Task<CatalogLabelImageFailures> CountFailedLabelImagesAsync(CancellationToken ct)
+    {
+        return GetAsync<CatalogLabelImageFailures>(Base + "/label-images/failed", ct);
+    }
+
+    public Task<CatalogLabelImageFailures> RequeueFailedLabelImagesAsync(CancellationToken ct)
+    {
+        return PostContentAsync<CatalogLabelImageFailures>(Base + "/label-images/failed/requeue", new ByteArrayContent([]), ct);
+    }
+
     public Task<CatalogDrink> ReviewAsync(Guid id, CatalogReviewRequest request, CancellationToken ct)
     {
         return PostAsync<CatalogReviewRequest, CatalogDrink>($"{Base}/{id:D}/review", request, ct);

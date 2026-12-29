@@ -28,6 +28,10 @@ public interface IDrinkService
 
     Task RecordLabelImageFailureAsync(Guid id, CancellationToken ct);
 
+    Task<LabelImageFailures> CountFailedLabelImagesAsync(CancellationToken ct);
+
+    Task<LabelImageFailures> RequeueFailedLabelImagesAsync(CancellationToken ct);
+
     /// <summary>Throws <c>DRINK_NOT_FOUND</c> or <c>DRINK_NOT_PENDING</c>.</summary>
     Task<DrinkView> ReviewAsync(Guid id, ReviewDrinkRequest request, CancellationToken ct);
 

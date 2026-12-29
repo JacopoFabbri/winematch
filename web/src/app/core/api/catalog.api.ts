@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Drink, DrinkCategory, LabelMatches, Page, ProposeDrinkRequest, ReviewOrigin } from './api.models';
+import { Drink, DrinkCategory, LabelImageFailures, LabelMatches, Page, ProposeDrinkRequest, ReviewOrigin } from './api.models';
 
 const DRINKS = '/api/v1/drinks';
 const ADMIN = '/api/v1/admin/drinks';
@@ -45,6 +45,15 @@ export class CatalogApi {
 
   pending(origin: ReviewOrigin, page = 1): Promise<Page<Drink>> {
     return firstValueFrom(this.http.get<Page<Drink>>(`${ADMIN}/pending`, { params: { origin, page } }));
+  }
+
+  failedLabels(): Promise<LabelImageFailures> {
+    return firstValueFrom(this.http.get<LabelImageFailures>(`${ADMIN}/label-images/failed`));
+  }
+
+  /** Puts the given-up label photos back in the download queue. */
+  requeueFailedLabels(): Promise<LabelImageFailures> {
+    return firstValueFrom(this.http.post<LabelImageFailures>(`${ADMIN}/label-images/failed/requeue`, null));
   }
 
   review(id: string, decision: 'Approve' | 'Reject'): Promise<Drink> {

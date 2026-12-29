@@ -200,6 +200,13 @@ public sealed class PostgresDrinkRepositoryTests : IAsyncLifetime
 
         Assert.Equal(LabelImageState.Failed, (await repository.GetAsync(drink.Id, Ct))!.ImageState);
         Assert.DoesNotContain(await repository.ListPendingImagesAsync(50, Ct), d => d.Id == drink.Id);
+        Assert.True(await repository.CountFailedImagesAsync(Ct) >= 1);
+
+        Assert.True(await repository.RequeueFailedImagesAsync(Ct) >= 1);
+        var requeued = await repository.GetAsync(drink.Id, Ct);
+        Assert.Equal(LabelImageState.Pending, requeued!.ImageState);
+        Assert.Equal(0, requeued.ImageAttempts);
+        Assert.Contains(await repository.ListPendingImagesAsync(50, Ct), d => d.Id == drink.Id);
 
         var first = Guid.NewGuid();
         Assert.Null((await repository.SetImageAsync(drink.Id, first, false, Ct))!.PreviousImageId);
