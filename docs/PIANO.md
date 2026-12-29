@@ -1,6 +1,6 @@
 # WineMatch — piano
 
-> **Stato (29/12/2026):** Passo 0 e fasi 1-8 completati. Fase 8: blocchi (la persona bloccata sparisce da pool, profili, chat, like e inviti, i follow tra i due si tolgono), segnalazioni di profilo, foto, post, commenti, eventi e chat (con i messaggi decifrati dal browser), coda dei moderatori con rimozione del contenuto, cancellazione dell'account con tutti i dati e i file (anche senza verifica dell'età), verifica 18+ dietro un'astrazione (fornitore da scegliere: in sviluppo uno finto), privacy policy in 5 lingue. Prossima: fase 9 (produzione). Fase 7: scansione delle etichette con OCR nel browser (Tesseract, la foto non lascia il dispositivo), testo modificabile, ricerca nel catalogo con punteggio, annata e gradazione lette dall'etichetta, conferma con "Aggiungi alla scheda" o "Scrivi un post" (precompilato). Prossima: fase 8 (sicurezza e legale). Fase 6: servizio Events (eventi con foto, date, città e luogo OSM, pubblici/privati, opzioni dell'organizzatore, inviti, risposte, commenti), sezione Eventi con filtri, eventi nel profilo e nella pool (circa 1 card su 10), invito dalla pool in chat, "Inviti ricevuti", import dall'anteprima di Instagram/Facebook, tre notifiche nuove, eventi d'esempio per Prova e Prova2. Gli open point delle fasi 5, 6 e 7 sono in fondo.
+> **Stato (29/12/2026):** Passo 0 e fasi 1-8 completati, fase 9 preparata (manca l'esecuzione dei passi in `docs/DEPLOY.md`). Fase 8: blocchi (la persona bloccata sparisce da pool, profili, chat, like e inviti, i follow tra i due si tolgono), segnalazioni di profilo, foto, post, commenti, eventi e chat (con i messaggi decifrati dal browser), coda dei moderatori con rimozione del contenuto, cancellazione dell'account con tutti i dati e i file (anche senza verifica dell'età), verifica 18+ dietro un'astrazione (fornitore da scegliere: in sviluppo uno finto), privacy policy in 5 lingue. Fase 9: manifest e procedura pronti (`docs/DEPLOY.md`, repository `k8s-lab-01` non ancora pushato), da eseguire dall'amministratore. Fase 7: scansione delle etichette con OCR nel browser (Tesseract, la foto non lascia il dispositivo), testo modificabile, ricerca nel catalogo con punteggio, annata e gradazione lette dall'etichetta, conferma con "Aggiungi alla scheda" o "Scrivi un post" (precompilato). Fase 6: servizio Events (eventi con foto, date, città e luogo OSM, pubblici/privati, opzioni dell'organizzatore, inviti, risposte, commenti), sezione Eventi con filtri, eventi nel profilo e nella pool (circa 1 card su 10), invito dalla pool in chat, "Inviti ricevuti", import dall'anteprima di Instagram/Facebook, tre notifiche nuove, eventi d'esempio per Prova e Prova2. Gli open point delle fasi 4-9 sono in fondo.
 >
 > **Cifratura delle chat (decisa con l'utente):** MLS (RFC 9420) con `ts-mls` (MIT, senza audit indipendente), suite `MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519`. Ogni browser è un dispositivo; la chat è un gruppo MLS dei dispositivi dei due partecipanti; il server ordina i commit per epoca e conserva solo testo cifrato. Limiti noti:
 > - **directory delle chiavi fidata:** le chiavi pubbliche dei dispositivi vengono dal server; un server disonesto potrebbe aggiungere un proprio dispositivo. Manca ancora la verifica delle chiavi tra persone (codice di sicurezza);
@@ -182,7 +182,9 @@ Comandi (come da skill `k3s-cluster` li esegue l'utente, uno alla volta con il c
    - **API admin di Keycloak**: service account del client `winematch-web` (ruoli `manage-users` e `view-realm` di `realm-management`), token client-credentials in cache; `IdentityAdmin:Enabled` la accende (altrimenti `IDENTITY_UNAVAILABLE`, 503).
    - **Verifica 18+** dietro `IAgeCheckClient` (fornitore da scegliere): `POST api/v1/age-verification` → indirizzo del fornitore con uno stato cifrato (utente + scadenza 30 min, Data Protection); il fornitore torna a `GET api/v1/age-verification/callback`, che controlla stato e risposta, assegna `winematch-user` e rifà il login (Keycloak ha già la sessione: nessuna password) perché il cookie abbia il ruolo. Errori: ritorno a `/no-access?error=CODICE`. In sviluppo `AgeVerification:Provider=Development` risponde "maggiorenne" senza controlli (solo con ambiente Development); altrove `None` → `AGE_VERIFICATION_UNAVAILABLE`.
    - **Privacy policy** su `/privacy` (aperta senza account, link nel piè di pagina) in 5 lingue: dati trattati, finalità, chi vede cosa, fornitori, cookie, conservazione, diritti.
-9. **Produzione**: `apps/winematch/` nel repo `k8s-lab-01` (Flux, SOPS, Ingress su `winematch.app.pacoaccess.com`), RabbitMQ nel cluster, database nel backup notturno su R2.
+9. 🟡 **Produzione**: `apps/winematch/` nel repo `k8s-lab-01` (Flux, SOPS, Ingress su `winematch.app.pacoaccess.com`), RabbitMQ nel cluster, database nel backup notturno su R2.
+   - **Preparato** nel repository `k8s-lab-01` (locale, non pushato): realm `WineMatch` (`infrastructure/keycloak/realms/WineMatch-realm.json`, senza persone, con il service account di `winematch-web`) e i percorsi `/realms/WineMatch` (con il limite sulle `login-actions`); `apps/winematch/` con namespace (`prune: disabled`), ConfigMap, volumi `api-keys` (64 Mi) e `api-files` (10 Gi, `local-path-retain`), RabbitMQ (`broker`, StatefulSet 2 Gi), 8 servizi .NET (una replica, probe `/alive` e `/health`), sito Caddy, Ingress con redirect HTTPS e intestazioni di sicurezza, `ImageRepository`/`ImagePolicy` delle 9 immagini e `ImageUpdateAutomation`; database `winematch` nel ciclo di `postgres-backup`.
+   - **Da eseguire** (amministratore, `docs/DEPLOY.md`): record DNS, ruolo e database nel PostgreSQL, primo push (realm), client secret e SMTP dalla console, segreti SOPS, release `v1.0.0`, secondo push (app), account di prova.
 
 Dopo l'approvazione si parte dalla **fase 1** e si salva questo piano in `docs/PIANO.md` del repo, con lo stato in cima.
 
@@ -196,10 +198,7 @@ Dopo l'approvazione si parte dalla **fase 1** e si salva questo piano in `docs/P
   - un server disonesto potrebbe aggiungere un proprio browser alla chat: manca un codice di sicurezza da confrontare tra le due persone;
   - restano visibili al server chi scrive a chi e quando, le conferme di lettura e "sta scrivendo…".
 - **`ui-kit`:** mancano un componente per i messaggi di una chat (oggi si usano le card) e lo slider (`UiSlider`).
-- **Produzione (fase 9):**
-  - la chiave SMTP di Brevo come segreto;
-  - un volume con backup per le foto delle chat;
-  - RabbitMQ nel cluster.
+- ~~**Produzione (fase 9):** chiave SMTP di Brevo come segreto, volume per le foto delle chat, RabbitMQ nel cluster~~ → ✅ preparati in fase 9 (il volume però è senza backup: vedi open point della fase 9).
 
 ## Open point (lasciati aperti dopo la fase 5)
 
@@ -209,9 +208,9 @@ Default scelti, reversibili; da confermare con l'utente:
 - **ritardo dopo un unfollow o una foto eliminata:** il gateway tiene in cache per 1 minuto l'esito positivo del controllo di accesso alle foto, quindi per al più un minuto una foto resta scaricabile da chi aveva il permesso;
 - **liste follower/seguiti degli altri:** non sono esposte (solo i numeri); le proprie sì;
 - **ricerca dei locali:** usa l'istanza pubblica di Photon (komoot) come le città; in produzione va valutata un'istanza propria o un limite di richieste;
-- **cancellazione dei dati utente (fase 8):** Social e Profiles espongono già `DELETE internal/.../users/{id}/data`, ma manca l'orchestrazione nel gateway e la cancellazione dei file delle foto (profilo e post) dallo storage;
+- ~~**cancellazione dei dati utente**~~ → ✅ fase 8 (orchestrata dal gateway, file compresi);
 - **`ui-kit`:** la galleria usa `uiImageTile` in una griglia del layout; un componente "galleria con azioni" nella libreria la renderebbe riusabile;
-- **produzione (fase 9):** le foto del profilo e dei post vanno sullo stesso volume (con backup) delle foto delle chat; il servizio Social va aggiunto ai manifest.
+- ~~**produzione:** foto sullo stesso volume, Social nei manifest~~ → ✅ fase 9 (volume senza backup: vedi fase 9).
 
 ## Open point (lasciati aperti dopo la fase 6)
 
@@ -223,9 +222,9 @@ Default scelti, reversibili; da confermare con l'utente:
 - **"Inviti ricevuti"** mostra solo gli inoltri; gli inviti dalla pool stanno nella chat;
 - **inoltro solo a chi segui:** la scelta delle persone usa la lista dei seguiti; si può allargare (ricerca per nome) se serve;
 - **eventi d'esempio:** la data si fissa al primo avvio (2-3 settimane dopo), quindi invecchiano come quelli veri: per rinnovarli si cancellano e si rilancia il seed;
-- **cancellazione dei dati utente (fase 8):** Events espone già `DELETE internal/events/users/{id}/data` (restituisce anche le foto da cancellare), ma manca l'orchestrazione nel gateway;
+- ~~**cancellazione dei dati utente**~~ → ✅ fase 8;
 - **import:** Instagram e Facebook spesso rispondono solo a utenti autenticati: in quel caso l'import non trova nulla e si compila a mano. In produzione le richieste partono dall'IP del cluster;
-- **produzione (fase 9):** il servizio Events va aggiunto ai manifest; le foto degli eventi vanno sullo stesso volume (con backup) delle altre.
+- ~~**produzione:** Events nei manifest, foto sullo stesso volume~~ → ✅ fase 9 (volume senza backup: vedi fase 9).
 
 ## Open point (lasciati aperti dopo la fase 7)
 
@@ -233,7 +232,7 @@ Default scelti, reversibili; da confermare con l'utente:
 - **servizio di riconoscimento:** non è stato scelto un fornitore a pagamento (era "da chiedere"); il default è gratuito e privato (OCR nel browser). Se le etichette artistiche o in corsivo si leggono male, si può aggiungere un modello di visione sul server (es. Claude o Google Vision) con un endpoint `POST api/v1/drinks/label-scan` che riceve la foto e restituisce lo stesso risultato: costa per scansione e manda la foto a terzi, quindi va deciso con l'utente e scritto nella privacy policy (fase 8);
 - **solo modello inglese:** legge l'alfabeto latino (accenti compresi in modo approssimativo, la ricerca li ignora comunque); per etichette in greco, cirillico o giapponese servirebbero altri modelli;
 - **peso degli asset:** il motore e il modello (~15 MB per lingua di build, perché ogni lingua ha la sua cartella) finiscono nell'immagine web; il browser li scarica solo alla prima scansione;
-- **CSP:** il sito non ha ancora una Content-Security-Policy; quando si aggiunge (fase 8/9) servono `worker-src 'self'` e `'wasm-unsafe-eval'` per il WebAssembly dell'OCR;
+- **CSP:** il sito non ha ancora una Content-Security-Policy (resta aperta dopo la fase 9); quando si aggiunge servono `worker-src 'self'` e `'wasm-unsafe-eval'` per il WebAssembly dell'OCR;
 - **una bevanda alla volta:** una foto con più bottiglie propone le bevande trovate, ma se ne conferma una;
 - **la scansione non salva nulla:** né la foto né il testo; il voto di "Aggiungi alla scheda" è 70 e si cambia dalla scheda.
 
@@ -247,8 +246,18 @@ Default scelti, reversibili; da confermare con l'utente:
 - **segnalazioni:** proprietario ed estratto li manda il browser di chi segnala (non verificati: il moderatore apre il link); il moderatore può non vedere un contenuto privato (foto per follower); nessuna notifica all'autore quando il contenuto viene rimosso; nessuna sospensione dell'account dall'app (si fa dalla console di Keycloak);
 - **cancellazione dell'account:** se si ferma a metà (un servizio giù) l'utente può ripeterla perché l'account Keycloak si cancella per ultimo; le segnalazioni fatte e ricevute si cancellano con l'account; le copie di sicurezza conservano i dati fino a 30 giorni;
 - **realm di sviluppo già creato:** il file del realm non si reimporta su un volume esistente; il service account si attiva una volta con `kcadm` (README) oppure cancellando il volume `winematch-aspire-keycloak`;
-- **produzione (fase 9):** nel realm di produzione vanno attivati dalla console il service account di `winematch-web` con `manage-users` e `view-realm`, e `IdentityAdmin__Enabled=true`;
-- **CSP** e intestazioni di sicurezza: in fase 9, sull'Ingress.
+- ~~**produzione:** service account e `IdentityAdmin__Enabled`~~ → ✅ fase 9 (nel file del realm di produzione e nei manifest); le intestazioni di sicurezza sono sull'Ingress, la CSP resta aperta (fase 9).
+
+## Open point (lasciati aperti dopo la fase 9)
+
+Default scelti, reversibili; da confermare con l'utente:
+- **foto senza backup:** il volume `api-files` (foto di profili, post, eventi e allegati cifrati delle chat) non è copiato su R2; perdere il nodo perde le foto. Alternativa: driver S3 su R2 (bucket nuovo) oppure un CronJob che copi il volume;
+- **una replica per servizio:** il gateway tiene in memoria cache dei blocchi e canali SSE e scrive un volume `ReadWriteOnce`; più repliche richiedono S3 per i file e una coda per istanza per gli eventi live;
+- **tema di login:** il tema `paco` sceglie nome e logo dal `client_id` e non conosce `winematch-web`: il realm usa per ora il tema standard di Keycloak; aggiungere WineMatch al repository `paco-keycloak-theme`;
+- **CSP:** l'Ingress non ha ancora una Content-Security-Policy (serve provarla con OCR, push e chat cifrate);
+- **istanza di Photon:** si usa quella pubblica di komoot (fair use), dall'IP del cluster;
+- **email:** stesso account Brevo delle altre app e stesso mittente `no-reply@pacoaccess.com`;
+- **ramo e release:** il lavoro è sul ramo `fasi-0-5`, non ancora pushato né unito in `main`: la prima release va fatta dopo l'unione.
 
 ## Note da tenere presenti
 

@@ -91,7 +91,9 @@ poi si aggiornano `src/locale/messages.{en,fr,de,es}.json`: la build di produzio
 ## Rilascio
 
 `git tag vX.Y.Z && git push origin vX.Y.Z`: la Release pubblica `winematch-api`, `winematch-catalog`,
-`winematch-profiles`, `winematch-discovery`, `winematch-chat`, `winematch-notifications` e `winematch-web` su GHCR, Flux le porta nel cluster.
+`winematch-profiles`, `winematch-discovery`, `winematch-chat`, `winematch-notifications`, `winematch-social`,
+`winematch-events` e `winematch-web` su GHCR, Flux le porta nel cluster (`apps/winematch` del repository
+`k8s-lab-01`). La prima messa in produzione, passo per passo: `docs/DEPLOY.md`.
 
 ## Account di prova in produzione
 
